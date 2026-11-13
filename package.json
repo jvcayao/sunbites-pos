@@ -10,7 +10,7 @@
     "lint:fix": "eslint --fix",
     "format": "prettier --write '**/*.{ts,tsx,mjs,json,css}'",
     "format:check": "prettier --check '**/*.{ts,tsx,mjs,json,css}'",
-    "type-check": "tsc --noEmit",
+    "type-check": "next typegen && tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
