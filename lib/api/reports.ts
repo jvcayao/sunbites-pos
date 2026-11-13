@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 import type { CreditSettlementMethod } from "@/types/student";
+import type { InventoryStatus } from "@/types/inventory";
 
 export async function exportReport(
   path: string,
@@ -160,7 +161,7 @@ export interface WalletHistoryParams {
   page?: number;
 }
 
-export type InventoryReportStatus = "out" | "low" | "ok" | "over";
+export type InventoryReportStatus = InventoryStatus;
 
 export interface InventoryReportRow {
   id: number;
@@ -378,8 +379,9 @@ export const reportApi = {
 
   inventory: (params?: Record<string, string | number | boolean | undefined>) =>
     apiClient.get<{
-      data: InventoryReportRow[];
+      items: InventoryReportRow[];
       summary: {
+        total_items: number;
         out_of_stock: number;
         below_threshold: number;
         over_stock: number;

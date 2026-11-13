@@ -54,17 +54,17 @@ function formatDate(iso: string): string {
 // ---------------------------------------------------------------------------
 
 const STATUS_BADGE_MAP: Record<InventoryReportStatus, string> = {
-  out: "bg-red-100 text-red-700 border-red-300",
-  low: "bg-yellow-100 text-amber-700 border-yellow-300",
-  ok: "bg-green-100 text-green-700 border-green-300",
-  over: "bg-orange-100 text-orange-700 border-orange-300",
+  OUT: "bg-red-100 text-red-700 border-red-300",
+  LOW: "bg-yellow-100 text-amber-700 border-yellow-300",
+  OK: "bg-green-100 text-green-700 border-green-300",
+  OVER: "bg-orange-100 text-orange-700 border-orange-300",
 };
 
 const STATUS_LABEL_MAP: Record<InventoryReportStatus, string> = {
-  ok: "OK ✓",
-  low: "LOW ⚠",
-  out: "OUT ✕",
-  over: "OVER ▲",
+  OK: "OK ✓",
+  LOW: "LOW ⚠",
+  OUT: "OUT ✕",
+  OVER: "OVER ▲",
 };
 
 function StatusBadge({ status }: { status: InventoryReportStatus }) {
@@ -175,10 +175,10 @@ const LOG_TYPES = [
 
 const STATUS_FILTERS = [
   { value: "", label: "All Status" },
-  { value: "ok", label: "OK" },
-  { value: "low", label: "Low" },
-  { value: "out", label: "Out" },
-  { value: "over", label: "Over" },
+  { value: "OK", label: "OK" },
+  { value: "LOW", label: "Low" },
+  { value: "OUT", label: "Out" },
+  { value: "OVER", label: "Over" },
 ];
 
 export default function InventoryReportPage() {
@@ -225,15 +225,15 @@ export default function InventoryReportPage() {
       reportApi.inventory({
         from: appliedHistFilters.from || undefined,
         to: appliedHistFilters.to || undefined,
-        log_type: appliedHistFilters.type || undefined,
+        type: appliedHistFilters.type || undefined,
         item_id: appliedHistFilters.item_id,
-        history_page: histPage,
+        page: histPage,
         include_logs: true,
         include_discrepancy: true,
       }),
   });
 
-  const rows = data?.data ?? [];
+  const rows = data?.items ?? [];
   const summary = data?.summary;
   const histLogs = histData?.logs?.data ?? [];
   const histMeta = histData?.logs?.meta;
@@ -392,8 +392,8 @@ export default function InventoryReportPage() {
                       <td
                         className={cn(
                           "px-4 py-2.5 text-right font-semibold",
-                          row.status === "out" && "text-red-600",
-                          row.status === "low" && "text-amber-600",
+                          row.status === "OUT" && "text-red-600",
+                          row.status === "LOW" && "text-amber-600",
                         )}
                       >
                         {row.quantity}
