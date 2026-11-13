@@ -161,7 +161,7 @@ export default function SalesReportPage() {
     date_from: from || undefined,
     date_to: to || undefined,
     payment_method: paymentMethod !== "all" ? paymentMethod : undefined,
-    customer_type: customerType !== "all" ? customerType : undefined,
+    is_walk_in: customerType === "all" ? undefined : customerType === "walk_in" ? 1 : 0,
     page,
   };
 
@@ -194,8 +194,7 @@ export default function SalesReportPage() {
                 date_to: to || undefined,
                 payment_method:
                   paymentMethod !== "all" ? paymentMethod : undefined,
-                customer_type:
-                  customerType !== "all" ? customerType : undefined,
+                is_walk_in: customerType === "all" ? undefined : customerType === "walk_in" ? 1 : 0,
               });
             }}
           >
