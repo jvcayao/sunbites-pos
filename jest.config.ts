@@ -17,9 +17,43 @@ const config: Config = {
     "^@/(.*)$": "<rootDir>/$1",
   },
   testMatch: ["**/*.test.{ts,tsx}"],
+  collectCoverageFrom: [
+    "app/**/*.{ts,tsx}",
+    "components/**/*.{ts,tsx}",
+    "hooks/**/*.{ts,tsx}",
+    "lib/**/*.{ts,tsx}",
+    "!**/*.test.{ts,tsx}",
+    "!**/*.d.ts",
+    "!components/ui/**",
+  ],
   coverageThreshold: {
-    global: { branches: 72, functions: 40, lines: 77, statements: 77 },
+    global: { branches: 72, functions: 43, lines: 56, statements: 56 },
   },
+  // Render fixtures and the faked-clock sweep pin Date before any module loads (design §6.2, D-10).
+  ...(process.env.RENDER_FIXTURES || process.env.TEST_CLOCK
+    ? {
+        fakeTimers: {
+          enableGlobally: true,
+          now: Date.parse(process.env.TEST_CLOCK ?? "2026-08-15T04:00:00Z"),
+          doNotFake: [
+            "hrtime",
+            "nextTick",
+            "performance",
+            "queueMicrotask",
+            "requestAnimationFrame",
+            "cancelAnimationFrame",
+            "requestIdleCallback",
+            "cancelIdleCallback",
+            "setImmediate",
+            "clearImmediate",
+            "setInterval",
+            "clearInterval",
+            "setTimeout",
+            "clearTimeout",
+          ],
+        },
+      }
+    : {}),
 };
 
 export default createJestConfig(config);
