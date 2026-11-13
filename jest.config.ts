@@ -13,6 +13,7 @@ const config: Config = {
   },
   setupFiles: ["<rootDir>/jest.polyfills.ts"],
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  globalSetup: "<rootDir>/__tests__/contract/global-setup.ts",
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/$1",
   },

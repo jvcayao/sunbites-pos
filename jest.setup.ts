@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom";
 import { server } from "./__tests__/mocks/server";
+import "./__tests__/contract/capture";
 
 process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
 

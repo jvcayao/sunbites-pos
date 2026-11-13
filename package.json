@@ -14,6 +14,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:contract": "CONTRACT_CAPTURE=1 jest --silent && node scripts/contract-check.mjs",
     "quality:validate": "npm run type-check && npm run lint"
   },
   "dependencies": {
