@@ -89,10 +89,10 @@ export interface SalesOrder {
   created_at: string;
   student: { id: number; full_name: string } | null;
   cashier: { id: number; first_name: string; last_name: string };
-  items: Array<{ name: string; quantity: number; price: number }>;
+  items: Array<{ name: string; quantity: number; price: string }>;
   payment_method: string;
-  discount_amount: number;
-  total: number;
+  discount_amount: string;
+  total: string;
 }
 
 export interface PaymentHistoryEntry {
@@ -258,7 +258,7 @@ export interface BillingPayment {
   school_month: string;
   year: number;
   status: "paid" | "unpaid" | "voided";
-  amount: number;
+  amount: string;
   recorded_at: string | null;
   student: {
     id: number;

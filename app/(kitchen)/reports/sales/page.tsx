@@ -403,12 +403,12 @@ export default function SalesReportPage() {
                       <PaymentBadge method={order.payment_method} />
                     </td>
                     <td className="px-4 py-2.5 text-right text-muted-foreground">
-                      {order.discount_amount > 0
-                        ? `-${formatPeso(order.discount_amount)}`
+                      {Number(order.discount_amount) > 0
+                        ? `-${formatPeso(Number(order.discount_amount))}`
                         : "—"}
                     </td>
                     <td className="px-4 py-2.5 text-right font-semibold">
-                      {formatPeso(order.total)}
+                      {formatPeso(Number(order.total))}
                     </td>
                   </tr>
                 ))

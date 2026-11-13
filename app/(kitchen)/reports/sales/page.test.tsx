@@ -125,6 +125,12 @@ describe("SalesReportPage", () => {
     serveSales();
   });
 
+  it("shows order money with thousands separators (F-5)", async () => {
+    render(<SalesReportPage />);
+    expect(await screen.findByText("-₱1,250.00")).toBeInTheDocument();
+    expect(screen.getByText("₱2,750.50")).toBeInTheDocument();
+  });
+
   it.each([
     ["Walk-In", "1"],
     ["Registered", "0"],

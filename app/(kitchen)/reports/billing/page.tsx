@@ -453,7 +453,7 @@ export default function BillingReportPage() {
                       {row.school_month} {row.year}
                     </td>
                     <td className="px-4 py-2.5 text-right font-semibold">
-                      {formatPeso(row.amount)}
+                      {formatPeso(Number(row.amount))}
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusBadge status={row.status} />
