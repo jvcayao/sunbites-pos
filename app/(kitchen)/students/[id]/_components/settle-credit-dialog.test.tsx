@@ -8,6 +8,9 @@ import { SettleCreditDialog } from "./settle-credit-dialog";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
+const focusSettled = () =>
+  waitFor(() => expect(document.activeElement).not.toBe(document.body));
+
 function renderDialog(
   overrides: Partial<Parameters<typeof SettleCreditDialog>[0]> = {},
 ) {
@@ -48,6 +51,7 @@ describe("SettleCreditDialog", () => {
     renderDialog();
 
     const amount = screen.getByLabelText("Amount (₱)");
+    await focusSettled();
     await user.clear(amount);
     await user.type(amount, "40");
 
@@ -73,6 +77,7 @@ describe("SettleCreditDialog", () => {
     renderDialog({ outstandingCredit: 150, walletBalance: 100 });
 
     const amount = screen.getByLabelText("Amount (₱)");
+    await focusSettled();
     await user.clear(amount);
     await user.type(amount, "50");
 
@@ -80,6 +85,7 @@ describe("SettleCreditDialog", () => {
     await user.click(fromWallet);
     expect(fromWallet).toHaveAttribute("aria-pressed", "true");
 
+    await focusSettled();
     await user.clear(amount);
     await user.type(amount, "150");
 
@@ -118,6 +124,7 @@ describe("SettleCreditDialog", () => {
     renderDialog();
 
     const amount = screen.getByLabelText("Amount (₱)");
+    await focusSettled();
     await user.clear(amount);
     await user.type(amount, "200");
     await user.click(screen.getByRole("button", { name: /Settle ₱200.00/ }));
@@ -176,6 +183,7 @@ describe("SettleCreditDialog", () => {
     renderDialog();
 
     const amount = screen.getByLabelText("Amount (₱)");
+    await focusSettled();
     await user.clear(amount);
 
     await user.click(screen.getByRole("button", { name: "Full amount" }));

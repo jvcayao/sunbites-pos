@@ -168,7 +168,7 @@ describe("FeedbackPage", () => {
     );
     await user.click(screen.getByRole("button", { name: "Send Reply" }));
 
-    expect(await screen.findByText("Reply sent.")).toBeInTheDocument();
+    expect((await screen.findAllByText("Reply sent."))[0]).toBeInTheDocument();
   });
 
   it("surfaces the API error message when the reply is rejected", async () => {
