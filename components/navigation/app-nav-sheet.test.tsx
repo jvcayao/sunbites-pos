@@ -6,6 +6,8 @@ import { server } from "@/__tests__/mocks/server";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import { AppNavSheet } from "./app-nav-sheet";
 
+import type { PaginatedPreRegistrations } from "@/types/pre-registration";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 jest.mock("next/navigation", () => ({
@@ -44,7 +46,6 @@ function makeAuthState(roles: string[]): AuthState {
       id: 1,
       first_name: "Jhersonn",
       last_name: "Cayao",
-      full_name: "Jhersonn Cayao",
       email: "jhersonn@test.com",
       roles,
       branches: [{ id: 1, name: "Antipolo Branch", slug: "antipolo-branch" }],
@@ -63,7 +64,10 @@ beforeEach(() => {
 
   server.use(
     http.get(`${API}/pre-registrations`, () =>
-      HttpResponse.json({ data: [], meta: { total: 0 } }),
+      HttpResponse.json({
+        data: [],
+        meta: { current_page: 1, last_page: 1, per_page: 15, total: 0 },
+      } satisfies PaginatedPreRegistrations),
     ),
     http.post(`${API}/auth/logout`, () => HttpResponse.json({})),
   );

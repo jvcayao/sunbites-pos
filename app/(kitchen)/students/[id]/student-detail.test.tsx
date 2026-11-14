@@ -31,7 +31,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],

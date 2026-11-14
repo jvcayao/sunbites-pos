@@ -69,11 +69,17 @@ const adminUser = {
 
 import SalesReportPage from "./page";
 
+import type {
+  PaginatedMeta,
+  SalesOrder,
+  SalesSummary,
+} from "@/lib/api/reports";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
 // Money is a decimal string, as GET reports/sales sends it. The summary numbers are
 // small on purpose: no summary card may show the amounts the rows are checked for.
-const order = {
+const order: SalesOrder = {
   id: 1,
   receipt_number: "SB-000123",
   created_at: "2026-08-14T04:00:00.000000Z",
@@ -96,16 +102,14 @@ function serveSales(onRequest?: (url: URL) => void) {
           last_page: 1,
           per_page: 25,
           total: 1,
-          from: 1,
-          to: 1,
-        },
+        } satisfies PaginatedMeta,
         summary: {
           total_revenue: 12,
           total_orders: 1,
           avg_order_value: 12,
           total_discounts: 3,
           net_revenue: 9,
-        },
+        } satisfies SalesSummary,
       });
     }),
   );

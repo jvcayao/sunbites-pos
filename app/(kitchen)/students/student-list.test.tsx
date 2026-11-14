@@ -10,6 +10,8 @@ import {
 import { server } from "@/__tests__/mocks/server";
 import StudentsPage from "./page";
 
+import type { PaginatedStudents } from "@/types/student";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -36,7 +38,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -217,7 +218,10 @@ describe("StudentsPage", () => {
           return HttpResponse.json(paginatedSubscriptionFixture);
         if (type === "non_subscription")
           return HttpResponse.json(paginatedNonSubFixture);
-        return HttpResponse.json({ ...paginatedNonSubFixture, data: [] });
+        return HttpResponse.json({
+          ...paginatedNonSubFixture,
+          data: [],
+        } satisfies PaginatedStudents);
       }),
     );
 

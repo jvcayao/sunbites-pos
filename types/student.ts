@@ -78,7 +78,7 @@ export interface Student {
   credit_balance: string;
   wallet_balance?: number;
   contacts?: StudentContact[];
-  monthly_payments?: MonthlyPayment[];
+  monthly_payments?: Omit<MonthlyPayment, "voided_at" | "void_reason">[];
   deleted_at?: string | null;
 }
 

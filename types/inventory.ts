@@ -11,7 +11,6 @@ export interface InventoryItem {
   cost_per_unit: string | null;
   is_archived: boolean;
   has_inventory_mapping: boolean;
-  inventory_status: InventoryStatus | null;
   status: InventoryStatus;
 }
 

@@ -12,7 +12,8 @@ import { useAuthStore } from "@/lib/store/auth";
 
 import { StudentSearchInput } from "./student-search-input";
 
-import type { PosStudent } from "@/types/order";
+import type { PosStudent, StudentLookupResult } from "@/types/order";
+import type { ApiError } from "@/types/auth";
 
 const API = "http://localhost:8000";
 const QR_CODE = "SB-K8mP3xNzQr4w";
@@ -46,11 +47,13 @@ function captureLookup() {
       captured.body = (await request.json()) as Record<string, unknown>;
       if (captured.body.value !== QR_CODE) {
         return HttpResponse.json(
-          { message: "Student not found." },
+          { message: "Student not found." } satisfies ApiError,
           { status: 404 },
         );
       }
-      return HttpResponse.json({ student: posStudent });
+      return HttpResponse.json({
+        student: posStudent,
+      } satisfies StudentLookupResult);
     }),
   );
   return captured;
@@ -92,7 +95,6 @@ beforeEach(() => {
       id: 1,
       first_name: "Ada",
       last_name: "Reyes",
-      full_name: "Ada Reyes",
       email: "ada@example.com",
       roles: ["admin"],
       branches: [],
@@ -136,7 +138,9 @@ describe("StudentSearchInput — hardware scanner", () => {
     server.use(
       http.post(`${API}/pos/students/lookup`, async ({ request }) => {
         requests.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({ student: posStudent });
+        return HttpResponse.json({
+          student: posStudent,
+        } satisfies StudentLookupResult);
       }),
     );
     const onStudentSelected = renderInput();
@@ -192,8 +196,10 @@ describe("StudentSearchInput — scanner with no Enter terminator", () => {
         const body = (await request.json()) as Record<string, unknown>;
         requests.push(body);
         return body.type === "qr"
-          ? HttpResponse.json({ student: posStudent })
-          : HttpResponse.json({ students: [] });
+          ? HttpResponse.json({
+              student: posStudent,
+            } satisfies StudentLookupResult)
+          : HttpResponse.json({ students: [] } satisfies StudentLookupResult);
       }),
     );
     const onStudentSelected = renderInput();
@@ -224,7 +230,9 @@ describe("StudentSearchInput — scanner with no Enter terminator", () => {
     server.use(
       http.post(`${API}/pos/students/lookup`, async ({ request }) => {
         requests.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({ students: [] });
+        return HttpResponse.json({
+          students: [],
+        } satisfies StudentLookupResult);
       }),
     );
     renderInput();

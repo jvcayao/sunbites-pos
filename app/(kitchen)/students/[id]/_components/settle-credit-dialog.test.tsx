@@ -6,6 +6,25 @@ import { server } from "@/__tests__/mocks/server";
 
 import { SettleCreditDialog } from "./settle-credit-dialog";
 
+import type { ApiError } from "@/types/auth";
+import type { CreditMutationResponse } from "@/types/student";
+
+const creditMutationFixture: CreditMutationResponse = {
+  message: "Credit settled.",
+  amount_settled: 150,
+  credit_balance: 0,
+  wallet_balance: 0,
+  transaction: {
+    id: "credit-1",
+    date: "2026-07-29T10:00:00+08:00",
+    type: "settled",
+    amount: 150,
+    payment_method: "cash",
+    reference_number: null,
+    note: null,
+  },
+};
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
 const focusSettled = () =>
@@ -117,7 +136,7 @@ describe("SettleCreditDialog", () => {
       http.post(`${API}/students/:id/credit/settle`, () => {
         called = true;
 
-        return HttpResponse.json({}, { status: 200 });
+        return HttpResponse.json(creditMutationFixture, { status: 200 });
       }),
     );
 
@@ -162,7 +181,7 @@ describe("SettleCreditDialog", () => {
     server.use(
       http.post(`${API}/students/:id/credit/settle`, () =>
         HttpResponse.json(
-          { message: "No outstanding credit to settle." },
+          { message: "No outstanding credit to settle." } satisfies ApiError,
           { status: 422 },
         ),
       ),

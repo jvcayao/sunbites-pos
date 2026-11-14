@@ -9,6 +9,8 @@ import {
 } from "@/__tests__/mocks/handlers";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
+import type { PaginatedParents } from "@/types/parent";
+
 import ParentsPage from "./page";
 
 const mockPush = jest.fn();
@@ -40,7 +42,6 @@ beforeEach(() => {
     (selector as (state: AuthState) => unknown)({
       user: {
         id: 1,
-        full_name: "Admin User",
         email: "admin@test.com",
         roles: ["admin"],
       },
@@ -76,7 +77,7 @@ describe("ParentsPage", () => {
         HttpResponse.json({
           ...paginatedParentsFixture,
           data: [deletedParentFixture],
-        }),
+        } satisfies PaginatedParents),
       ),
     );
 

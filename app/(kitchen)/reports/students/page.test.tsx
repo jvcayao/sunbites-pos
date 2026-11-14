@@ -5,7 +5,18 @@ import { render, screen, waitFor } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
-import type { StudentReportRow } from "@/lib/api/reports";
+import type {
+  PaginatedMeta,
+  StudentReportRow,
+  StudentReportSummary,
+} from "@/lib/api/reports";
+import type { ApiError } from "@/types/auth";
+
+type StudentsReportResponse = {
+  data: StudentReportRow[];
+  meta: PaginatedMeta;
+  summary: StudentReportSummary;
+};
 
 // ---------------------------------------------------------------------------
 // Mock next/navigation (page doesn't use it but some deps might)
@@ -105,7 +116,7 @@ const emptySummary = {
   status_breakdown: {},
 };
 
-const baseReportResponse = {
+const baseReportResponse: StudentsReportResponse = {
   data: [],
   meta: {
     current_page: 1,
@@ -221,7 +232,7 @@ function setupReportWith(rows: StudentReportRow[], summary = summaryWithTotal) {
           total: rows.length,
         },
         summary,
-      }),
+      } satisfies StudentsReportResponse),
     ),
   );
 }
@@ -511,7 +522,9 @@ describe("StudentsReportPage", () => {
   it("shows error message when the API fails", async () => {
     server.use(
       http.get(`${API}/reports/students`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
     render(<StudentsReportPage />);

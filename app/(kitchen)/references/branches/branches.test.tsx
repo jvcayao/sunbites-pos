@@ -8,6 +8,9 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import BranchesPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+import type { AdminBranch } from "@/types/branch";
+
 const mockReplace = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -34,7 +37,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -79,7 +81,9 @@ describe("BranchesPage", () => {
   it("shows an error message when the API fails", async () => {
     server.use(
       http.get(`${API}/branches`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
 
@@ -153,7 +157,9 @@ describe("BranchesPage", () => {
     server.use(
       http.post(`${API}/branches/:id/toggle`, () =>
         HttpResponse.json(
-          { message: "At least one branch must remain active." },
+          {
+            message: "At least one branch must remain active.",
+          } satisfies ApiError,
           { status: 422 },
         ),
       ),
@@ -207,7 +213,11 @@ describe("BranchesPage", () => {
   });
 
   it("shows an empty state message when no branches are returned", async () => {
-    server.use(http.get(`${API}/branches`, () => HttpResponse.json([])));
+    server.use(
+      http.get(`${API}/branches`, () =>
+        HttpResponse.json([] satisfies AdminBranch[]),
+      ),
+    );
 
     render(<BranchesPage />);
 

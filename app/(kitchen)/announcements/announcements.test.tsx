@@ -42,6 +42,11 @@ jest.mock("@/components/ui/select", () => ({
 
 import AnnouncementsPage from "./page";
 
+import type {
+  Announcement,
+  AnnouncementListResponse,
+} from "@/types/announcement";
+
 const API = "http://localhost:8000";
 
 // ---------------------------------------------------------------------------
@@ -51,10 +56,11 @@ const API = "http://localhost:8000";
 function todayNoon(): string {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
-  return d.toISOString();
+  // Microsecond precision, matching the backend's response format (string:iso8601_micro).
+  return d.toISOString().replace("Z", "000Z");
 }
 
-const parentsFixture = {
+const parentsFixture: Announcement = {
   id: 1,
   title: "Canteen Closed Friday",
   message_preview: "The canteen will be closed on Friday for maintenance.",
@@ -65,7 +71,7 @@ const parentsFixture = {
   created_at: todayNoon(),
 };
 
-const staffFixture = {
+const staffFixture: Announcement = {
   id: 2,
   title: "New Menu Items",
   message_preview: "Three new items added to the weekly lunch menu.",
@@ -76,7 +82,7 @@ const staffFixture = {
   created_at: todayNoon(),
 };
 
-function setupHandlers(announcements: unknown[]) {
+function setupHandlers(announcements: Announcement[]) {
   server.use(
     http.get(`${API}/announcements`, () =>
       HttpResponse.json({
@@ -87,7 +93,7 @@ function setupHandlers(announcements: unknown[]) {
           per_page: 50,
           total: announcements.length,
         },
-      }),
+      } satisfies AnnouncementListResponse),
     ),
   );
 }

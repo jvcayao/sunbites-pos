@@ -942,7 +942,7 @@ function BatchQrModal({ open, onClose, students }: BatchQrModalProps) {
 
 interface MonthBadgesProps {
   studentId: number;
-  payments: MonthlyPayment[];
+  payments: Omit<MonthlyPayment, "voided_at" | "void_reason">[];
   canToggle: boolean;
 }
 

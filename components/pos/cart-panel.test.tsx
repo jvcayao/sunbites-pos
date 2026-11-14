@@ -8,7 +8,36 @@ import { useCartStore } from "@/lib/store/cart";
 
 import { CartPanel } from "./cart-panel";
 
+import type { Order } from "@/types/order";
+
 const API = "http://localhost:8000";
+
+/** The order POST /pos/checkout returns, shaped like the backend fixture: decimal strings, and
+ * created_at as "Y-m-d H:i:s" because OrderResource sends toDateTimeString(). */
+const checkoutOrder: Order = {
+  id: 1,
+  branch_id: 1,
+  student_id: null,
+  cashier_id: 1,
+  receipt_number: "R-0001",
+  payment_method: "cash",
+  payment_method_label: "Cash",
+  subtotal: "200.00",
+  discount_amount: "0.00",
+  discount_reason: null,
+  total: "200.00",
+  amount_tendered: "500.00",
+  change_amount: "300.00",
+  reference_number: null,
+  notes: null,
+  is_credit: false,
+  credit_amount: "0.00",
+  points_earned: 0,
+  status: "completed",
+  voided_at: null,
+  void_reason: null,
+  created_at: "2026-08-15 12:00:00",
+};
 
 /** Captures the JSON body the component actually posts to /pos/checkout. */
 function captureCheckout() {
@@ -16,7 +45,9 @@ function captureCheckout() {
   server.use(
     http.post(`${API}/pos/checkout`, async ({ request }) => {
       captured.body = (await request.json()) as Record<string, unknown>;
-      return HttpResponse.json({ id: 1, receipt_number: "R-0001" });
+      return HttpResponse.json({ order: checkoutOrder } satisfies {
+        order: Order;
+      });
     }),
   );
   return captured;
@@ -29,7 +60,6 @@ function seedAdmin() {
       id: 1,
       first_name: "Ada",
       last_name: "Reyes",
-      full_name: "Ada Reyes",
       email: "ada@example.com",
       roles: ["admin"],
       branches: [],

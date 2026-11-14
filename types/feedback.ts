@@ -1,14 +1,8 @@
 export type FeedbackCategory =
-  | "FoodQuality"
-  | "Service"
-  | "PortionSize"
-  | "Cleanliness"
-  | "General";
+  "FoodQuality" | "Service" | "PortionSize" | "Cleanliness" | "General";
 
 export interface Feedback {
   id: number;
-  student_id: number | null;
-  branch_id: number;
   category: FeedbackCategory;
   message: string;
   admin_reply: string | null;

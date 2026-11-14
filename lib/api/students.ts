@@ -187,7 +187,7 @@ export const studentApi = {
     days: number;
     amount?: number;
   }) =>
-    apiClient.post<BranchMonthlyAmountConfig>(
+    apiClient.post<Omit<BranchMonthlyAmountConfig, "label" | "is_configured">>(
       "/branch-monthly-amounts",
       payload,
     ),
@@ -196,7 +196,7 @@ export const studentApi = {
     id: number,
     payload: { days: number; amount?: number },
   ) =>
-    apiClient.put<BranchMonthlyAmountConfig>(
+    apiClient.put<Omit<BranchMonthlyAmountConfig, "label" | "is_configured">>(
       `/branch-monthly-amounts/${id}`,
       payload,
     ),

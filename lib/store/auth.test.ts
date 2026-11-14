@@ -7,7 +7,6 @@ const mockUser: AuthUser = {
   id: 1,
   first_name: "Test",
   last_name: "Staff",
-  full_name: "Test Staff",
   email: "staff@sunbites.test",
   roles: ["cashier"],
   branches: [{ id: 1, name: "Main", slug: "main" }],

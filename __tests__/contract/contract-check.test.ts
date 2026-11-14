@@ -186,6 +186,54 @@ describe("contract-check.mjs", () => {
     expect(status).toBe(0);
   });
 
+  it("K4: a null where the fixture has a map is a note, not a failure", () => {
+    const { status, output } = runCheck({
+      fixtures: {
+        [`${STUDENT}@ok`]: {
+          status: 200,
+          body: { limits: { __map__: { used: "number" } } },
+        },
+      },
+      captured: [
+        {
+          method: "GET",
+          url: "http://localhost:8000/students/5",
+          status: 200,
+          body: { limits: null },
+        },
+      ],
+    });
+
+    expect(output).toContain("0 failing, 1 nullability or sample notes");
+    expect(status).toBe(0);
+  });
+
+  it("matches the candidate with no failing finding, even when another has fewer notes", () => {
+    const { status, output } = runCheck({
+      fixtures: {
+        [`${STUDENT}@ok`]: {
+          status: 200,
+          body: { id: "number", a: "number", b: "number" },
+        },
+        [`${STUDENT}@ok-other`]: {
+          status: 200,
+          body: { id: "number", a: "null" },
+        },
+      },
+      captured: [
+        {
+          method: "GET",
+          url: "http://localhost:8000/students/5",
+          status: 200,
+          body: { id: 5, a: null, b: null },
+        },
+      ],
+    });
+
+    expect(output).toContain("0 failing, 2 nullability or sample notes");
+    expect(status).toBe(0);
+  });
+
   it("K1: fails a path the backend has no route for", () => {
     const { status, output } = runCheck({
       captured: [

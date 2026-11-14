@@ -5,7 +5,11 @@ import { render, screen } from "@/__tests__/test-utils";
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore } from "@/lib/store/auth";
 
-import type { CreditRow, CreditSummary } from "@/lib/api/reports";
+import type {
+  CreditRow,
+  CreditSummary,
+  PaginatedMeta,
+} from "@/lib/api/reports";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -145,10 +149,12 @@ describe("CreditsReportPage", () => {
             last_page: 1,
             per_page: 25,
             total: rows.length,
-            from: 1,
-            to: rows.length,
-          },
+          } satisfies PaginatedMeta,
           summary,
+        } satisfies {
+          data: CreditRow[];
+          meta: PaginatedMeta;
+          summary: CreditSummary;
         }),
       ),
     );

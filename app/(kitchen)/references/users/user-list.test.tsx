@@ -4,6 +4,9 @@ import { render, screen, waitFor } from "@/__tests__/test-utils";
 
 import UsersPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+import type { PaginatedStaffUsers } from "@/types/user";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -55,7 +58,7 @@ describe("UsersPage", () => {
             from: null,
             to: null,
           },
-        }),
+        } satisfies PaginatedStaffUsers),
       ),
     );
 
@@ -67,7 +70,9 @@ describe("UsersPage", () => {
   it("shows an error message when the API fails", async () => {
     server.use(
       http.get(`${API}/users`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
 
@@ -100,7 +105,7 @@ describe("UsersPage", () => {
             from: null,
             to: null,
           },
-        }),
+        } satisfies PaginatedStaffUsers),
       ),
     );
 
@@ -123,7 +128,25 @@ describe("UsersPage", () => {
               first_name: "Maria",
               last_name: "Santos",
               full_name: "Maria Santos",
+              middle_name: null,
+              nickname: null,
               email: "maria@sunbites.test",
+              birthday: null,
+              gender: null,
+              civil_status: null,
+              has_photo: false,
+              phone: null,
+              emergency_contact_name: null,
+              emergency_contact_phone: null,
+              emergency_contact_relationship: null,
+              address_line: null,
+              city: null,
+              province: null,
+              zip_code: null,
+              position: null,
+              employment_type: null,
+              date_hired: null,
+              daily_rate: null,
               is_active: false,
               roles: ["cashier"],
               branches: [],
@@ -138,7 +161,7 @@ describe("UsersPage", () => {
             from: 1,
             to: 1,
           },
-        }),
+        } satisfies PaginatedStaffUsers),
       ),
     );
 

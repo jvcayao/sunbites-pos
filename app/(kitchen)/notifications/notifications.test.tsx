@@ -6,6 +6,12 @@ import { server } from "@/__tests__/mocks/server";
 
 import NotificationsPage from "./page";
 
+import type {
+  StaffNotification,
+  StaffNotificationListResponse,
+  StaffUnreadCountResponse,
+} from "@/types/staff-notification";
+
 const API = "http://localhost:8000";
 
 const mockPush = jest.fn();
@@ -32,7 +38,17 @@ jest.mock("@/lib/store/auth", () => ({
 // Fixtures
 // ---------------------------------------------------------------------------
 
-const announcementFixture = {
+// Microsecond precision, matching the backend's response format (string:iso8601_micro).
+function microsecondsAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60 * 1000)
+    .toISOString()
+    .replace("Z", "000Z");
+}
+
+const announcementFixture: Extract<
+  StaffNotification,
+  { type: "App\\Notifications\\AnnouncementNotification" }
+> = {
   id: "notif-a1",
   type: "App\\Notifications\\AnnouncementNotification",
   data: {
@@ -40,13 +56,16 @@ const announcementFixture = {
     title: "Canteen closure Friday",
     message: "Canteen will be closed on Friday for maintenance.",
     sender_name: "Admin User",
-    sent_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    sent_at: microsecondsAgo(5),
   },
   read_at: null,
-  created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+  created_at: microsecondsAgo(5),
 };
 
-const preRegFixture = {
+const preRegFixture: Extract<
+  StaffNotification,
+  { type: "App\\Notifications\\PreRegistrationNotification" }
+> = {
   id: "notif-p1",
   type: "App\\Notifications\\PreRegistrationNotification",
   data: {
@@ -54,18 +73,18 @@ const preRegFixture = {
     student_name: "Jose Reyes",
     branch_name: "Iloilo Branch",
     enrollment_type: "subscription",
-    submitted_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+    submitted_at: microsecondsAgo(15),
   },
   read_at: null,
-  created_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+  created_at: microsecondsAgo(15),
 };
 
-const emptyListResponse = {
+const emptyListResponse: StaffNotificationListResponse = {
   data: [],
   meta: { current_page: 1, last_page: 1, per_page: 50, total: 0 },
 };
 
-const listWithBothResponse = {
+const listWithBothResponse: StaffNotificationListResponse = {
   data: [announcementFixture, preRegFixture],
   meta: { current_page: 1, last_page: 1, per_page: 50, total: 2 },
 };
@@ -80,7 +99,7 @@ function useDefaultHandlers() {
       HttpResponse.json(listWithBothResponse),
     ),
     http.get(`${API}/staff/notifications/unread-count`, () =>
-      HttpResponse.json({ count: 2 }),
+      HttpResponse.json({ count: 2 } satisfies StaffUnreadCountResponse),
     ),
   );
 }
@@ -120,7 +139,9 @@ describe("NotificationsPage (POS)", () => {
   it("clicking an announcement opens the sheet and the view button navigates", async () => {
     server.use(
       http.patch(`${API}/staff/notifications/notif-a1/read`, () =>
-        HttpResponse.json({ message: "Marked as read." }),
+        HttpResponse.json({ message: "Marked as read." } satisfies {
+          message: string;
+        }),
       ),
     );
 
@@ -145,7 +166,9 @@ describe("NotificationsPage (POS)", () => {
   it("clicking a pre-registration opens the sheet and the view button navigates", async () => {
     server.use(
       http.patch(`${API}/staff/notifications/notif-p1/read`, () =>
-        HttpResponse.json({ message: "Marked as read." }),
+        HttpResponse.json({ message: "Marked as read." } satisfies {
+          message: string;
+        }),
       ),
     );
 
@@ -173,7 +196,7 @@ describe("NotificationsPage (POS)", () => {
         HttpResponse.json(emptyListResponse),
       ),
       http.get(`${API}/staff/notifications/unread-count`, () =>
-        HttpResponse.json({ count: 0 }),
+        HttpResponse.json({ count: 0 } satisfies StaffUnreadCountResponse),
       ),
     );
 
@@ -201,10 +224,10 @@ describe("NotificationsPage (POS)", () => {
             },
           ],
           meta: { current_page: 1, last_page: 1, per_page: 50, total: 2 },
-        }),
+        } satisfies StaffNotificationListResponse),
       ),
       http.get(`${API}/staff/notifications/unread-count`, () =>
-        HttpResponse.json({ count: 1 }),
+        HttpResponse.json({ count: 1 } satisfies StaffUnreadCountResponse),
       ),
     );
 

@@ -34,6 +34,15 @@ const isListShape = (shape) =>
 const listElements = (shape) =>
   "__list__" in shape ? [shape.__list__] : shape.__list_union__;
 
+const better = (found, best) => {
+  const failing = (list) =>
+    list.filter(([kind]) => !NOTE_KINDS.has(kind)).length;
+  return (
+    failing(found) < failing(best) ||
+    (failing(found) === failing(best) && found.length < best.length)
+  );
+};
+
 function shapeOf(value) {
   if (value === null || value === undefined) return "null";
   if (typeof value === "boolean") return "bool";
@@ -59,6 +68,7 @@ function shapeOf(value) {
 function compare(mock, fixture, at, out) {
   if (mock === "list:empty" && isListShape(fixture)) return;
   if (isObject(fixture) && "__map__" in fixture) {
+    if (mock === "null") return void out.push(["K4", at, "null", "__map__"]);
     if (isObject(mock) && !isListShape(mock))
       for (const key of Object.keys(mock))
         compare(mock[key], fixture.__map__, `${at}.${key}`, out);
@@ -81,7 +91,7 @@ function compare(mock, fixture, at, out) {
       for (const candidate of listElements(fixture)) {
         const found = [];
         compare(element, candidate, `${at}[]`, found);
-        if (!best || found.length < best.length) best = found;
+        if (!best || better(found, best)) best = found;
         if (found.length === 0) break;
       }
       out.push(...best);
@@ -184,13 +194,11 @@ for (const file of fs.readdirSync(FIXTURES)) {
   if (!file.endsWith(".json")) continue;
   const [slug, variant] = file.replace(/\.json$/, "").split("@");
   if (!fixturesBySlug.has(slug)) fixturesBySlug.set(slug, []);
-  fixturesBySlug
-    .get(slug)
-    .push({
-      variant,
-      file,
-      ...JSON.parse(fs.readFileSync(path.join(FIXTURES, file), "utf8")),
-    });
+  fixturesBySlug.get(slug).push({
+    variant,
+    file,
+    ...JSON.parse(fs.readFileSync(path.join(FIXTURES, file), "utf8")),
+  });
 }
 
 const exceptions = fs.existsSync(EXCEPTIONS)
@@ -264,7 +272,7 @@ for (const file of fs.existsSync(CAPTURE) ? fs.readdirSync(CAPTURE) : []) {
     for (const fixture of candidates) {
       const found = [];
       compare(mock, fixture.body, "body", found);
-      if (!best || found.length < best.length) {
+      if (!best || better(found, best)) {
         best = found;
         bestFixture = fixture;
       }

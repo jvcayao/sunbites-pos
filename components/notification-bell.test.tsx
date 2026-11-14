@@ -4,7 +4,11 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/__tests__/mocks/server";
 import { NotificationBell } from "./notification-bell";
-import type { StaffNotification } from "@/types/staff-notification";
+import type {
+  StaffNotification,
+  StaffNotificationListResponse,
+  StaffUnreadCountResponse,
+} from "@/types/staff-notification";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -31,7 +35,7 @@ jest.mock("next/navigation", () => ({
 function setupHandlers(count: number, items: StaffNotification[] = []) {
   server.use(
     http.get(`${API}/staff/notifications/unread-count`, () =>
-      HttpResponse.json({ count }),
+      HttpResponse.json({ count } satisfies StaffUnreadCountResponse),
     ),
     http.get(`${API}/staff/notifications`, () =>
       HttpResponse.json({
@@ -42,7 +46,7 @@ function setupHandlers(count: number, items: StaffNotification[] = []) {
           per_page: 20,
           total: items.length,
         },
-      }),
+      } satisfies StaffNotificationListResponse),
     ),
   );
 }

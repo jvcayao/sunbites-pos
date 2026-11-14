@@ -68,6 +68,12 @@ const adminUser = {
 
 import BillingReportPage from "./page";
 
+import type {
+  BillingPayment,
+  BillingSummary,
+  PaginatedMeta,
+} from "@/lib/api/reports";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
 describe("BillingReportPage", () => {
@@ -109,15 +115,17 @@ describe("BillingReportPage", () => {
             last_page: 1,
             per_page: 25,
             total: 1,
-            from: 1,
-            to: 1,
-          },
+          } satisfies PaginatedMeta,
           summary: {
             total_subscribers: 1,
             total_collected: 15,
             total_outstanding: 0,
             collection_rate: 100,
-          },
+          } satisfies BillingSummary,
+        } satisfies {
+          data: BillingPayment[];
+          meta: PaginatedMeta;
+          summary: BillingSummary;
         }),
       ),
     );

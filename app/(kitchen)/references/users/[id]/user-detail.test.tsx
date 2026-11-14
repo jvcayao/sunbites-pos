@@ -7,6 +7,9 @@ import { staffUserFixture } from "@/__tests__/mocks/handlers";
 import { useAuthStore } from "@/lib/store/auth";
 import UserDetailPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+import type { StaffUser } from "@/types/user";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -24,7 +27,6 @@ beforeEach(() => {
       id: 99,
       first_name: "Test",
       last_name: "Admin",
-      full_name: "Test Admin",
       email: "admin@sunbites.test",
       roles: ["admin"],
       branches: [],
@@ -104,7 +106,9 @@ describe("UserDetailPage", () => {
     it("shows an error state when the API fails", async () => {
       server.use(
         http.get(`${API}/users/:id`, () =>
-          HttpResponse.json({ message: "Not found" }, { status: 404 }),
+          HttpResponse.json({ message: "Not found" } satisfies ApiError, {
+            status: 404,
+          }),
         ),
       );
 
@@ -118,7 +122,10 @@ describe("UserDetailPage", () => {
     it("shows 'Inactive' status for deactivated users", async () => {
       server.use(
         http.get(`${API}/users/:id`, () =>
-          HttpResponse.json({ ...staffUserFixture, is_active: false }),
+          HttpResponse.json({
+            ...staffUserFixture,
+            is_active: false,
+          } satisfies StaffUser),
         ),
       );
 
@@ -140,7 +147,10 @@ describe("UserDetailPage", () => {
     it("shows 'No branches assigned' when user has no branches", async () => {
       server.use(
         http.get(`${API}/users/:id`, () =>
-          HttpResponse.json({ ...staffUserFixture, branches: [] }),
+          HttpResponse.json({
+            ...staffUserFixture,
+            branches: [],
+          } satisfies StaffUser),
         ),
       );
 
@@ -335,7 +345,10 @@ describe("UserDetailPage", () => {
     it("shows Reactivate instead of Deactivate for inactive users", async () => {
       server.use(
         http.get(`${API}/users/:id`, () =>
-          HttpResponse.json({ ...staffUserFixture, is_active: false }),
+          HttpResponse.json({
+            ...staffUserFixture,
+            is_active: false,
+          } satisfies StaffUser),
         ),
       );
 

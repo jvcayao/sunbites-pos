@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import EnrollmentPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -156,7 +158,6 @@ const adminUser = {
   id: 1,
   first_name: "Test",
   last_name: "Admin",
-  full_name: "Test Admin",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -313,7 +314,7 @@ describe("EnrollmentPage", () => {
     server.use(
       http.post(`${API}/enrollment`, () =>
         HttpResponse.json(
-          { message: "Student number already exists." },
+          { message: "Student number already exists." } satisfies ApiError,
           { status: 422 },
         ),
       ),

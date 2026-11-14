@@ -9,6 +9,8 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import MealPlannerPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 jest.mock("next/navigation", () => ({
@@ -34,7 +36,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -192,7 +193,9 @@ describe("MealPlannerPage", () => {
   it("shows error when API fails", async () => {
     server.use(
       http.get(`${API}/references/meal-planner`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
 

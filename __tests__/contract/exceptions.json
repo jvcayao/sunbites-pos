@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "fixture": "GET /probe",
+    "path": "",
+    "kind": "K1",
+    "reason": "test-only route in branch-cache-sync.test.tsx; the backend has no such route",
+    "backendRef": null
+  },
+  {
+    "fixture": "get__api_v1_staff_notifications@ok",
+    "path": "body.data[].data.announcement_id",
+    "kind": "K3",
+    "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
+    "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  },
+  {
+    "fixture": "get__api_v1_staff_notifications@ok",
+    "path": "body.data[].data.message",
+    "kind": "K3",
+    "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
+    "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  },
+  {
+    "fixture": "get__api_v1_staff_notifications@ok",
+    "path": "body.data[].data.sender_name",
+    "kind": "K3",
+    "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
+    "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  },
+  {
+    "fixture": "get__api_v1_staff_notifications@ok",
+    "path": "body.data[].data.sent_at",
+    "kind": "K3",
+    "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
+    "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  },
+  {
+    "fixture": "get__api_v1_staff_notifications@ok",
+    "path": "body.data[].data.title",
+    "kind": "K3",
+    "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
+    "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  }
+]

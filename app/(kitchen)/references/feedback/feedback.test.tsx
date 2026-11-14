@@ -6,7 +6,12 @@ import { server } from "@/__tests__/mocks/server";
 
 import FeedbackPage from "./page";
 
-import type { Feedback } from "@/types/feedback";
+import type {
+  Feedback,
+  FeedbackReplyResponse,
+  PaginatedFeedback,
+} from "@/types/feedback";
+import type { ApiError } from "@/types/auth";
 
 const API = "http://localhost:8000";
 
@@ -16,8 +21,6 @@ const API = "http://localhost:8000";
 
 const unrepliedFixture: Feedback = {
   id: 1,
-  student_id: 10,
-  branch_id: 1,
   category: "Service",
   message: "The service was a little slow today.",
   admin_reply: null,
@@ -33,8 +36,6 @@ const unrepliedFixture: Feedback = {
 
 const repliedFixture: Feedback = {
   id: 2,
-  student_id: 11,
-  branch_id: 1,
   category: "FoodQuality",
   message: "The adobo was excellent.",
   admin_reply: "Thank you for letting us know!",
@@ -60,7 +61,7 @@ function listHandler(items: Feedback[]) {
         from: items.length ? 1 : null,
         to: items.length || null,
       },
-    }),
+    } satisfies PaginatedFeedback),
   );
 }
 
@@ -100,7 +101,9 @@ describe("FeedbackPage", () => {
   it("shows an error message when the list request fails", async () => {
     server.use(
       http.get(`${API}/references/feedback`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
     render(<FeedbackPage />);
@@ -130,7 +133,7 @@ describe("FeedbackPage", () => {
           id: 1,
           admin_reply: "We have added more staff during lunch.",
           replied_at: "2026-07-27T04:00:00.000000Z",
-        });
+        } satisfies FeedbackReplyResponse);
       }),
     );
 
@@ -155,7 +158,7 @@ describe("FeedbackPage", () => {
           id: 1,
           admin_reply: "Thanks for the heads up.",
           replied_at: "2026-07-27T04:00:00.000000Z",
-        }),
+        } satisfies FeedbackReplyResponse),
       ),
     );
 
@@ -176,7 +179,7 @@ describe("FeedbackPage", () => {
     server.use(
       http.post(`${API}/references/feedback/1/reply`, () =>
         HttpResponse.json(
-          { message: "The reply field is required." },
+          { message: "The reply field is required." } satisfies ApiError,
           { status: 422 },
         ),
       ),
@@ -204,7 +207,11 @@ describe("FeedbackPage", () => {
     server.use(
       http.post(`${API}/references/feedback/1/reply`, () => {
         called = true;
-        return HttpResponse.json({});
+        return HttpResponse.json({
+          id: 1,
+          admin_reply: "",
+          replied_at: "2026-07-27T04:00:00.000000Z",
+        } satisfies FeedbackReplyResponse);
       }),
     );
 
@@ -224,7 +231,11 @@ describe("FeedbackPage", () => {
     server.use(
       http.post(`${API}/references/feedback/1/reply`, () => {
         called = true;
-        return HttpResponse.json({});
+        return HttpResponse.json({
+          id: 1,
+          admin_reply: "Ok",
+          replied_at: "2026-07-27T04:00:00.000000Z",
+        } satisfies FeedbackReplyResponse);
       }),
     );
 
@@ -248,7 +259,9 @@ describe("FeedbackPage", () => {
     server.use(
       http.patch(`${API}/references/feedback/1/mark-read`, () => {
         called = true;
-        return HttpResponse.json({ message: "Feedback marked as read." });
+        return HttpResponse.json({
+          message: "Feedback marked as read.",
+        } satisfies { message: string });
       }),
     );
 
@@ -277,7 +290,7 @@ describe("FeedbackPage", () => {
             from: 1,
             to: 1,
           },
-        });
+        } satisfies PaginatedFeedback);
       }),
     );
 

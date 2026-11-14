@@ -9,6 +9,9 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import ReferencesInventoryPage from "./page";
 
+import type { InventoryHistoryLog, PaginatedResponse } from "@/types/inventory";
+import type { ApiError } from "@/types/auth";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 jest.mock("next/navigation", () => ({
@@ -34,7 +37,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -56,7 +58,7 @@ beforeEach(() => {
       HttpResponse.json({
         data: [],
         meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 },
-      }),
+      } satisfies PaginatedResponse<InventoryHistoryLog>),
     ),
   );
 });
@@ -171,7 +173,7 @@ describe("ReferencesInventoryPage", () => {
         HttpResponse.json(
           {
             message: "This item has adjustment history and cannot be deleted.",
-          },
+          } satisfies ApiError,
           { status: 422 },
         ),
       ),
@@ -215,7 +217,9 @@ describe("ReferencesInventoryPage", () => {
   it("shows error when API fails to load inventory", async () => {
     server.use(
       http.get(`${API}/references/inventory`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
 

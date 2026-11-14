@@ -1,16 +1,29 @@
 import { http, HttpResponse } from "msw";
 
+import type { AuthUser } from "@/types/auth";
 import type { AdminBranch } from "@/types/branch";
-import type { InventoryItem } from "@/types/inventory";
+import type { InventoryItem, InventoryLog } from "@/types/inventory";
+import type { KioskStudent } from "@/types/kiosk";
+import type {
+  MealPlannerResponse,
+  UpdateWeekVisibilityResponse,
+} from "@/types/meal-planner";
+import type { PaginatedOrders } from "@/types/order";
 import type { Parent, ParentDetail, PaginatedParents } from "@/types/parent";
 import type { PosMenuItem } from "@/types/pos-menu-item";
 import type { SystemConfiguration } from "@/types/system-configuration";
 import type {
+  CreditMutationResponse,
   EnrolledStudentResponse,
   MonthlyPayment,
   PaginatedStudents,
+  SchoolMonthDefault,
   Student,
+  StudentLedgerResponse,
+  StudentShowResponse,
+  VoidWalletTopUpResponse,
 } from "@/types/student";
+import type { PaginatedStaffUsers, StaffUser } from "@/types/user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -54,7 +67,6 @@ export const inventoryItemsFixture: InventoryItem[] = [
     cost_per_unit: null,
     is_archived: false,
     has_inventory_mapping: true,
-    inventory_status: "OK",
     status: "OK",
   },
   {
@@ -67,12 +79,11 @@ export const inventoryItemsFixture: InventoryItem[] = [
     cost_per_unit: null,
     is_archived: false,
     has_inventory_mapping: false,
-    inventory_status: "LOW",
     status: "LOW",
   },
 ];
 
-export const mealPlannerFixture = {
+export const mealPlannerFixture: MealPlannerResponse = {
   visible_to_parents: true,
   days: [
     {
@@ -123,7 +134,7 @@ export const mealPlannerFixture = {
   ],
 };
 
-export const inventoryLogsFixture = [
+export const inventoryLogsFixture: InventoryLog[] = [
   {
     id: 1,
     type: "restock",
@@ -131,11 +142,11 @@ export const inventoryLogsFixture = [
     stock_after: "50.00",
     reason: "Initial stock",
     adjusted_by: "Admin",
-    created_at: "2024-06-01T08:00:00Z",
+    created_at: "2024-06-01T08:00:00.000000Z",
   },
 ];
 
-export const staffUserFixture = {
+export const staffUserFixture: StaffUser = {
   id: 1,
   first_name: "Juan",
   last_name: "Dela Cruz",
@@ -248,8 +259,6 @@ export const studentFixture: Student = {
       status: "paid",
       amount: "2970.00",
       recorded_at: "2025-06-15T08:00:00Z",
-      voided_at: null,
-      void_reason: null,
     },
     {
       id: 2,
@@ -259,8 +268,6 @@ export const studentFixture: Student = {
       status: "unpaid",
       amount: "2970.00",
       recorded_at: null,
-      voided_at: null,
-      void_reason: null,
     },
   ],
 };
@@ -379,7 +386,13 @@ export const deletedParentFixture: Parent = {
 };
 
 export const parentDetailFixture: ParentDetail = {
-  ...parentFixture,
+  id: parentFixture.id,
+  full_name: parentFixture.full_name,
+  email: parentFixture.email,
+  phone: parentFixture.phone,
+  is_activated: parentFixture.is_activated,
+  is_disabled: parentFixture.is_disabled,
+  deleted_at: parentFixture.deleted_at,
   address: "123 Test St, Manila",
   profile_photo_url: null,
   created_at: "2026-01-01T00:00:00.000000Z",
@@ -391,7 +404,7 @@ export const parentDetailFixture: ParentDetail = {
       grade_level: "Grade 3",
       branch_name: "Main Branch",
       wallet_alert_threshold: 100,
-      linked_at: "2026-01-15T00:00:00.000000Z",
+      linked_at: "2026-01-15 00:00:00",
     },
   ],
 };
@@ -453,12 +466,13 @@ export const handlers = [
       token: "test-sanctum-token",
       user: {
         id: 1,
-        full_name: "Test Staff",
+        first_name: "Staff",
+        last_name: "Member",
         email: "staff@sunbites.test",
         roles: ["admin"],
         branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
       },
-    }),
+    } satisfies { token: string; user: AuthUser }),
   ),
 
   http.post(
@@ -478,40 +492,56 @@ export const handlers = [
         from: 1,
         to: 1,
       },
-    }),
+    } satisfies PaginatedStaffUsers),
   ),
 
   http.get(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
 
   http.post(`${API}/users`, () =>
-    HttpResponse.json({ ...staffUserFixture, id: 2 }, { status: 201 }),
+    HttpResponse.json({ ...staffUserFixture, id: 2 } satisfies StaffUser, {
+      status: 201,
+    }),
   ),
 
   http.put(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
 
   http.post(`${API}/users/:id/deactivate`, () =>
-    HttpResponse.json({ message: "User deactivated." }),
+    HttpResponse.json({ message: "User deactivated." } satisfies {
+      message: string;
+    }),
   ),
 
   http.post(`${API}/users/:id/reactivate`, () =>
-    HttpResponse.json({ ...staffUserFixture, is_active: true }),
+    HttpResponse.json({
+      ...staffUserFixture,
+      is_active: true,
+    } satisfies StaffUser),
   ),
 
   http.post(`${API}/users/:id/reset-password`, () =>
-    HttpResponse.json({ message: "Password reset email sent." }),
+    HttpResponse.json({
+      message: "Password reset email sent.",
+    } satisfies { message: string }),
   ),
 
   http.get(`${API}/branches`, () => HttpResponse.json(adminBranchesFixture)),
 
   http.put(`${API}/branches/:id`, () =>
     HttpResponse.json({
-      ...adminBranchesFixture[0],
+      id: adminBranchesFixture[0].id,
       name: "Updated Branch Name",
-    }),
+      slug: adminBranchesFixture[0].slug,
+      address: adminBranchesFixture[0].address,
+      gcash_number: adminBranchesFixture[0].gcash_number,
+      is_active: adminBranchesFixture[0].is_active,
+    } satisfies Omit<
+      AdminBranch,
+      "staff_count" | "student_count" | "orders_today" | "deleted_at"
+    >),
   ),
 
   http.post(`${API}/branches/:id/toggle`, () =>
-    HttpResponse.json({ is_active: false }),
+    HttpResponse.json({ is_active: false } satisfies { is_active: boolean }),
   ),
 
   // POS Menu Items
@@ -521,17 +551,25 @@ export const handlers = [
 
   http.post(`${API}/pos/menu-items`, () =>
     HttpResponse.json(
-      { ...posMenuItemsFixture[0], id: 99, name: "New Item" },
+      {
+        ...posMenuItemsFixture[0],
+        id: 99,
+        name: "New Item",
+      } satisfies PosMenuItem,
       { status: 201 },
     ),
   ),
 
   http.post(`${API}/pos/menu-items/:id/toggle`, () =>
-    HttpResponse.json({ is_available: false }),
+    HttpResponse.json({ is_available: false } satisfies {
+      is_available: boolean;
+    }),
   ),
 
   http.delete(`${API}/pos/menu-items/:id`, () =>
-    HttpResponse.json({ message: "Menu item deleted." }),
+    HttpResponse.json({ message: "Menu item deleted." } satisfies {
+      message: string;
+    }),
   ),
 
   // Meal Planner
@@ -540,15 +578,21 @@ export const handlers = [
   ),
 
   http.patch(`${API}/references/meal-planner`, () =>
-    HttpResponse.json({ message: "Week 1 of june menu saved." }),
+    HttpResponse.json({ message: "Week 1 of june menu saved." } satisfies {
+      message: string;
+    }),
   ),
 
   http.post(`${API}/references/meal-planner/reset`, () =>
-    HttpResponse.json({ message: "Week reset to default pattern." }),
+    HttpResponse.json({
+      message: "Week reset to default pattern.",
+    } satisfies { message: string }),
   ),
 
   http.patch(`${API}/references/meal-planner/week-visibility`, () =>
-    HttpResponse.json({ visible_to_parents: false }),
+    HttpResponse.json({
+      visible_to_parents: false,
+    } satisfies UpdateWeekVisibilityResponse),
   ),
 
   // POS Inventory
@@ -560,7 +604,7 @@ export const handlers = [
     HttpResponse.json({
       message: "Stock adjusted.",
       item: { ...inventoryItemsFixture[0], quantity: "55.00" },
-    }),
+    } satisfies { message: string; item: InventoryItem }),
   ),
 
   // References Inventory
@@ -580,19 +624,23 @@ export const handlers = [
         cost_per_unit: null,
         is_archived: false,
         has_inventory_mapping: false,
-        inventory_status: "OK",
         status: "OK",
-      },
+      } satisfies InventoryItem,
       { status: 201 },
     ),
   ),
 
   http.put(`${API}/references/inventory/:id`, () =>
-    HttpResponse.json({ ...inventoryItemsFixture[0], name: "Updated Rice" }),
+    HttpResponse.json({
+      ...inventoryItemsFixture[0],
+      name: "Updated Rice",
+    } satisfies InventoryItem),
   ),
 
   http.delete(`${API}/references/inventory/:id`, () =>
-    HttpResponse.json({ message: "Inventory item deleted." }),
+    HttpResponse.json({
+      message: "Inventory item deleted.",
+    } satisfies { message: string }),
   ),
 
   http.get(`${API}/references/inventory/:id/logs`, () =>
@@ -614,6 +662,11 @@ export const handlers = [
         "Grade 5",
         "Grade 6",
       ],
+      school_month_defaults: [] as SchoolMonthDefault[],
+    } satisfies {
+      branches: Array<{ id: number; name: string; slug: string }>;
+      grade_levels: string[];
+      school_month_defaults: SchoolMonthDefault[];
     }),
   ),
 
@@ -638,7 +691,7 @@ export const handlers = [
     HttpResponse.json({
       student: studentFixture,
       activity_logs: [],
-    }),
+    } satisfies StudentShowResponse),
   ),
 
   // Unified wallet + credit ledger (spec 14). Replaced the `wallet_transactions`
@@ -654,7 +707,7 @@ export const handlers = [
         from: null,
         to: null,
       },
-    }),
+    } satisfies StudentLedgerResponse),
   ),
 
   http.post(`${API}/students/:id/credit/settle`, () =>
@@ -672,7 +725,7 @@ export const handlers = [
         reference_number: null,
         note: null,
       },
-    }),
+    } satisfies CreditMutationResponse),
   ),
 
   http.post(`${API}/students/:id/credit/waive`, () =>
@@ -690,7 +743,7 @@ export const handlers = [
         reference_number: null,
         note: "Written off.",
       },
-    }),
+    } satisfies CreditMutationResponse),
   ),
 
   http.put(`${API}/students/:id`, () => HttpResponse.json(studentFixture)),
@@ -701,18 +754,23 @@ export const handlers = [
   ),
 
   http.post(`${API}/students/:id/regenerate-qr`, () =>
-    HttpResponse.json({ qr_code: "SB-NewCode123456" }),
+    HttpResponse.json({ qr_code: "SB-NewCode123456" } satisfies {
+      qr_code: string;
+    }),
   ),
 
   http.patch(`${API}/students/:id/status`, () =>
-    HttpResponse.json({ ...studentFixture, enrollment_status: "paused" }),
+    HttpResponse.json({
+      ...studentFixture,
+      enrollment_status: "paused",
+    } satisfies Student),
   ),
 
   http.post(`${API}/students/:id/wallet/top-up`, () =>
     HttpResponse.json({
       message: "Wallet topped up successfully.",
       new_balance: 950.0,
-    }),
+    } satisfies { message: string; new_balance: number }),
   ),
 
   http.post(`${API}/students/:id/wallet/top-ups/:transactionId/void`, () =>
@@ -722,7 +780,7 @@ export const handlers = [
       shortfall_amount: 0,
       new_wallet_balance: 450.0,
       new_credit_balance: 0,
-    }),
+    } satisfies VoidWalletTopUpResponse),
   ),
 
   http.get(`${API}/students/:id/payments`, () =>
@@ -740,15 +798,22 @@ export const handlers = [
         from: null,
         to: null,
       },
-    }),
+    } satisfies Omit<PaginatedOrders, "links">),
   ),
 
   http.patch(`${API}/students/:studentId/payments/:paymentId`, () =>
-    HttpResponse.json({ ...paymentsFixture[1], status: "paid" }),
+    HttpResponse.json({
+      ...paymentsFixture[1],
+      status: "paid",
+    } satisfies MonthlyPayment),
   ),
 
   http.patch(`${API}/students/:studentId/payments/:paymentId/amount`, () =>
-    HttpResponse.json({ id: 2, status: "unpaid", amount: "2500.00" }),
+    HttpResponse.json({
+      id: 2,
+      status: "unpaid",
+      amount: "2500.00",
+    } satisfies { id: number; status: string; amount: string }),
   ),
 
   http.post(`${API}/students/:id/credit/settle`, () =>
@@ -784,27 +849,33 @@ export const handlers = [
   ),
 
   http.post(`${API}/references/parents/:id/resend-activation`, () =>
-    HttpResponse.json({ message: "Activation email sent." }),
+    HttpResponse.json({ message: "Activation email sent." } satisfies {
+      message: string;
+    }),
   ),
 
   http.post(`${API}/references/parents/:id/disable`, () =>
-    HttpResponse.json({ message: "Parent access disabled." }),
+    HttpResponse.json({ message: "Parent access disabled." } satisfies {
+      message: string;
+    }),
   ),
 
   http.post(`${API}/references/parents/:id/enable`, () =>
     HttpResponse.json({
       message: "Parent access enabled. Activation email queued.",
-    }),
+    } satisfies { message: string }),
   ),
 
   http.delete(`${API}/references/parents/:id`, () =>
-    HttpResponse.json({ message: "Parent account deleted." }),
+    HttpResponse.json({ message: "Parent account deleted." } satisfies {
+      message: string;
+    }),
   ),
 
   http.post(`${API}/references/parents/:id/restore`, () =>
     HttpResponse.json({
       message: "Parent account restored. Activation email queued.",
-    }),
+    } satisfies { message: string }),
   ),
 
   // Public kiosk lookup — no auth required
@@ -819,6 +890,6 @@ export const handlers = [
         { items: "Rice Meal, Water", total: "55.00", date: "Jun 23, 2026" },
         { items: "Snack Pack", total: "25.00", date: "Jun 22, 2026" },
       ],
-    }),
+    } satisfies KioskStudent),
   ),
 ];

@@ -10,6 +10,7 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import SubscriptionConfigPage from "./page";
 
 import type { BranchMonthlyAmountConfig } from "@/types/student";
+import type { BranchSubscriptionConfig } from "@/lib/api/pos-subscription-config";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -38,7 +39,6 @@ const adminUser = {
   id: 1,
   first_name: "Admin",
   last_name: "User",
-  full_name: "Admin User",
   email: "admin@test.com",
   roles: ["admin"] as string[],
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -83,7 +83,7 @@ beforeEach(() => {
         snack_daily_limit: 1,
         drink_daily_limit: 1,
         extra_daily_limit: 1,
-      }),
+      } satisfies BranchSubscriptionConfig),
     ),
     http.get(`${API}/system-configurations`, () =>
       HttpResponse.json(systemConfigsFixture),
@@ -92,10 +92,25 @@ beforeEach(() => {
       HttpResponse.json(branchMonthlyAmountsFixture),
     ),
     http.post(`${API}/branch-monthly-amounts`, () =>
-      HttpResponse.json({ ...branchMonthlyAmountsFixture[0] }, { status: 201 }),
+      HttpResponse.json(
+        {
+          id: branchMonthlyAmountsFixture[0].id,
+          school_month: branchMonthlyAmountsFixture[0].school_month,
+          year: branchMonthlyAmountsFixture[0].year,
+          days: branchMonthlyAmountsFixture[0].days,
+          amount: "2970.00",
+        },
+        { status: 201 },
+      ),
     ),
     http.put(`${API}/branch-monthly-amounts/:id`, () =>
-      HttpResponse.json({ ...branchMonthlyAmountsFixture[0] }),
+      HttpResponse.json({
+        id: branchMonthlyAmountsFixture[0].id,
+        school_month: branchMonthlyAmountsFixture[0].school_month,
+        year: branchMonthlyAmountsFixture[0].year,
+        days: branchMonthlyAmountsFixture[0].days,
+        amount: "2970.00",
+      }),
     ),
   );
 });

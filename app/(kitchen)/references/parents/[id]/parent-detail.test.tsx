@@ -8,6 +8,8 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import ParentDetailPage from "./page";
 
+import type { ParentDetail } from "@/types/parent";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -37,7 +39,6 @@ beforeEach(() => {
     (selector as (state: AuthState) => unknown)({
       user: {
         id: 1,
-        full_name: "Admin User",
         email: "admin@test.com",
         roles: ["admin"],
       },
@@ -69,7 +70,7 @@ describe("ParentDetailPage", () => {
           HttpResponse.json({
             ...parentDetailFixture,
             is_disabled: true,
-          }),
+          } satisfies ParentDetail),
       ),
     );
 
@@ -90,7 +91,7 @@ describe("ParentDetailPage", () => {
           HttpResponse.json({
             ...parentDetailFixture,
             deleted_at: "2026-06-01T00:00:00.000000Z",
-          }),
+          } satisfies ParentDetail),
       ),
     );
 
@@ -126,8 +127,7 @@ describe("ParentDetailPage", () => {
           HttpResponse.json({
             ...parentDetailFixture,
             is_activated: false,
-            email_verified_at: null,
-          }),
+          } satisfies ParentDetail),
       ),
     );
 
@@ -153,7 +153,7 @@ describe("ParentDetailPage", () => {
           HttpResponse.json({
             ...parentDetailFixture,
             deleted_at: "2026-06-01T00:00:00.000000Z",
-          }),
+          } satisfies ParentDetail),
       ),
     );
 

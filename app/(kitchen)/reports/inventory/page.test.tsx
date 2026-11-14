@@ -69,19 +69,34 @@ const managerUser = {
 
 import InventoryReportPage from "./page";
 
+import type {
+  InventoryReportRow,
+  InventoryReportStatus,
+  PaginatedMeta,
+} from "@/lib/api/reports";
+import type { InventoryItem } from "@/types/inventory";
+import type { ApiError } from "@/types/auth";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
-const item = (id: number, name: string, status: string) => ({
+const item = (
+  id: number,
+  name: string,
+  status: InventoryReportStatus,
+): InventoryReportRow => ({
   id,
   name,
   unit: "kg",
   quantity: 5,
   restock_threshold: 10,
+  overstock_threshold: null,
+  cost_per_unit: null,
   status,
+  updated_at: "2026-08-14 04:00:00",
 });
 
 function serveInventory(
-  overrides: { items?: unknown[]; lastPage?: number } = {},
+  overrides: { items?: InventoryReportRow[]; lastPage?: number } = {},
   onRequest?: (url: URL) => void,
 ) {
   server.use(
@@ -106,7 +121,7 @@ function serveInventory(
             last_page: overrides.lastPage ?? 1,
             per_page: 25,
             total: 0,
-          },
+          } satisfies PaginatedMeta,
         },
         discrepancy: [],
       });
@@ -128,7 +143,9 @@ describe("InventoryReportPage", () => {
     // The shared handler's items include "Rice", which would also appear in the
     // History item dropdown. Serve none so each name appears once.
     server.use(
-      http.get(`${API}/references/inventory`, () => HttpResponse.json([])),
+      http.get(`${API}/references/inventory`, () =>
+        HttpResponse.json([] satisfies InventoryItem[]),
+      ),
     );
     serveInventory();
   });
@@ -172,7 +189,9 @@ describe("InventoryReportPage", () => {
   it("shows an error when the report fails", async () => {
     server.use(
       http.get(`${API}/reports/inventory`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
     render(<InventoryReportPage />);

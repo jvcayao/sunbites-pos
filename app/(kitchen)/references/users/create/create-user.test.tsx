@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 
 import CreateUserPage from "./page";
 
+import type { ApiError } from "@/types/auth";
+
 const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -174,7 +176,7 @@ describe("CreateUserPage", () => {
           {
             message: "The email has already been taken.",
             errors: { email: ["The email has already been taken."] },
-          },
+          } satisfies ApiError,
           { status: 422 },
         ),
       ),

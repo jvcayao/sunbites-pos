@@ -22,7 +22,6 @@ const user: AuthUser = {
   id: 1,
   first_name: "Test",
   last_name: "Admin",
-  full_name: "Test Admin",
   email: "admin@sunbites.test",
   roles: ["admin"],
   branches: [branchA, branchB],
