@@ -45,7 +45,7 @@ export const studentApi = {
     apiClient.get<{
       branches: Array<{ id: number; name: string; slug: string }>;
       grade_levels: string[];
-      school_month_defaults: SchoolMonthDefault[];
+      school_month_defaults: Record<string, SchoolMonthDefault>;
     }>("/enrollment"),
 
   enroll: (payload: EnrollStudentPayload) =>
@@ -86,10 +86,9 @@ export const studentApi = {
     apiClient.post<Student>(`/students/${id}/downgrade-subscription`),
 
   voidPayment: (studentId: number, paymentId: number, reason: string) =>
-    apiClient.patch<MonthlyPayment>(
-      `/students/${studentId}/payments/${paymentId}/void`,
-      { reason },
-    ),
+    apiClient.patch<
+      Pick<MonthlyPayment, "id" | "status" | "voided_at" | "void_reason">
+    >(`/students/${studentId}/payments/${paymentId}/void`, { reason }),
 
   topUp: (id: number, payload: WalletTopUpPayload) =>
     apiClient.post<{ message: string; new_balance: number }>(
@@ -153,9 +152,9 @@ export const studentApi = {
     apiClient.get<MonthlyPayment[]>(`/students/${id}/payments`),
 
   togglePayment: (studentId: number, paymentId: number) =>
-    apiClient.patch<MonthlyPayment>(
-      `/students/${studentId}/payments/${paymentId}`,
-    ),
+    apiClient.patch<
+      Pick<MonthlyPayment, "id" | "year" | "status" | "recorded_at">
+    >(`/students/${studentId}/payments/${paymentId}`),
 
   updatePaymentAmount: (studentId: number, paymentId: number, amount: number) =>
     apiClient.patch<{ id: number; status: string; amount: string }>(
@@ -164,7 +163,9 @@ export const studentApi = {
     ),
 
   recordPayment: (studentId: number, payload: RecordPaymentPayload) =>
-    apiClient.post<MonthlyPayment>(`/students/${studentId}/payments`, payload),
+    apiClient.post<
+      Pick<MonthlyPayment, "id" | "status" | "amount" | "recorded_at">
+    >(`/students/${studentId}/payments`, payload),
 
   addSubscriptionRange: (
     studentId: number,
@@ -173,7 +174,8 @@ export const studentApi = {
     apiClient.post<{
       created: number;
       skipped: string[];
-      payments: MonthlyPayment[];
+      // Raw StudentMonthlyPayment models, not the curated MonthlyPayment shape — unread.
+      payments: unknown[];
     }>(`/students/${studentId}/payments/range`, payload),
 
   getBranchMonthlyAmounts: (year?: number) =>

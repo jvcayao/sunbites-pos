@@ -184,7 +184,7 @@ type EditableFields = Pick<
   | "subscription_end_year"
 >;
 
-function buildEditableFields(detail: PreRegistrationDetail): EditableFields {
+function buildEditableFields(detail: EditableFields): EditableFields {
   return {
     first_name: detail.first_name,
     last_name: detail.last_name,

@@ -498,9 +498,14 @@ export const handlers = [
   http.get(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
 
   http.post(`${API}/users`, () =>
-    HttpResponse.json({ ...staffUserFixture, id: 2 } satisfies StaffUser, {
-      status: 201,
-    }),
+    HttpResponse.json(
+      {
+        ...staffUserFixture,
+        id: 2,
+        is_active: null,
+      } satisfies Omit<StaffUser, "is_active"> & { is_active: null },
+      { status: 201 },
+    ),
   ),
 
   http.put(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
@@ -555,7 +560,12 @@ export const handlers = [
         ...posMenuItemsFixture[0],
         id: 99,
         name: "New Item",
-      } satisfies PosMenuItem,
+        is_available: null,
+        sort_order: null,
+      } satisfies Omit<PosMenuItem, "is_available" | "sort_order"> & {
+        is_available: null;
+        sort_order: null;
+      },
       { status: 201 },
     ),
   ),
@@ -622,10 +632,10 @@ export const handlers = [
         restock_threshold: "5.00",
         overstock_threshold: null,
         cost_per_unit: null,
-        is_archived: false,
+        is_archived: null,
         has_inventory_mapping: false,
         status: "OK",
-      } satisfies InventoryItem,
+      } satisfies Omit<InventoryItem, "is_archived"> & { is_archived: null },
       { status: 201 },
     ),
   ),
@@ -662,11 +672,11 @@ export const handlers = [
         "Grade 5",
         "Grade 6",
       ],
-      school_month_defaults: [] as SchoolMonthDefault[],
+      school_month_defaults: {} as Record<string, SchoolMonthDefault>,
     } satisfies {
       branches: Array<{ id: number; name: string; slug: string }>;
       grade_levels: string[];
-      school_month_defaults: SchoolMonthDefault[];
+      school_month_defaults: Record<string, SchoolMonthDefault>;
     }),
   ),
 
@@ -798,14 +808,16 @@ export const handlers = [
         from: null,
         to: null,
       },
-    } satisfies Omit<PaginatedOrders, "links">),
+    } satisfies PaginatedOrders),
   ),
 
   http.patch(`${API}/students/:studentId/payments/:paymentId`, () =>
     HttpResponse.json({
-      ...paymentsFixture[1],
+      id: paymentsFixture[1].id,
+      year: paymentsFixture[1].year,
       status: "paid",
-    } satisfies MonthlyPayment),
+      recorded_at: "2026-07-29T10:00:00Z",
+    } satisfies Pick<MonthlyPayment, "id" | "year" | "status" | "recorded_at">),
   ),
 
   http.patch(`${API}/students/:studentId/payments/:paymentId/amount`, () =>

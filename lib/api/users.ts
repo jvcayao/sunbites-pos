@@ -55,7 +55,11 @@ export const userApi = {
   show: (id: number) => apiClient.get<StaffUser>(`/users/${id}`),
 
   create: (data: CreateUserPayload) =>
-    apiClient.post<StaffUser>("/users", data),
+    // is_active's DB default isn't reflected on the model Eloquent just inserted.
+    apiClient.post<Omit<StaffUser, "is_active"> & { is_active: null }>(
+      "/users",
+      data,
+    ),
 
   update: (id: number, data: UpdateUserPayload) =>
     apiClient.put<StaffUser>(`/users/${id}`, data),

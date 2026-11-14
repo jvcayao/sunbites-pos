@@ -120,7 +120,7 @@ export function TransactionHistoryTab({ className }: Props) {
           <div className="rounded-xl border border-border bg-card p-3">
             <p className="text-xs text-muted-foreground">Revenue</p>
             <p className="text-2xl font-bold text-foreground">
-              ₱{parseFloat(summary.total_revenue).toFixed(2)}
+              ₱{summary.total_revenue.toFixed(2)}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-3">

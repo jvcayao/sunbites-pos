@@ -99,7 +99,7 @@ beforeEach(() => {
           year: branchMonthlyAmountsFixture[0].year,
           days: branchMonthlyAmountsFixture[0].days,
           amount: "2970.00",
-        },
+        } satisfies Omit<BranchMonthlyAmountConfig, "label" | "is_configured">,
         { status: 201 },
       ),
     ),
@@ -110,7 +110,7 @@ beforeEach(() => {
         year: branchMonthlyAmountsFixture[0].year,
         days: branchMonthlyAmountsFixture[0].days,
         amount: "2970.00",
-      }),
+      } satisfies Omit<BranchMonthlyAmountConfig, "label" | "is_configured">),
     ),
   );
 });

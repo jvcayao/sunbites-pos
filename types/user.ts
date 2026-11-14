@@ -21,11 +21,11 @@ export interface StaffUser {
   position: string | null;
   employment_type: "full_time" | "part_time" | "contractual" | null;
   date_hired: string | null;
-  daily_rate: string | null;
   is_active: boolean;
   roles: string[];
   branches: { id: number; name: string; slug: string }[];
   // Admin-only fields (conditionally present)
+  daily_rate?: string | null;
   sss_number?: string | null;
   pagibig_number?: string | null;
   philhealth_number?: string | null;

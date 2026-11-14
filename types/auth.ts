@@ -14,6 +14,7 @@ export interface AuthUser {
 }
 
 export interface ApiError {
-  message: string;
+  /** Some 422s send only `errors`, e.g. the subscription range and payment range add. */
+  message?: string;
   errors?: Record<string, string[]>;
 }

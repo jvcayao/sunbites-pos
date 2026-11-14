@@ -753,7 +753,7 @@ export default function InventoryReportPage() {
                 </tr>
               ) : (
                 discrepancy.map((row: InventoryDiscrepancyRow) => {
-                  const net = parseFloat(row.net_change);
+                  const net = row.net_change;
                   const isHighCount = row.adjustment_count >= 3;
                   const rowClass =
                     net < 0 ? "bg-red-50" : net > 0 ? "bg-green-50" : "";

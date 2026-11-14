@@ -192,7 +192,7 @@ export interface InventoryDiscrepancyRow {
   inventory_item_id: number;
   item_name: string;
   adjustment_count: number;
-  net_change: string;
+  net_change: number;
   last_adjusted_at: string;
 }
 
@@ -213,7 +213,8 @@ export interface ActivityLogRow {
   log_name: string;
   subject_type: string | null;
   subject_id: number | null;
-  properties: Record<string, unknown>;
+  /** An empty activitylog Collection serializes as `[]`, not `{}`. */
+  properties: Record<string, unknown> | [];
 }
 
 export interface CreditRow {
