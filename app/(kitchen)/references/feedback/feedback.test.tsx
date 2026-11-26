@@ -3,11 +3,13 @@ import userEvent from "@testing-library/user-event";
 
 import { render, screen, waitFor } from "@/__tests__/test-utils";
 import { server } from "@/__tests__/mocks/server";
+import { expectRenderFixture } from "@/__tests__/render-fixture";
 
 import FeedbackPage from "./page";
 
 import type {
   Feedback,
+  FeedbackCategory,
   FeedbackReplyResponse,
   PaginatedFeedback,
 } from "@/types/feedback";
@@ -309,5 +311,245 @@ describe("FeedbackPage", () => {
         ),
       ).toBe(true);
     });
+  });
+
+  // --- Role gate --------------------------------------------------------------
+
+  it("has no role gate at all — the page never reads the auth store", () => {
+    // Confirmed by reading the component: no useAuthStore import, no roles check
+    // anywhere in page.tsx. There's no Appendix B.3 row for this screen either.
+    // Rendering with zero auth mocking at all is itself the characterization.
+    setupList();
+    expect(() => render(<FeedbackPage />)).not.toThrow();
+  });
+
+  // --- States -------------------------------------------------------------
+
+  it("shows a loading skeleton before feedback arrives", () => {
+    server.use(
+      http.get(`${API}/references/feedback`, () => new Promise(() => {})),
+    );
+    render(<FeedbackPage />);
+    expect(
+      document.querySelectorAll('[class*="animate-pulse"]').length,
+    ).toBeGreaterThan(0);
+    expectRenderFixture("loading");
+  });
+
+  it("renders the loaded list", async () => {
+    setupList();
+    render(<FeedbackPage />);
+    await screen.findByText("The service was a little slow today.");
+    expectRenderFixture("loaded");
+  });
+
+  it("renders the empty state", async () => {
+    setupList([]);
+    render(<FeedbackPage />);
+    await screen.findByText("No feedback found.");
+    expectRenderFixture("empty");
+  });
+
+  it("renders the error state", async () => {
+    server.use(
+      http.get(`${API}/references/feedback`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+    render(<FeedbackPage />);
+    await screen.findByText(/Failed to load feedback/i);
+    expectRenderFixture("failed");
+  });
+
+  // --- Enum values (all 5 backend FeedbackCategory values) -------------------
+
+  it.each<[FeedbackCategory, string]>([
+    ["FoodQuality", "Food Quality"],
+    ["Service", "Service"],
+    ["PortionSize", "Portion Size"],
+    ["Cleanliness", "Cleanliness"],
+    ["General", "General"],
+  ])("renders the %s category badge as '%s'", async (category, label) => {
+    setupList([{ ...unrepliedFixture, category }]);
+    render(<FeedbackPage />);
+    await screen.findByText("The service was a little slow today.");
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  // --- Unread-only filter -------------------------------------------------
+
+  it("sends is_read=false as a query param when 'Unread only' is toggled on", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/references/feedback`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json({
+          data: [unrepliedFixture],
+          meta: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 25,
+            total: 1,
+            from: 1,
+            to: 1,
+          },
+        } satisfies PaginatedFeedback);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<FeedbackPage />);
+    await screen.findByText("The service was a little slow today.");
+    const initialCount = requestedUrls.length;
+
+    await user.click(screen.getByRole("switch", { name: "Unread only" }));
+
+    await waitFor(() => {
+      expect(requestedUrls.length).toBeGreaterThan(initialCount);
+    });
+    expect(
+      new URL(requestedUrls[requestedUrls.length - 1]).searchParams.get(
+        "is_read",
+      ),
+    ).toBe("false");
+  });
+
+  it("omits is_read when 'Unread only' is off", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/references/feedback`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json({
+          data: [unrepliedFixture],
+          meta: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 25,
+            total: 1,
+            from: 1,
+            to: 1,
+          },
+        } satisfies PaginatedFeedback);
+      }),
+    );
+    render(<FeedbackPage />);
+    await screen.findByText("The service was a little slow today.");
+    expect(
+      new URL(requestedUrls[requestedUrls.length - 1]).searchParams.get(
+        "is_read",
+      ),
+    ).toBeNull();
+  });
+
+  // --- Pagination -----------------------------------------------------------
+
+  it("sends the page number as a query param and re-fires on Next page", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/references/feedback`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json({
+          data: [unrepliedFixture],
+          meta: {
+            current_page: 1,
+            last_page: 2,
+            per_page: 1,
+            total: 2,
+            from: 1,
+            to: 1,
+          },
+        } satisfies PaginatedFeedback);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<FeedbackPage />);
+    await screen.findByText("The service was a little slow today.");
+    const initialCount = requestedUrls.length;
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() => {
+      expect(requestedUrls.length).toBeGreaterThan(initialCount);
+    });
+    expect(
+      new URL(requestedUrls[requestedUrls.length - 1]).searchParams.get("page"),
+    ).toBe("2");
+  });
+
+  // --- Mark as read: error path -----------------------------------------------
+
+  it("surfaces the API error message when marking as read fails", async () => {
+    setupList();
+    server.use(
+      http.patch(`${API}/references/feedback/1/mark-read`, () =>
+        HttpResponse.json(
+          {
+            message: "Could not mark this feedback as read.",
+          } satisfies ApiError,
+          { status: 422 },
+        ),
+      ),
+    );
+    render(<FeedbackPage />);
+    const user = await openDetail("The service was a little slow today.");
+    await user.click(screen.getByRole("button", { name: "Mark as Read" }));
+
+    expect(
+      await screen.findByText("Could not mark this feedback as read."),
+    ).toBeInTheDocument();
+  });
+
+  // --- Reply validation: the max length the API also enforces ----------------
+
+  it("blocks a reply longer than the API maximum of 2000 characters", async () => {
+    setupList();
+    let called = false;
+    server.use(
+      http.post(`${API}/references/feedback/1/reply`, () => {
+        called = true;
+        return HttpResponse.json({
+          id: 1,
+          admin_reply: "x",
+          replied_at: "2026-07-27T04:00:00.000000Z",
+        } satisfies FeedbackReplyResponse);
+      }),
+    );
+    render(<FeedbackPage />);
+    const user = await openDetail("The service was a little slow today.");
+
+    const tooLong = "x".repeat(2001);
+    await user.click(screen.getByLabelText("Write a Reply"));
+    await user.paste(tooLong);
+    await user.click(screen.getByRole("button", { name: "Send Reply" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Reply must not exceed 2000 characters.",
+    );
+    expect(called).toBe(false);
+  });
+
+  // --- Detail sheet: existing reply display -----------------------------------
+
+  it("shows the existing admin reply and its replied-at date when one exists", async () => {
+    setupList([repliedFixture]);
+    render(<FeedbackPage />);
+    await openDetail("The adobo was excellent.");
+
+    expect(screen.getAllByText("Admin Reply")[0]).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Thank you for letting us know!")[0],
+    ).toBeInTheDocument();
+    expectRenderFixture("detail-sheet-with-reply");
+  });
+
+  it("shows no 'Mark as Read' button for an already-read item", async () => {
+    setupList([repliedFixture]);
+    render(<FeedbackPage />);
+    await openDetail("The adobo was excellent.");
+
+    expect(
+      screen.queryByRole("button", { name: "Mark as Read" }),
+    ).not.toBeInTheDocument();
   });
 });
