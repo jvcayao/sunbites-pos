@@ -1,18 +1,21 @@
-import { render, screen, within } from "@/__tests__/test-utils";
+import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
+import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { AppNavSheet } from "./app-nav-sheet";
 
 import type { PaginatedPreRegistrations } from "@/types/pre-registration";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+const mockPush = jest.fn();
+
 jest.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -58,6 +61,7 @@ function makeAuthState(roles: string[]): AuthState {
 }
 
 beforeEach(() => {
+  mockPush.mockClear();
   mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
     sel(makeAuthState(["admin"])),
   );
@@ -79,6 +83,7 @@ describe("AppNavSheet", () => {
     expect(screen.getByText("Sunbites")).toBeInTheDocument();
     expect(screen.getByText("Your healthy kitchen")).toBeInTheDocument();
     expect(screen.getByText("Antipolo Branch")).toBeInTheDocument();
+    expectRenderFixture("admin-open");
   });
 
   it("renders all main nav items", () => {
@@ -147,5 +152,305 @@ describe("AppNavSheet", () => {
     expect(
       screen.queryByRole("link", { name: /users/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("treats a null user as having no roles (the `user?.roles... ?? false` fallback)", () => {
+    mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+      sel({ ...makeAuthState([]), user: null }),
+    );
+
+    render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+    // every role-gated item is hidden, same as for an authenticated role with no matching gate
+    expect(
+      screen.queryByRole("link", { name: /reminders/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /announcements/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /pre-registrations/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^users$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /system settings/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  describe("reportsNavFiltered (Appendix B.3 nav.reports-all / nav.reports-supervisor)", () => {
+    const ALL_REPORT_LABELS = [
+      "Analytics",
+      "Sales",
+      "Students",
+      "Wallet",
+      "Inventory",
+      "Daily Summary",
+      "Billing",
+      "Credits",
+      "Subscription",
+      "Activity Log",
+    ];
+    const SUPERVISOR_LABELS = [
+      "Sales",
+      "Students",
+      "Inventory",
+      "Billing",
+      "Subscription",
+    ];
+    const ADMIN_MANAGER_ONLY_LABELS = [
+      "Analytics",
+      "Wallet",
+      "Daily Summary",
+      "Credits",
+      "Activity Log",
+    ];
+
+    it("shows the full reports nav to admin (today's default role in beforeEach)", () => {
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      const reportsSection = screen.getByText("Reports").closest("div")!;
+      ALL_REPORT_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).getByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).toBeInTheDocument();
+      });
+    });
+
+    it("shows the full reports nav to manager, identical to admin", () => {
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["manager"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      const reportsSection = screen.getByText("Reports").closest("div")!;
+      ALL_REPORT_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).getByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).toBeInTheDocument();
+      });
+      expectRenderFixture("manager-full-reports");
+    });
+
+    it("shows supervisor exactly the 5 SUPERVISOR_ALLOWED_REPORTS hrefs, not more and not fewer", () => {
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["supervisor"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      const reportsSection = screen.getByText("Reports").closest("div")!;
+      SUPERVISOR_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).getByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).toBeInTheDocument();
+      });
+      ADMIN_MANAGER_ONLY_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).queryByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).not.toBeInTheDocument();
+      });
+      // exactly 5 links in the Reports group for supervisor, confirming the
+      // filter doesn't let through anything beyond SUPERVISOR_ALLOWED_REPORTS
+      expect(within(reportsSection).getAllByRole("link")).toHaveLength(5);
+      expectRenderFixture("supervisor-reports");
+    });
+
+    it("shows a plain staff role (cashier) the same 5 reports as supervisor -- today's else branch isn't scoped to supervisor specifically, it's just \"not admin, not manager\"", () => {
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["cashier"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      const reportsSection = screen.getByText("Reports").closest("div")!;
+      SUPERVISOR_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).getByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).toBeInTheDocument();
+      });
+      ADMIN_MANAGER_ONLY_LABELS.forEach((label) => {
+        expect(
+          within(reportsSection).queryByRole("link", {
+            name: new RegExp(`^${label}$`, "i"),
+          }),
+        ).not.toBeInTheDocument();
+      });
+      expectRenderFixture("cashier-reports");
+    });
+  });
+
+  describe("referencesNavFiltered (Appendix B.3 nav.users / nav.system-settings)", () => {
+    it("shows System Settings and Users to admin", () => {
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(
+        screen.getByRole("link", { name: /system settings/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /^users$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it(
+      "hides nav.users from a manager even though the manager's token can " +
+        "still call GET/POST users directly on the backend -- " +
+        "referencesNavFiltered only checks isAdmin, while the backend route " +
+        "is role:admin|manager (design Appendix B.3 'nav.users' row: " +
+        "'hidden from m'). Confirmed frontend-tighter-than-backend gap, " +
+        "reported not fixed here.",
+      () => {
+        mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+          sel(makeAuthState(["manager"])),
+        );
+
+        render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+        expect(
+          screen.queryByRole("link", { name: /^users$/i }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("link", { name: /system settings/i }),
+        ).not.toBeInTheDocument();
+        // the rest of References stays visible to a manager: only these two
+        // hrefs are excluded by the ternary, together, on today's code
+        expect(
+          screen.getByRole("link", { name: /branches/i }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("link", { name: /parents/i }),
+        ).toBeInTheDocument();
+        expectRenderFixture("manager-no-users-no-system-settings");
+      },
+    );
+
+    it("hides nav.users and System Settings together for supervisor too (same non-admin branch)", () => {
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["supervisor"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(
+        screen.queryByRole("link", { name: /^users$/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /system settings/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("pendingPreRegCount (Appendix B.3 nav.pre-registrations badge)", () => {
+    it("never requests /pre-registrations and hides the nav link for a role without pre-registration access", () => {
+      let hits = 0;
+      server.use(
+        http.get(`${API}/pre-registrations`, () => {
+          hits += 1;
+          return HttpResponse.json({
+            data: [],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 0 },
+          } satisfies PaginatedPreRegistrations);
+        }),
+      );
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["cashier"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(
+        screen.queryByRole("link", { name: /pre-registrations/i }),
+      ).not.toBeInTheDocument();
+      expect(hits).toBe(0);
+    });
+
+    it("requests /pre-registrations exactly once for a role with access and shows the badge", async () => {
+      let hits = 0;
+      server.use(
+        http.get(`${API}/pre-registrations`, () => {
+          hits += 1;
+          return HttpResponse.json({
+            data: [],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 7 },
+          } satisfies PaginatedPreRegistrations);
+        }),
+      );
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["supervisor"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(await screen.findByText("7")).toBeInTheDocument();
+      expect(hits).toBe(1);
+    });
+
+    it("caps the badge at 99+ when the pending total exceeds 99", async () => {
+      server.use(
+        http.get(`${API}/pre-registrations`, () =>
+          HttpResponse.json({
+            data: [],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 150 },
+          } satisfies PaginatedPreRegistrations),
+        ),
+      );
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["supervisor"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(await screen.findByText("99+")).toBeInTheDocument();
+      expectRenderFixture("pre-registrations-badge-99-plus");
+    });
+  });
+
+  describe("handleLogout (lines 140-147: previously never invoked by any test)", () => {
+    it("calls authApi.logout, then clears the session locally and redirects to /login when the API call succeeds", async () => {
+      let logoutHits = 0;
+      server.use(
+        http.post(`${API}/auth/logout`, () => {
+          logoutHits += 1;
+          return HttpResponse.json({});
+        }),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+      await userEvent.click(screen.getByRole("button", { name: /log out/i }));
+
+      await waitFor(() => expect(logoutHits).toBe(1));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
+    });
+
+    it("still clears the session locally and redirects to /login when the logout API call fails (the catch block)", async () => {
+      let logoutHits = 0;
+      server.use(
+        http.post(`${API}/auth/logout`, () => {
+          logoutHits += 1;
+          return HttpResponse.json(
+            { message: "Server error" },
+            { status: 500 },
+          );
+        }),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+      await userEvent.click(screen.getByRole("button", { name: /log out/i }));
+
+      await waitFor(() => expect(logoutHits).toBe(1));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
+    });
   });
 });
