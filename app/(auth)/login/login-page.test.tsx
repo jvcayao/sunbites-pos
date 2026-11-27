@@ -202,4 +202,34 @@ describe("LoginPage", () => {
       screen.getByText("Contact your administrator for password assistance."),
     ).toBeInTheDocument();
   });
+
+  it("falls back to a generic error banner when the API error has no message", async () => {
+    server.use(
+      http.post(`${API}/auth/login`, () =>
+        HttpResponse.json(
+          {
+            errors: {
+              email: ["These credentials do not match our records."],
+            },
+          } satisfies ApiError,
+          { status: 422 },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(<LoginPage />);
+
+    await user.type(
+      screen.getByLabelText("Email address"),
+      "staff@sunbites.test",
+    );
+    await user.type(screen.getByLabelText("Password"), "wrongpassword");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText("Login failed. Please try again."),
+    ).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });
