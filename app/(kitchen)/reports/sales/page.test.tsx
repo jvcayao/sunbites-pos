@@ -2,14 +2,22 @@ import { http, HttpResponse } from "msw";
 import React from "react";
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, waitFor } from "@/__tests__/test-utils";
+import { render, screen, waitFor, fireEvent } from "@/__tests__/test-utils";
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore } from "@/lib/store/auth";
+import { expectRenderFixture } from "@/__tests__/render-fixture";
+
+import type { ApiError } from "@/types/auth";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => "/reports/sales",
 }));
+
+jest.mock("@/lib/api/reports", () => {
+  const actual = jest.requireActual("@/lib/api/reports");
+  return { ...actual, exportReport: jest.fn() };
+});
 
 jest.mock("@/components/ui/select", () => ({
   Select: ({
@@ -69,11 +77,14 @@ const adminUser = {
 
 import SalesReportPage from "./page";
 
+import { exportReport } from "@/lib/api/reports";
 import type {
   PaginatedMeta,
   SalesOrder,
   SalesSummary,
 } from "@/lib/api/reports";
+
+const mockExportReport = jest.mocked(exportReport);
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
@@ -126,6 +137,7 @@ describe("SalesReportPage", () => {
           })
         : undefined,
     );
+    mockExportReport.mockClear();
     serveSales();
   });
 
@@ -167,5 +179,179 @@ describe("SalesReportPage", () => {
 
     expect(urls[0].searchParams.has("is_walk_in")).toBe(false);
     expect(urls[0].searchParams.has("customer_type")).toBe(false);
+  });
+
+  // --- States ---------------------------------------------------------------
+
+  it("shows a loading skeleton before sales data arrives", () => {
+    server.use(http.get(`${API}/reports/sales`, () => new Promise(() => {})));
+    render(<SalesReportPage />);
+    expect(
+      document.querySelectorAll('[class*="animate-pulse"]').length,
+    ).toBeGreaterThan(0);
+    expectRenderFixture("loading");
+  });
+
+  it("shows the empty state when no sales records match", async () => {
+    server.use(
+      http.get(`${API}/reports/sales`, () =>
+        HttpResponse.json({
+          data: [],
+          meta: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 25,
+            total: 0,
+          } satisfies PaginatedMeta,
+          summary: {
+            total_revenue: 0,
+            total_orders: 0,
+            avg_order_value: 0,
+            total_discounts: 0,
+            net_revenue: 0,
+          } satisfies SalesSummary,
+        }),
+      ),
+    );
+    render(<SalesReportPage />);
+    expect(
+      await screen.findByText("No sales records for this period."),
+    ).toBeInTheDocument();
+    expectRenderFixture("empty");
+  });
+
+  it("shows the screen's own error text when the sales request fails", async () => {
+    server.use(
+      http.get(`${API}/reports/sales`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+    render(<SalesReportPage />);
+    expect(
+      await screen.findByText("Failed to load sales data. Please try again."),
+    ).toBeInTheDocument();
+    expectRenderFixture("failed");
+  });
+
+  it("renders the loaded table", async () => {
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+    expectRenderFixture("loaded");
+  });
+
+  // --- Requests ---------------------------------------------------------------
+
+  it("sends payment_method as a query param when a method is selected, and omits it for All Methods", async () => {
+    const user = userEvent.setup();
+    const urls: URL[] = [];
+    serveSales((url) => urls.push(url));
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+
+    await user.selectOptions(screen.getByDisplayValue("All Methods"), "Cash");
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("payment_method")).toBe("cash"),
+    );
+
+    await user.selectOptions(screen.getByDisplayValue("Cash"), "All Methods");
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.has("payment_method")).toBe(false),
+    );
+  });
+
+  it("shows From/To date inputs for Custom Range and sends the typed values", async () => {
+    const user = userEvent.setup();
+    const urls: URL[] = [];
+    serveSales((url) => urls.push(url));
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+
+    await user.click(screen.getByRole("button", { name: "Custom Range" }));
+    expect(screen.getByLabelText("From date")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("From date"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("To date"), {
+      target: { value: "2026-01-31" },
+    });
+
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("date_from")).toBe("2026-01-01"),
+    );
+    expect(urls.at(-1)?.searchParams.get("date_to")).toBe("2026-01-31");
+  });
+
+  it("sends the page number as a query param and re-fires the request on pagination", async () => {
+    const user = userEvent.setup();
+    const urls: URL[] = [];
+    server.use(
+      http.get(`${API}/reports/sales`, ({ request }) => {
+        urls.push(new URL(request.url));
+        return HttpResponse.json({
+          data: [order],
+          meta: {
+            current_page: 1,
+            last_page: 2,
+            per_page: 1,
+            total: 2,
+          } satisfies PaginatedMeta,
+          summary: {
+            total_revenue: 12,
+            total_orders: 1,
+            avg_order_value: 12,
+            total_discounts: 3,
+            net_revenue: 9,
+          } satisfies SalesSummary,
+        });
+      }),
+    );
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+
+    const countBefore = urls.length;
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() => expect(urls.length).toBeGreaterThan(countBefore));
+    expect(urls.at(-1)?.searchParams.get("page")).toBe("2");
+  });
+
+  // --- Roles ---------------------------------------------------------------
+
+  it("hides the Export to Excel button for a role without admin or manager", async () => {
+    mockUseAuthStore.mockImplementation((selector: unknown) =>
+      typeof selector === "function"
+        ? (selector as (s: unknown) => unknown)({
+            user: { ...adminUser, roles: ["staff"] },
+            token: "t",
+            activeBranchId: 1,
+          })
+        : undefined,
+    );
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+    expect(
+      screen.queryByRole("button", { name: /export to excel/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  // --- Actions ---------------------------------------------------------------
+
+  it("clicking Export to Excel calls exportReport with the current filters", async () => {
+    const user = userEvent.setup();
+    render(<SalesReportPage />);
+    await screen.findByText("SB-000123");
+
+    await user.selectOptions(screen.getByDisplayValue("All Methods"), "Cash");
+    await waitFor(() => expect(mockExportReport).not.toHaveBeenCalled());
+
+    await user.click(screen.getByRole("button", { name: /export to excel/i }));
+
+    expect(mockExportReport).toHaveBeenCalledTimes(1);
+    const [path, params] = mockExportReport.mock.calls[0];
+    expect(path).toBe("reports/sales");
+    expect(params).toMatchObject({ payment_method: "cash" });
   });
 });

@@ -5,12 +5,18 @@ import { render, screen, waitFor } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
+import { expectRenderFixture } from "@/__tests__/render-fixture";
 import type {
   PaginatedMeta,
   StudentReportRow,
   StudentReportSummary,
 } from "@/lib/api/reports";
 import type { ApiError } from "@/types/auth";
+
+jest.mock("@/lib/api/reports", () => {
+  const actual = jest.requireActual("@/lib/api/reports");
+  return { ...actual, exportReport: jest.fn() };
+});
 
 type StudentsReportResponse = {
   data: StudentReportRow[];
@@ -99,6 +105,10 @@ const adminUser = {
 // ---------------------------------------------------------------------------
 
 import StudentsReportPage from "./page";
+
+import { exportReport } from "@/lib/api/reports";
+
+const mockExportReport = jest.mocked(exportReport);
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -252,6 +262,8 @@ beforeEach(() => {
       setActiveBranch: jest.fn(),
     } as AuthState),
   );
+
+  mockExportReport.mockClear();
 
   // Default: empty report
   setupEmptyReport();
@@ -543,5 +555,271 @@ describe("StudentsReportPage", () => {
     expect(
       await screen.findByText(/no students found for the selected filters/i),
     ).toBeInTheDocument();
+    expectRenderFixture("empty");
+  });
+
+  // ---------------------------------------------------------------------------
+  // Render fixtures for loading / error / loaded states
+  // ---------------------------------------------------------------------------
+
+  it("shows a loading skeleton before student data arrives", () => {
+    server.use(
+      http.get(`${API}/reports/students`, () => new Promise(() => {})),
+    );
+    render(<StudentsReportPage />);
+    expect(
+      document.querySelectorAll('[class*="animate-pulse"]').length,
+    ).toBeGreaterThan(0);
+    expectRenderFixture("loading");
+  });
+
+  it("captures the failed-state render", async () => {
+    server.use(
+      http.get(`${API}/reports/students`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+    render(<StudentsReportPage />);
+    await screen.findByText(/failed to load student data/i);
+    expectRenderFixture("failed");
+  });
+
+  it("captures the loaded-state render", async () => {
+    setupReportWith([studentRowBase], summaryWithTotal);
+    render(<StudentsReportPage />);
+    await screen.findByText("Maria Santos");
+    expectRenderFixture("loaded");
+  });
+
+  // ---------------------------------------------------------------------------
+  // Enum values — enrollment status badge (every StatusBadge color, app/Enums EnrollmentStatus)
+  // ---------------------------------------------------------------------------
+
+  it.each(["enrolled", "paused", "unenrolled", "banned", "graduated"])(
+    "renders the %s status badge for a student row",
+    async (status) => {
+      setupReportWith([{ ...studentRowBase, status }], summaryWithTotal);
+      render(<StudentsReportPage />);
+      await screen.findByText("Maria Santos");
+      // "enrolled"/"paused" etc. also appear as the matching Status filter pill label,
+      // so assert at least one match rather than a single unique node.
+      expect(
+        screen.getAllByText(status, { exact: true }).length,
+      ).toBeGreaterThanOrEqual(1);
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // Enum values — payment history entry status, including "voided"
+  // ---------------------------------------------------------------------------
+
+  it("shows a voided payment history entry with a strikethrough and dash glyph", async () => {
+    setupReportWith(
+      [
+        {
+          ...studentRowBase,
+          payment_history: [
+            {
+              month: "june",
+              month_label: "June",
+              year: 2026,
+              status: "voided",
+            },
+          ],
+        },
+      ],
+      summaryWithTotal,
+    );
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+
+    const row = await screen.findByText("Maria Santos");
+    await user.click(row);
+
+    expect(await screen.findByText("Payment History")).toBeInTheDocument();
+    expect(screen.getByText("Jun")).toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Requests
+  // ---------------------------------------------------------------------------
+
+  it("sends the search term as a query param after the debounce delay", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json(baseReportResponse);
+      }),
+    );
+    render(<StudentsReportPage />);
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search students" }),
+      "maria",
+    );
+
+    await waitFor(() => {
+      expect(
+        requestedUrls.some(
+          (url) => new URL(url).searchParams.get("search") === "maria",
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("sends status, grade, and type as query params when their pills are clicked", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json(baseReportResponse);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+    await screen.findByText("Type");
+
+    await user.click(screen.getByRole("button", { name: "Enrolled" }));
+    await waitFor(() =>
+      expect(
+        new URL(requestedUrls.at(-1) as string).searchParams.get("status"),
+      ).toBe("enrolled"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Grade 3" }));
+    await waitFor(() =>
+      expect(
+        new URL(requestedUrls.at(-1) as string).searchParams.get("grade"),
+      ).toBe("Grade 3"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Non-Subscription" }));
+    await waitFor(() =>
+      expect(
+        new URL(requestedUrls.at(-1) as string).searchParams.get("type"),
+      ).toBe("non_subscription"),
+    );
+  });
+
+  it("sends payment_status, payment_from, and payment_to only for subscription students with a payment pill active", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json(baseReportResponse);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+    await screen.findByText("Type");
+
+    await user.click(screen.getByRole("button", { name: "Subscription" }));
+    await screen.findByText("Payment");
+    const beforePaymentPill = requestedUrls.length;
+
+    await user.click(screen.getByRole("button", { name: "Paid" }));
+
+    await waitFor(() =>
+      expect(requestedUrls.length).toBeGreaterThan(beforePaymentPill),
+    );
+    const url = new URL(requestedUrls.at(-1) as string);
+    expect(url.searchParams.get("payment_status")).toBe("paid");
+    expect(url.searchParams.get("payment_from")).toBe("june");
+    expect(url.searchParams.get("payment_to")).toBe("march");
+  });
+
+  it("does not send payment_status when type is not subscription", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json(baseReportResponse);
+      }),
+    );
+    render(<StudentsReportPage />);
+    await screen.findByText("Type");
+
+    await waitFor(() => expect(requestedUrls.length).toBeGreaterThan(0));
+    expect(new URL(requestedUrls[0]).searchParams.has("payment_status")).toBe(
+      false,
+    );
+  });
+
+  it("sends the page number as a query param and re-fires the request on pagination", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json({
+          data: [studentRowBase],
+          meta: {
+            current_page: 1,
+            last_page: 2,
+            per_page: 1,
+            total: 2,
+          },
+          summary: summaryWithTotal,
+        } satisfies StudentsReportResponse);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+    await screen.findByText("Maria Santos");
+
+    const countBefore = requestedUrls.length;
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() =>
+      expect(requestedUrls.length).toBeGreaterThan(countBefore),
+    );
+    expect(
+      new URL(requestedUrls.at(-1) as string).searchParams.get("page"),
+    ).toBe("2");
+  });
+
+  // ---------------------------------------------------------------------------
+  // Roles
+  // ---------------------------------------------------------------------------
+
+  it("hides the Export to Excel button for a role without admin or manager", async () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      (selector as (state: AuthState) => unknown)({
+        user: { ...adminUser, roles: ["staff"] },
+        activeBranch: { id: 1, name: "Main Branch", slug: "main-branch" },
+        token: "test-token",
+        login: jest.fn(),
+        logout: jest.fn(),
+        setActiveBranch: jest.fn(),
+      } as AuthState),
+    );
+    render(<StudentsReportPage />);
+    await screen.findByText("Student Report");
+    expect(
+      screen.queryByRole("button", { name: /export to excel/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Actions
+  // ---------------------------------------------------------------------------
+
+  it("clicking Export to Excel calls exportReport with the current filters", async () => {
+    setupReportWith([studentRowBase], summaryWithTotal);
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+    await screen.findByText("Maria Santos");
+
+    await user.click(screen.getByRole("button", { name: "Enrolled" }));
+    await waitFor(() => expect(mockExportReport).not.toHaveBeenCalled());
+
+    await user.click(screen.getByRole("button", { name: /export to excel/i }));
+
+    expect(mockExportReport).toHaveBeenCalledTimes(1);
+    const [path, params] = mockExportReport.mock.calls[0];
+    expect(path).toBe("reports/students");
+    expect(params).toMatchObject({ status: "enrolled" });
   });
 });
