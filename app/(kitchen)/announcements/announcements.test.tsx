@@ -82,6 +82,19 @@ const staffFixture: Announcement = {
   created_at: todayNoon(),
 };
 
+// recipient_count: 0 exercises the `: 0` branch of the readPercent ternary
+// (page.tsx), which recipient_count > 0 fixtures above never reach.
+const zeroRecipientsFixture: Announcement = {
+  id: 3,
+  title: "Draft Test Blast",
+  message_preview: "Sent to a recipient list that resolved to nobody.",
+  sender_name: "Admin User",
+  recipient_type: "staff" as const,
+  recipient_count: 0,
+  read_count: 0,
+  created_at: todayNoon(),
+};
+
 function setupHandlers(announcements: Announcement[]) {
   server.use(
     http.get(`${API}/announcements`, () =>
@@ -202,5 +215,15 @@ describe("AnnouncementsPage", () => {
     expect(
       await screen.findByText("No announcements match your filters"),
     ).toBeInTheDocument();
+  });
+
+  it("shows 0% read receipt when recipient_count is zero", async () => {
+    setupHandlers([zeroRecipientsFixture]);
+    render(<AnnouncementsPage />);
+    await screen.findByText("Draft Test Blast");
+
+    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(screen.getByText("0 sent")).toBeInTheDocument();
+    expect(screen.getByText("0 read")).toBeInTheDocument();
   });
 });
