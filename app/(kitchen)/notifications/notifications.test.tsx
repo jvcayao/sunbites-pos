@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/__tests__/mocks/server";
+import { expectRenderFixture } from "@/__tests__/render-fixture";
 
 import NotificationsPage from "./page";
 
@@ -125,6 +126,7 @@ describe("NotificationsPage (POS)", () => {
     expect(
       screen.getByText("Canteen will be closed on Friday for maintenance."),
     ).toBeInTheDocument();
+    expectRenderFixture("loaded");
   });
 
   it("renders a pre-registration notification with 'New Pre-Registration' title and formatted preview", async () => {
@@ -204,6 +206,7 @@ describe("NotificationsPage (POS)", () => {
     render(<NotificationsPage />);
 
     expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
+    expectRenderFixture("empty");
   });
 
   it("shows the 'Today' date group header for today's notifications", async () => {
