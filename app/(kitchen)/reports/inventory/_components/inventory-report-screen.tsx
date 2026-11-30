@@ -5,33 +5,22 @@ import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { reportApi, exportReport } from "@/lib/api/reports";
 import { inventoryApi } from "@/lib/api/inventory";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
-import type {
-  InventoryDiscrepancyRow,
-  InventoryReportLog,
-  InventoryReportRow,
-  InventoryReportStatus,
-} from "@/lib/api/reports";
+import { CurrentStockSection } from "./current-stock-section";
+import { DiscrepancySummarySection } from "./discrepancy-summary-section";
+import { LogHistorySection } from "./log-history-section";
+
+import type { InventoryReportStatus } from "@/lib/api/reports";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-PH", {
     month: "short",
     day: "numeric",
@@ -41,7 +30,7 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-PH", {
     month: "short",
     day: "numeric",
@@ -67,7 +56,7 @@ const STATUS_LABEL_MAP: Record<InventoryReportStatus, string> = {
   OVER: "OVER ▲",
 };
 
-function StatusBadge({ status }: { status: InventoryReportStatus }) {
+export function StatusBadge({ status }: { status: InventoryReportStatus }) {
   return (
     <span
       className={cn(
@@ -91,7 +80,13 @@ const LOG_TYPE_STYLES: Record<string, string> = {
   manual: "bg-muted text-muted-foreground border-border",
 };
 
-function LogTypeBadge({ type, label }: { type: string; label?: string }) {
+export function LogTypeBadge({
+  type,
+  label,
+}: {
+  type: string;
+  label?: string;
+}) {
   return (
     <span
       className={cn(
@@ -104,7 +99,7 @@ function LogTypeBadge({ type, label }: { type: string; label?: string }) {
   );
 }
 
-function historyRowClass(type: string): string {
+export function historyRowClass(type: string): string {
   if (type === "restock") return "bg-green-50";
   if (type === "sale" || type === "waste") return "bg-red-50";
   return "bg-muted/30";
@@ -114,7 +109,7 @@ function historyRowClass(type: string): string {
 // Summary Card
 // ---------------------------------------------------------------------------
 
-function SummaryCard({
+export function SummaryCard({
   label,
   value,
   colorClass,
@@ -137,7 +132,7 @@ function SummaryCard({
 // Date preset tabs
 // ---------------------------------------------------------------------------
 
-type DatePreset = "today" | "week" | "month" | "custom";
+export type DatePreset = "today" | "week" | "month" | "custom";
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
   const today = new Date();
@@ -164,22 +159,6 @@ function getPresetDates(preset: DatePreset): { from: string; to: string } {
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
-
-const LOG_TYPES = [
-  { value: "", label: "All Types" },
-  { value: "restock", label: "Restock" },
-  { value: "waste", label: "Waste" },
-  { value: "manual", label: "Manual" },
-  { value: "sale", label: "Sale" },
-];
-
-const STATUS_FILTERS = [
-  { value: "", label: "All Status" },
-  { value: "OK", label: "OK" },
-  { value: "LOW", label: "Low" },
-  { value: "OUT", label: "Out" },
-  { value: "OVER", label: "Over" },
-];
 
 export function InventoryReportScreen() {
   const user = useAuthStore((s) => s.user);
@@ -281,522 +260,34 @@ export function InventoryReportScreen() {
         )}
       </div>
 
-      {/* Summary cards */}
-      {summary && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <SummaryCard
-            label="Out of Stock"
-            value={summary.out_of_stock}
-            colorClass="border-red-200 bg-red-50"
-          />
-          <SummaryCard
-            label="Below Threshold"
-            value={summary.below_threshold}
-            colorClass="border-yellow-200 bg-yellow-50"
-          />
-          <SummaryCard
-            label="Overstock"
-            value={summary.over_stock ?? 0}
-            colorClass="border-orange-200 bg-orange-50"
-          />
-        </div>
-      )}
+      <CurrentStockSection
+        summary={summary}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        isLoading={isLoading}
+        isError={isError}
+        filteredRows={filteredRows}
+      />
 
-      {/* Stock Snapshot Table */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-foreground">
-            Stock Snapshot
-          </h2>
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v ?? "")}
-          >
-            <SelectTrigger className="w-36 h-8 text-xs">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_FILTERS.map((s) => (
-                <SelectItem key={s.value} value={s.value} className="text-xs">
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <LogHistorySection
+        preset={preset}
+        onPresetChange={handlePresetChange}
+        histFilters={histFilters}
+        setHistFilters={setHistFilters}
+        inventoryItems={inventoryItems}
+        onApply={applyHistFilters}
+        histLoading={histLoading}
+        histError={histError}
+        histLogs={histLogs}
+        histMeta={histMeta}
+        histPage={histPage}
+        setHistPage={setHistPage}
+      />
 
-        <div className="rounded-xl border border-border bg-card overflow-x-auto">
-          {isError ? (
-            <p className="px-4 py-8 text-center text-sm text-destructive">
-              Failed to load inventory data. Please try again.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-muted/40">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                    Item Name
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                    Unit
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                    Current Stock
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                    Alert Threshold
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                    Overstock
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                    Cost/Unit
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                    Status
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                    Last Updated
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {isLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={i}>
-                      {Array.from({ length: 8 }).map((_, j) => (
-                        <td key={j} className="px-4 py-3">
-                          <Skeleton className="h-4 w-full" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                ) : !filteredRows.length ? (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="px-4 py-10 text-center text-muted-foreground"
-                    >
-                      No inventory data found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRows.map((row: InventoryReportRow) => (
-                    <tr key={row.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-2.5 font-medium text-foreground">
-                        {row.name}
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {row.unit}
-                      </td>
-                      <td
-                        className={cn(
-                          "px-4 py-2.5 text-right font-semibold",
-                          row.status === "OUT" && "text-red-600",
-                          row.status === "LOW" && "text-amber-600",
-                        )}
-                      >
-                        {row.quantity}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-muted-foreground">
-                        {row.restock_threshold}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-muted-foreground">
-                        {row.overstock_threshold ?? (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-muted-foreground">
-                        {row.cost_per_unit != null
-                          ? `₱${row.cost_per_unit.toFixed(2)}`
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={row.status} />
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {formatDate(row.updated_at)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
-
-      {/* Log History Section */}
-      <div className="space-y-3">
-        <h2 className="text-base font-semibold text-foreground">Log History</h2>
-
-        {/* Date preset tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(["today", "week", "month", "custom"] as DatePreset[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => handlePresetChange(p)}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium transition-colors capitalize",
-                preset === p
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border bg-background hover:border-primary/50",
-              )}
-            >
-              {p === "today"
-                ? "Today"
-                : p === "week"
-                  ? "This Week"
-                  : p === "month"
-                    ? "This Month"
-                    : "Custom Range"}
-            </button>
-          ))}
-        </div>
-
-        {/* Filters row */}
-        <div className="flex flex-wrap items-end gap-3">
-          {preset === "custom" && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor="hist-from" className="text-xs">
-                  From
-                </Label>
-                <Input
-                  id="hist-from"
-                  type="date"
-                  className="h-8 w-36 text-xs"
-                  value={histFilters.from}
-                  onChange={(e) =>
-                    setHistFilters((p) => ({ ...p, from: e.target.value }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="hist-to" className="text-xs">
-                  To
-                </Label>
-                <Input
-                  id="hist-to"
-                  type="date"
-                  className="h-8 w-36 text-xs"
-                  value={histFilters.to}
-                  onChange={(e) =>
-                    setHistFilters((p) => ({ ...p, to: e.target.value }))
-                  }
-                />
-              </div>
-            </>
-          )}
-          <div className="space-y-1">
-            <Label htmlFor="hist-type" className="text-xs">
-              Type
-            </Label>
-            <Select
-              value={histFilters.type}
-              onValueChange={(v) =>
-                setHistFilters((p) => ({ ...p, type: v ?? "" }))
-              }
-            >
-              <SelectTrigger id="hist-type" className="h-8 w-36 text-xs">
-                <SelectValue placeholder="All Types" />
-              </SelectTrigger>
-              <SelectContent>
-                {LOG_TYPES.map((t) => (
-                  <SelectItem key={t.value} value={t.value} className="text-xs">
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="hist-item" className="text-xs">
-              Item
-            </Label>
-            <Select
-              value={
-                histFilters.item_id !== undefined
-                  ? String(histFilters.item_id)
-                  : ""
-              }
-              onValueChange={(v) =>
-                setHistFilters((p) => ({
-                  ...p,
-                  item_id: v ? Number(v) : undefined,
-                }))
-              }
-            >
-              <SelectTrigger id="hist-item" className="h-8 w-44 text-xs">
-                <SelectValue placeholder="All Items" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="" className="text-xs">
-                  All Items
-                </SelectItem>
-                {(inventoryItems ?? [])
-                  .filter((i) => !i.is_archived)
-                  .map((inv) => (
-                    <SelectItem
-                      key={inv.id}
-                      value={String(inv.id)}
-                      className="text-xs"
-                    >
-                      {inv.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={applyHistFilters}
-          >
-            Apply
-          </Button>
-        </div>
-
-        {/* History table */}
-        <div className="rounded-xl border border-border overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40">
-              <tr>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Date/Time
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Item Name
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Type
-                </th>
-                <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                  Change
-                </th>
-                <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                  After
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Reason
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Adjusted By
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Order #
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {histLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>
-                    {Array.from({ length: 8 }).map((_, j) => (
-                      <td key={j} className="px-4 py-3">
-                        <Skeleton className="h-4 w-full" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : histError ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-8 text-center text-sm text-destructive"
-                  >
-                    Failed to load history.
-                  </td>
-                </tr>
-              ) : !histLogs.length ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No history records for this period.
-                  </td>
-                </tr>
-              ) : (
-                histLogs.map((log: InventoryReportLog) => (
-                  <tr
-                    key={log.id}
-                    className={cn(
-                      "hover:brightness-95",
-                      historyRowClass(log.type),
-                    )}
-                  >
-                    <td className="px-4 py-2.5 text-xs whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(log.created_at)}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium">
-                      {log.item_name_snapshot}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <LogTypeBadge type={log.type} label={log.type_label} />
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono">
-                      <span
-                        className={
-                          parseFloat(log.quantity_change) >= 0
-                            ? "text-green-600"
-                            : "text-destructive"
-                        }
-                      >
-                        {parseFloat(log.quantity_change) >= 0 ? "+" : ""}
-                        {log.quantity_change}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono">
-                      {log.stock_after}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {log.reason}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {log.adjusted_by ?? "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {log.order_id ?? "—"}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* History pagination */}
-        {histMeta && histMeta.last_page > 1 && (
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              Showing {(histPage - 1) * histMeta.per_page + 1}–
-              {Math.min(histPage * histMeta.per_page, histMeta.total)} of{" "}
-              {histMeta.total}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={histPage <= 1}
-                onClick={() => setHistPage((p) => p - 1)}
-              >
-                Prev
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={histPage >= histMeta.last_page}
-                onClick={() => setHistPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Discrepancy Summary Section */}
-      <div className="space-y-3">
-        <div className="flex items-start gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">
-              Discrepancy Summary
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Manual adjustments may indicate inventory counting errors or
-              unrecorded losses. Items with frequent adjustments should be
-              reviewed.
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40">
-              <tr>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Item
-                </th>
-                <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                  # Adjustments
-                </th>
-                <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground">
-                  Net Change
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">
-                  Last Adjusted
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {histLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <tr key={i}>
-                    {Array.from({ length: 4 }).map((_, j) => (
-                      <td key={j} className="px-4 py-3">
-                        <Skeleton className="h-4 w-full" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : !discrepancy.length ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-4 py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No manual adjustments recorded for this period.
-                  </td>
-                </tr>
-              ) : (
-                discrepancy.map((row: InventoryDiscrepancyRow) => {
-                  const net = row.net_change;
-                  const isHighCount = row.adjustment_count >= 3;
-                  const rowClass =
-                    net < 0 ? "bg-red-50" : net > 0 ? "bg-green-50" : "";
-                  return (
-                    <tr
-                      key={row.inventory_item_id}
-                      className={cn("hover:brightness-95", rowClass)}
-                    >
-                      <td className="px-4 py-2.5 font-medium">
-                        {row.item_name}
-                      </td>
-                      <td
-                        className={cn(
-                          "px-4 py-2.5 text-right",
-                          isHighCount && "font-semibold text-amber-700",
-                        )}
-                      >
-                        {row.adjustment_count}
-                      </td>
-                      <td
-                        className={cn(
-                          "px-4 py-2.5 text-right font-mono font-semibold",
-                          net < 0
-                            ? "text-destructive"
-                            : net > 0
-                              ? "text-green-700"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {net >= 0 ? "+" : ""}
-                        {row.net_change}
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {formatDate(row.last_adjusted_at)}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DiscrepancySummarySection
+        isLoading={histLoading}
+        discrepancy={discrepancy}
+      />
     </div>
   );
 }
@@ -805,7 +296,7 @@ export function InventoryReportScreen() {
 // Internal type
 // ---------------------------------------------------------------------------
 
-interface InventoryHistoryState {
+export interface InventoryHistoryState {
   from: string;
   to: string;
   type: string;
