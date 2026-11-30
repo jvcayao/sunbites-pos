@@ -3,7 +3,7 @@
 import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckSquare, Square, Search, Send, AlertTriangle } from "lucide-react";
+import { CheckSquare, Square, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { reminderApi } from "@/lib/api/reminders";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
+
+import { isAllSent } from "./reminder-helpers";
+import { ReminderRow } from "./reminder-row";
 
 import type { EligibleParent, ReminderStatus } from "@/types/reminder";
 
@@ -66,35 +69,10 @@ function getSchoolYearOptions(): { value: string; label: string }[] {
 }
 
 // ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function isAllSent(parent: EligibleParent): boolean {
-  return (
-    parent.unpaid_periods.length > 0 &&
-    parent.unpaid_periods.every((p) => p.was_sent)
-  );
-}
-
-function uniqueStudentNames(parent: EligibleParent): string {
-  const seen = new Set<number>();
-  const names: string[] = [];
-  for (const period of parent.unpaid_periods) {
-    for (const s of period.students) {
-      if (!seen.has(s.id)) {
-        seen.add(s.id);
-        names.push(s.full_name);
-      }
-    }
-  }
-  return names.join(", ") || "—";
-}
-
-// ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function StatusBadge({ parent }: { parent: EligibleParent }) {
+export function StatusBadge({ parent }: { parent: EligibleParent }) {
   const allSent = isAllSent(parent);
   const partiallySent = !allSent && parent.total_send_count > 0;
 
@@ -396,80 +374,16 @@ export function RemindersScreen() {
                 </td>
               </tr>
             ) : (
-              parents.map((parent) => {
-                const allSent = isAllSent(parent);
-                const isSelected = selectedIds.has(parent.id);
-                return (
-                  <tr
-                    key={parent.id}
-                    className={cn(
-                      "border-b border-border transition-colors",
-                      allSent ? "opacity-50" : "hover:bg-muted/30",
-                      isSelected && "bg-primary/5",
-                    )}
-                  >
-                    {canSend && (
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          aria-label={
-                            isSelected
-                              ? `Deselect ${parent.full_name}`
-                              : `Select ${parent.full_name}`
-                          }
-                          onClick={() => toggleRow(parent)}
-                          disabled={allSent}
-                          className={cn(
-                            "text-primary",
-                            allSent && "cursor-not-allowed opacity-40",
-                          )}
-                        >
-                          {isSelected ? (
-                            <CheckSquare
-                              className="h-4 w-4"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Square className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
-                      </td>
-                    )}
-                    <td className="px-4 py-3 font-medium">
-                      <div className="flex items-center gap-1.5">
-                        {parent.has_overdue && (
-                          <AlertTriangle
-                            className="h-3.5 w-3.5 text-destructive shrink-0"
-                            aria-label="Has overdue payments"
-                          />
-                        )}
-                        {parent.full_name}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {parent.email}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {uniqueStudentNames(parent)}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {parent.unpaid_periods.length} unpaid
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge parent={parent} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => router.push(`/reminders/${parent.id}`)}
-                      >
-                        View
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })
+              parents.map((parent) => (
+                <ReminderRow
+                  key={parent.id}
+                  parent={parent}
+                  canSend={canSend}
+                  isSelected={selectedIds.has(parent.id)}
+                  onToggleSelect={toggleRow}
+                  onView={(p) => router.push(`/reminders/${p.id}`)}
+                />
+              ))
             )}
           </tbody>
         </table>
