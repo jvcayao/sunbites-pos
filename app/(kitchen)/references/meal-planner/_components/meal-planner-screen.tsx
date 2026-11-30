@@ -5,19 +5,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mealPlannerApi } from "@/lib/api/meal-planner";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
+
+import { ResetMealPlanDialog } from "./reset-meal-plan-dialog";
+import { WeekVisibilityDialog } from "./week-visibility-dialog";
 
 import type { ApiError } from "@/types/auth";
 import type {
@@ -75,73 +70,6 @@ const FIELDS: FieldConfig[] = [
   { key: "soup", label: "Soup", bg: "bg-sky-50" },
   { key: "snacks", label: "Snacks", bg: "bg-purple-50" },
 ];
-
-// ---------------------------------------------------------------------------
-// WeekVisibilityDialog
-// ---------------------------------------------------------------------------
-
-interface WeekVisibilityDialogProps {
-  open: boolean;
-  isCurrentlyVisible: boolean;
-  monthLabel: string;
-  weekNumber: number;
-  isPending: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-}
-
-function WeekVisibilityDialog({
-  open,
-  isCurrentlyVisible,
-  monthLabel,
-  weekNumber,
-  isPending,
-  onConfirm,
-  onClose,
-}: WeekVisibilityDialogProps) {
-  const isHiding = isCurrentlyVisible;
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>
-            {isHiding
-              ? `Hide ${monthLabel} — Week ${weekNumber} from Parents?`
-              : `Publish ${monthLabel} — Week ${weekNumber} to Parents?`}
-          </DialogTitle>
-          <DialogDescription>
-            {isHiding
-              ? "Parents will no longer see this week's meal plan in the portal."
-              : "Parents will be able to see this week's meal plan in the portal."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button
-            className={cn(
-              isHiding
-                ? "bg-destructive text-white hover:bg-destructive/90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
-            onClick={onConfirm}
-            disabled={isPending}
-          >
-            {isPending
-              ? isHiding
-                ? "Hiding…"
-                : "Publishing…"
-              : isHiding
-                ? "Yes, Hide It"
-                : "Yes, Publish It"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -426,32 +354,15 @@ export function MealPlannerScreen() {
       )}
 
       {/* Reset confirm dialog */}
-      <Dialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reset Meal Plan</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will reset Week {activeWeek} of {activeMonth} to the default
-            pattern. Any custom entries will be overwritten.
-          </p>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowResetConfirm(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={resetMutation.isPending}
-              onClick={() => resetMutation.mutate()}
-            >
-              {resetMutation.isPending ? "Resetting…" : "Reset"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ResetMealPlanDialog
+        open={showResetConfirm}
+        onOpenChange={setShowResetConfirm}
+        activeMonth={activeMonth}
+        activeWeek={activeWeek}
+        isPending={resetMutation.isPending}
+        onConfirm={() => resetMutation.mutate()}
+        onCancel={() => setShowResetConfirm(false)}
+      />
 
       {/* Week visibility confirm dialog */}
       <WeekVisibilityDialog
