@@ -10,14 +10,9 @@ import { orderApi } from "@/lib/api/orders";
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { CartItemRow } from "@/components/pos/cart-item-row";
+import { ConfirmPurchaseDialog } from "@/components/pos/confirm-purchase-dialog";
 import { InsufficientFundsModal } from "@/components/pos/insufficient-funds-modal";
 
 import type { ApiError } from "@/types/auth";
@@ -34,66 +29,6 @@ const PAYMENT_METHOD_CONFIG: Record<
   wallet: { label: "Wallet", icon: "👛" },
   subscription: { label: "Subscription", icon: "📋" },
 };
-
-interface CartItemRowProps {
-  id: number;
-  name: string;
-  price: number;
-  quantity: number;
-  onDecrement: () => void;
-  onIncrement: () => void;
-  onRemove: () => void;
-}
-
-function CartItemRow({
-  name,
-  price,
-  quantity,
-  onDecrement,
-  onIncrement,
-  onRemove,
-}: CartItemRowProps) {
-  return (
-    <div className="flex items-center gap-2 py-2">
-      <div className="flex-1 min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">{name}</p>
-        <p className="text-xs text-muted-foreground">₱{price.toFixed(2)}</p>
-      </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          aria-label="Decrease quantity"
-          onClick={onDecrement}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-muted"
-        >
-          −
-        </button>
-        <span className="w-6 text-center text-sm font-semibold">
-          {quantity}
-        </span>
-        <button
-          type="button"
-          aria-label="Increase quantity"
-          onClick={onIncrement}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-muted"
-        >
-          +
-        </button>
-      </div>
-      <span className="w-16 shrink-0 text-right text-sm font-medium text-foreground">
-        ₱{(price * quantity).toFixed(2)}
-      </span>
-      <button
-        type="button"
-        aria-label={`Remove item`}
-        onClick={onRemove}
-        className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
 
 const discountAmountSchema = z
   .string()
@@ -611,68 +546,22 @@ export function CartPanel({ onOrderComplete, className }: Props) {
       </div>
 
       {/* Confirm Purchase Dialog */}
-      <Dialog
+      <ConfirmPurchaseDialog
         open={showConfirm}
-        onOpenChange={(open) => {
-          if (!open) setShowConfirm(false);
+        isWalkIn={isWalkIn}
+        student={student}
+        items={items}
+        discountAmount={discountAmount}
+        total={total}
+        paymentMethod={paymentMethod}
+        tendered={tendered}
+        isPending={checkoutMutation.isPending}
+        onConfirm={() => {
+          setShowConfirm(false);
+          handleCheckout();
         }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Confirm Purchase</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-1 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Customer</span>
-              <span className="font-medium">
-                {isWalkIn || !student ? "Walk-In" : student.full_name}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Items</span>
-              <span className="font-medium">
-                {items.reduce((s, i) => s + i.quantity, 0)}
-              </span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-destructive">
-                <span>Discount</span>
-                <span>−₱{discountAmount.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
-              <span>Total</span>
-              <span>₱{total.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Payment</span>
-              <span className="font-medium capitalize">{paymentMethod}</span>
-            </div>
-            {paymentMethod === "cash" && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Change</span>
-                <span className="font-medium">
-                  ₱{Math.max(0, tendered - total).toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setShowConfirm(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setShowConfirm(false);
-                handleCheckout();
-              }}
-              disabled={checkoutMutation.isPending}
-            >
-              Proceed
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setShowConfirm(false)}
+      />
 
       {/* Insufficient Funds Modal */}
       {showInsufficientFunds && student && (
