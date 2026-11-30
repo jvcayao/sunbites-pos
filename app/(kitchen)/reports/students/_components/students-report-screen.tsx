@@ -19,6 +19,9 @@ import { exportReport, reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
+import { StudentReportRowItem } from "./student-report-row";
+import { SummaryBreakdown } from "./summary-breakdown";
+
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
@@ -92,7 +95,7 @@ const PAYMENT_OPTIONS = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatPeso(n: number | null | undefined): string {
+export function formatPeso(n: number | null | undefined): string {
   return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -104,7 +107,7 @@ const STATUS_CLASSES: Record<string, string> = {
   graduated: "bg-blue-100 text-blue-700 border-blue-300",
 };
 
-function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status }: { status: string }) {
   const cls =
     STATUS_CLASSES[status?.toLowerCase()] ??
     "bg-muted text-muted-foreground border-border";
@@ -120,7 +123,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function TableRowSkeleton() {
+export function TableRowSkeleton() {
   return (
     <tr>
       {Array.from({ length: 8 }).map((_, i) => (
@@ -375,66 +378,10 @@ export function StudentsReportScreen() {
 
       {/* Summary */}
       {summary && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {hasActiveFilters ? "Matching Students" : "Total Enrolled"}
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-foreground">
-              {summary.total}
-            </p>
-          </div>
-
-          {summary.grade_breakdown &&
-            Object.keys(summary.grade_breakdown).length > 0 && (
-              <div className="rounded-xl border border-border bg-card p-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  By Grade
-                </p>
-                <div className="space-y-1">
-                  {Object.entries(summary.grade_breakdown).map(
-                    ([grade, count]) => (
-                      <div
-                        key={grade}
-                        className="flex items-center justify-between text-xs"
-                      >
-                        <span className="text-foreground">{grade}</span>
-                        <span className="font-semibold text-foreground">
-                          {count}
-                        </span>
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-            )}
-
-          {summary.status_breakdown &&
-            Object.keys(summary.status_breakdown).length > 0 && (
-              <div className="rounded-xl border border-border bg-card p-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  By Status
-                </p>
-                <div className="space-y-1">
-                  {Object.entries(summary.status_breakdown).map(
-                    ([status, count]) => (
-                      <div
-                        key={status}
-                        className="flex items-center justify-between text-xs"
-                      >
-                        <span className="capitalize text-foreground">
-                          {status}
-                        </span>
-                        <span className="font-semibold text-foreground">
-                          {count}
-                        </span>
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-            )}
-        </div>
+        <SummaryBreakdown
+          summary={summary}
+          hasActiveFilters={hasActiveFilters}
+        />
       )}
 
       {/* Table */}
@@ -486,124 +433,14 @@ export function StudentsReportScreen() {
                   </td>
                 </tr>
               ) : (
-                rows.flatMap((row) => [
-                  <tr
+                rows.map((row) => (
+                  <StudentReportRowItem
                     key={row.id}
-                    className="cursor-pointer hover:bg-muted/20"
-                    onClick={() => toggleRow(row.id)}
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleRow(row.id);
-                      }
-                    }}
-                  >
-                    <td className="px-4 py-2.5 font-medium text-foreground">
-                      {row.full_name}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">
-                      {row.student_number}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.grade_level}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.section ?? "—"}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      {formatPeso(row.wallet_balance)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-semibold">
-                      {formatPeso(row.total_spent)}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      <ChevronRight
-                        className={cn(
-                          "h-4 w-4 transition-transform duration-150",
-                          expandedRowId === row.id && "rotate-90",
-                        )}
-                        aria-hidden="true"
-                      />
-                    </td>
-                  </tr>,
-                  ...(expandedRowId === row.id
-                    ? [
-                        <tr key={`${row.id}-detail`} className="bg-muted/10">
-                          <td colSpan={8} className="px-6 py-4">
-                            <div className="space-y-4">
-                              {/* Allergies + Notes */}
-                              {row.notes || row.allergies ? (
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="rounded-lg border bg-card p-3">
-                                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                      Allergies
-                                    </p>
-                                    <p className="text-sm text-foreground">
-                                      {row.allergies ?? "None recorded"}
-                                    </p>
-                                  </div>
-                                  <div className="rounded-lg border bg-card p-3">
-                                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                      Notes
-                                    </p>
-                                    <p className="text-sm text-foreground">
-                                      {row.notes ?? "None recorded"}
-                                    </p>
-                                  </div>
-                                </div>
-                              ) : (
-                                <p className="text-center text-sm text-muted-foreground">
-                                  No notes or allergies recorded for this
-                                  student.
-                                </p>
-                              )}
-
-                              {/* Payment history — subscription students only */}
-                              {row.payment_history !== null && (
-                                <div>
-                                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Payment History
-                                  </p>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {row.payment_history.map((entry) => (
-                                      <div
-                                        key={`${entry.month}-${entry.year}`}
-                                        className={cn(
-                                          "flex flex-col items-center rounded-md border px-2.5 py-1.5 text-center",
-                                          entry.status === "paid" &&
-                                            "border-green-300 bg-green-50 text-green-700",
-                                          entry.status === "unpaid" &&
-                                            "border-red-300 bg-red-50 text-red-700",
-                                          entry.status === "voided" &&
-                                            "border-border bg-muted text-muted-foreground line-through",
-                                          entry.status === "no_record" &&
-                                            "border-border bg-muted/40 text-muted-foreground",
-                                        )}
-                                      >
-                                        <span className="text-[10px] font-semibold">
-                                          {entry.month_label.slice(0, 3)}
-                                        </span>
-                                        <span className="text-[10px]">
-                                          {entry.status === "paid" && "✓"}
-                                          {entry.status === "unpaid" && "✗"}
-                                          {entry.status === "voided" && "—"}
-                                          {entry.status === "no_record" && "–"}
-                                        </span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                        </tr>,
-                      ]
-                    : []),
-                ])
+                    row={row}
+                    isExpanded={expandedRowId === row.id}
+                    onToggle={() => toggleRow(row.id)}
+                  />
+                ))
               )}
             </tbody>
           </table>
