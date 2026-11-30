@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Users,
   UserCheck,
@@ -8,28 +8,22 @@ import {
   DollarSign,
   ShoppingBag,
   Wallet,
-  AlertTriangle,
-  TrendingUp,
 } from "lucide-react";
-import Link from "next/link";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reportApi } from "@/lib/api/reports";
 import { cn } from "@/lib/utils";
 
-import type { DashboardData } from "@/lib/api/reports";
+import { CreditAlertsWidget } from "./credit-alerts-widget";
+import { LowStockWidget } from "./low-stock-widget";
+import { StaffRosterWidget } from "./staff-roster-widget";
+import { StatCard } from "./stat-card";
+import { TopItemsWidget } from "./top-items-widget";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatPeso(amount: number): string {
+export function formatPeso(amount: number): string {
   return `₱${amount.toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -41,31 +35,6 @@ function formatTime(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-// ---------------------------------------------------------------------------
-// Stat Card
-// ---------------------------------------------------------------------------
-
-interface StatCardProps {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  colorClass: string;
-}
-
-function StatCard({ label, value, icon: Icon, colorClass }: StatCardProps) {
-  return (
-    <div className={cn("rounded-xl border bg-card p-4", colorClass)}>
-      <div className="flex items-start justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {label}
-        </p>
-        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-      </div>
-      <p className="mt-2 text-3xl font-extrabold text-foreground">{value}</p>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +75,7 @@ const STATUS_CLASSES: Record<string, string> = {
   OnBreak: "bg-yellow-100 text-amber-700 border-yellow-300",
 };
 
-function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status }: { status: string }) {
   const cls =
     STATUS_CLASSES[status] ?? "bg-muted text-muted-foreground border-border";
   return (
@@ -118,223 +87,6 @@ function StatusBadge({ status }: { status: string }) {
     >
       {status}
     </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Staff Roster Widget
-// ---------------------------------------------------------------------------
-
-interface StaffRosterWidgetProps {
-  roster: DashboardData["staff_roster"];
-}
-
-function StaffRosterWidget({ roster }: StaffRosterWidgetProps) {
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: ({ userId, status }: { userId: number; status: string }) =>
-      reportApi.updateStaffStatus(userId, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    },
-  });
-
-  return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="font-semibold text-foreground">Staff Roster</h2>
-        <p className="text-xs text-muted-foreground">Update staff status</p>
-      </div>
-      <div className="divide-y divide-border">
-        {roster.map((staff) => (
-          <div key={staff.id} className="flex items-center gap-3 px-4 py-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-              {staff.full_name.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {staff.full_name}
-              </p>
-              <p className="truncate text-xs capitalize text-muted-foreground">
-                {staff.roles.join(", ")}
-              </p>
-            </div>
-            <StatusBadge status={staff.status} />
-            <Select
-              value={staff.status}
-              onValueChange={(val) => {
-                if (val) mutation.mutate({ userId: staff.id, status: val });
-              }}
-            >
-              <SelectTrigger
-                className="w-[120px] h-8 text-xs"
-                aria-label={`Status for ${staff.full_name}`}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {["Working", "Off", "OnLeave", "Emergency", "OnBreak"].map(
-                  (s) => (
-                    <SelectItem key={s} value={s} className="text-xs">
-                      {s}
-                    </SelectItem>
-                  ),
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-        {roster.length === 0 && (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-            No staff on roster.
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Low Stock Widget
-// ---------------------------------------------------------------------------
-
-function LowStockWidget({ items }: { items: DashboardData["low_stock"] }) {
-  if (items.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50">
-      <div className="flex items-center justify-between border-b border-amber-200 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle
-            className="h-4 w-4 text-amber-600"
-            aria-hidden="true"
-          />
-          <h2 className="font-semibold text-amber-800">Low Stock Alerts</h2>
-        </div>
-        <Link
-          href="/references/inventory"
-          className="text-xs font-medium text-amber-700 hover:underline"
-        >
-          Manage Inventory
-        </Link>
-      </div>
-      <div className="divide-y divide-amber-200">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between px-4 py-2.5"
-          >
-            <div>
-              <p className="text-sm font-medium text-amber-900">{item.name}</p>
-              <p className="text-xs text-amber-700">
-                {item.quantity} {item.unit} remaining
-              </p>
-            </div>
-            <span
-              className={cn(
-                "text-[11px] font-bold px-2 py-0.5 rounded-full border",
-                item.status === "out"
-                  ? "bg-red-100 text-red-700 border-red-300"
-                  : "bg-yellow-100 text-amber-700 border-yellow-300",
-              )}
-            >
-              {item.status === "out" ? "OUT" : "LOW"}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Credit Alerts Widget
-// ---------------------------------------------------------------------------
-
-function CreditAlertsWidget({
-  alerts,
-}: {
-  alerts: DashboardData["credit_alerts"];
-}) {
-  if (alerts.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-red-300 bg-red-50">
-      <div className="border-b border-red-200 px-4 py-3">
-        <h2 className="font-semibold text-red-800">
-          Outstanding Credit Alerts
-        </h2>
-        <p className="text-xs text-red-600">Students with unpaid credit</p>
-      </div>
-      <div className="divide-y divide-red-200">
-        {alerts.map((alert) => (
-          <div
-            key={alert.id}
-            className="flex items-center justify-between px-4 py-2.5"
-          >
-            <div>
-              <p className="text-sm font-medium text-red-900">
-                {alert.full_name}
-              </p>
-              <p className="text-xs text-red-700">{alert.grade_level}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-red-700">
-                {formatPeso(alert.credit_balance)}
-              </span>
-              <Link
-                href={`/students/${alert.id}`}
-                className="text-xs font-medium text-red-600 hover:underline"
-                aria-label={`View ${alert.full_name}'s profile`}
-              >
-                View
-              </Link>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Top Items Widget
-// ---------------------------------------------------------------------------
-
-function TopItemsWidget({ items }: { items: DashboardData["top_items"] }) {
-  return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp
-            className="h-4 w-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <h2 className="font-semibold text-foreground">Top Items Today</h2>
-        </div>
-      </div>
-      <ol className="divide-y divide-border" aria-label="Top selling items">
-        {items.map((item, idx) => (
-          <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-              {idx + 1}
-            </span>
-            <span className="flex-1 text-sm font-medium text-foreground">
-              {item.name}
-            </span>
-            <span className="text-sm font-bold text-primary">
-              {item.quantity_sold} sold
-            </span>
-          </li>
-        ))}
-        {items.length === 0 && (
-          <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-            No sales data yet.
-          </li>
-        )}
-      </ol>
-    </div>
   );
 }
 
