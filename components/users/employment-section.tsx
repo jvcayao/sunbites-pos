@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -7,26 +9,36 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
+export interface EmploymentValues {
+  position?: string;
+  employment_type?: "full_time" | "part_time" | "contractual" | "";
+  date_hired?: string;
+  daily_rate?: string;
+}
 
 interface EmploymentSectionProps {
-  values: Pick<
-    Partial<FormData>,
-    "position" | "employment_type" | "date_hired" | "daily_rate"
-  >;
-  set: SetField;
+  values: EmploymentValues;
+  set: <K extends keyof EmploymentValues>(
+    key: K,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see personal-info-section.tsx
+    value: any,
+  ) => void;
   errors: Record<string, string[]>;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
 }
 
 export function EmploymentSection({
   values,
   set,
   errors,
+  FormField,
+  SectionHeading,
 }: EmploymentSectionProps) {
   return (
     <section>
@@ -42,7 +54,7 @@ export function EmploymentSection({
           <Select
             value={values.employment_type ?? ""}
             onValueChange={(v) =>
-              set("employment_type", v as FormData["employment_type"])
+              set("employment_type", v as EmploymentValues["employment_type"])
             }
           >
             <SelectTrigger>

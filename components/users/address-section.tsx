@@ -1,23 +1,39 @@
+import type { ReactNode } from "react";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
-
-interface AddressSectionProps {
-  values: Pick<
-    Partial<FormData>,
-    "address_line" | "city" | "province" | "zip_code"
-  >;
-  set: SetField;
-  errors: Record<string, string[]>;
+export interface AddressValues {
+  address_line?: string;
+  city?: string;
+  province?: string;
+  zip_code?: string;
 }
 
-export function AddressSection({ values, set, errors }: AddressSectionProps) {
+interface AddressSectionProps {
+  values: AddressValues;
+  set: <K extends keyof AddressValues>(
+    key: K,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see personal-info-section.tsx
+    value: any,
+  ) => void;
+  errors: Record<string, string[]>;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
+}
+
+export function AddressSection({
+  values,
+  set,
+  errors,
+  FormField,
+  SectionHeading,
+}: AddressSectionProps) {
   return (
     <section>
       <SectionHeading>Address</SectionHeading>

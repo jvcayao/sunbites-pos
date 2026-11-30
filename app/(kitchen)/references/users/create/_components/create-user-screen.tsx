@@ -14,12 +14,12 @@ import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
 
 import { AccountSection } from "./account-section";
-import { AddressSection } from "./address-section";
-import { BranchAssignmentSection } from "./branch-assignment-section";
-import { ContactInfoSection } from "./contact-info-section";
-import { EmploymentSection } from "./employment-section";
-import { GovtIdsSection } from "./govt-ids-section";
-import { PersonalInfoSection } from "./personal-info-section";
+import { AddressSection } from "@/components/users/address-section";
+import { BranchAssignmentSection } from "@/components/users/branch-assignment-section";
+import { ContactInfoSection } from "@/components/users/contact-info-section";
+import { EmploymentSection } from "@/components/users/employment-section";
+import { GovtIdsSection } from "@/components/users/govt-ids-section";
+import { PersonalInfoSection } from "@/components/users/personal-info-section";
 
 import type { ApiError } from "@/types/auth";
 
@@ -219,13 +219,38 @@ export function CreateUserScreen() {
         </h1>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-8">
-          <PersonalInfoSection values={values} set={set} errors={fieldErrors} />
+          <PersonalInfoSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
+            ariaInvalidOnRequired
+          />
 
-          <ContactInfoSection values={values} set={set} errors={fieldErrors} />
+          <ContactInfoSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
+          />
 
-          <AddressSection values={values} set={set} errors={fieldErrors} />
+          <AddressSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
+          />
 
-          <EmploymentSection values={values} set={set} errors={fieldErrors} />
+          <EmploymentSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
+          />
 
           <AccountSection
             values={values}
@@ -234,13 +259,20 @@ export function CreateUserScreen() {
             isAdmin={isAdmin}
           />
 
-          <GovtIdsSection values={values} set={set} errors={fieldErrors} />
+          <GovtIdsSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
+          />
 
           <BranchAssignmentSection
             branches={branches}
             isBranchError={isBranchError}
             selectedBranchIds={values.branch_ids ?? []}
             onToggleBranch={toggleBranch}
+            SectionHeading={SectionHeading}
           />
 
           {/* ---- Actions ---- */}

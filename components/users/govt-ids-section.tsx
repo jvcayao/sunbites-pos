@@ -1,24 +1,40 @@
+import type { ReactNode } from "react";
+
 import { Info } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
-
-interface GovtIdsSectionProps {
-  values: Pick<
-    Partial<FormData>,
-    "sss_number" | "pagibig_number" | "philhealth_number" | "tin_number"
-  >;
-  set: SetField;
-  errors: Record<string, string[]>;
+export interface GovtIdsValues {
+  sss_number?: string;
+  pagibig_number?: string;
+  philhealth_number?: string;
+  tin_number?: string;
 }
 
-export function GovtIdsSection({ values, set, errors }: GovtIdsSectionProps) {
+interface GovtIdsSectionProps {
+  values: GovtIdsValues;
+  set: <K extends keyof GovtIdsValues>(
+    key: K,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see personal-info-section.tsx
+    value: any,
+  ) => void;
+  errors: Record<string, string[]>;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
+}
+
+export function GovtIdsSection({
+  values,
+  set,
+  errors,
+  FormField,
+  SectionHeading,
+}: GovtIdsSectionProps) {
   return (
     <section>
       <SectionHeading>Government IDs</SectionHeading>

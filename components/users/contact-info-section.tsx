@@ -1,28 +1,37 @@
+import type { ReactNode } from "react";
+
 import { Input } from "@/components/ui/input";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
+export interface ContactInfoValues {
+  phone?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  emergency_contact_relationship?: string;
+}
 
 interface ContactInfoSectionProps {
-  values: Pick<
-    Partial<FormData>,
-    | "phone"
-    | "emergency_contact_name"
-    | "emergency_contact_phone"
-    | "emergency_contact_relationship"
-  >;
-  set: SetField;
+  values: ContactInfoValues;
+  set: <K extends keyof ContactInfoValues>(
+    key: K,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see personal-info-section.tsx
+    value: any,
+  ) => void;
   errors: Record<string, string[]>;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
 }
 
 export function ContactInfoSection({
   values,
   set,
   errors,
+  FormField,
+  SectionHeading,
 }: ContactInfoSectionProps) {
   return (
     <section>

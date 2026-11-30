@@ -1,14 +1,16 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 
 import { AccountSection } from "./account-section";
-import { AddressSection } from "./address-section";
-import { BranchAssignmentSection } from "./branch-assignment-section";
-import { ContactInfoSection } from "./contact-info-section";
-import { EmploymentSection } from "./employment-section";
-import { GovernmentIdsSection } from "./government-ids-section";
-import { PersonalInfoSection } from "./personal-info-section";
+import { AddressSection } from "@/components/users/address-section";
+import { BranchAssignmentSection } from "@/components/users/branch-assignment-section";
+import { ContactInfoSection } from "@/components/users/contact-info-section";
+import { EmploymentSection } from "@/components/users/employment-section";
+import { GovtIdsSection } from "@/components/users/govt-ids-section";
+import { PersonalInfoSection } from "@/components/users/personal-info-section";
 
 import type { EditFormData } from "./user-detail-screen";
 import type { Branch } from "@/types/auth";
@@ -35,6 +37,13 @@ interface EditUserFormProps {
   isSaving: boolean;
   isSubmitError: boolean;
   submitErrorMessage?: string;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
 }
 
 export function EditUserForm({
@@ -51,6 +60,8 @@ export function EditUserForm({
   isSaving,
   isSubmitError,
   submitErrorMessage,
+  FormField,
+  SectionHeading,
 }: EditUserFormProps) {
   return (
     <div className="p-6">
@@ -66,27 +77,35 @@ export function EditUserForm({
 
         <form onSubmit={onSubmit} noValidate className="space-y-8">
           <PersonalInfoSection
-            editValues={editValues}
-            fieldErrors={fieldErrors}
-            onFieldChange={onFieldChange}
+            values={editValues}
+            set={onFieldChange}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
           />
 
           <ContactInfoSection
-            editValues={editValues}
-            fieldErrors={fieldErrors}
-            onFieldChange={onFieldChange}
+            values={editValues}
+            set={onFieldChange}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
           />
 
           <AddressSection
-            editValues={editValues}
-            fieldErrors={fieldErrors}
-            onFieldChange={onFieldChange}
+            values={editValues}
+            set={onFieldChange}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
           />
 
           <EmploymentSection
-            editValues={editValues}
-            fieldErrors={fieldErrors}
-            onFieldChange={onFieldChange}
+            values={editValues}
+            set={onFieldChange}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
           />
 
           <AccountSection
@@ -96,17 +115,20 @@ export function EditUserForm({
             onFieldChange={onFieldChange}
           />
 
-          <GovernmentIdsSection
-            editValues={editValues}
-            fieldErrors={fieldErrors}
-            onFieldChange={onFieldChange}
+          <GovtIdsSection
+            values={editValues}
+            set={onFieldChange}
+            errors={fieldErrors}
+            FormField={FormField}
+            SectionHeading={SectionHeading}
           />
 
           <BranchAssignmentSection
             branches={branches}
             isBranchError={isBranchError}
-            editValues={editValues}
+            selectedBranchIds={editValues.branch_ids ?? []}
             onToggleBranch={onToggleBranch}
+            SectionHeading={SectionHeading}
           />
 
           {/* Submit */}

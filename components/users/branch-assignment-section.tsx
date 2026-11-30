@@ -1,6 +1,6 @@
-import { Checkbox } from "@/components/ui/checkbox";
+import type { ReactNode } from "react";
 
-import { SectionHeading } from "./create-user-screen";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import type { Branch } from "@/types/auth";
 
@@ -9,6 +9,7 @@ interface BranchAssignmentSectionProps {
   isBranchError: boolean;
   selectedBranchIds: number[];
   onToggleBranch: (branchId: number, checked: boolean) => void;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
 }
 
 export function BranchAssignmentSection({
@@ -16,6 +17,7 @@ export function BranchAssignmentSection({
   isBranchError,
   selectedBranchIds,
   onToggleBranch,
+  SectionHeading,
 }: BranchAssignmentSectionProps) {
   return (
     <section>

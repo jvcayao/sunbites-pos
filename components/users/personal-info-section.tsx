@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -8,32 +10,53 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
+export interface PersonalInfoValues {
+  first_name?: string;
+  last_name?: string;
+  middle_name?: string;
+  nickname?: string;
+  birthday?: string;
+  gender?: "male" | "female" | "other" | "";
+  civil_status?: "single" | "married" | "widowed" | "separated" | "";
+}
 
 interface PersonalInfoSectionProps {
-  values: Pick<
-    Partial<FormData>,
-    | "first_name"
-    | "last_name"
-    | "middle_name"
-    | "nickname"
-    | "birthday"
-    | "gender"
-    | "civil_status"
-  >;
-  set: SetField;
+  values: PersonalInfoValues;
+  // The caller's generic setter is typed against its own wider FormData
+  // shape; TS can't verify assignability across two different wider types
+  // for the same narrowed key set, so the value parameter is intentionally
+  // untyped here. Each call site below casts the value to the exact field
+  // type it expects.
+  set: <K extends keyof PersonalInfoValues>(
+    key: K,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    value: any,
+  ) => void;
   errors: Record<string, string[]>;
+  FormField: (props: {
+    label: string;
+    required?: boolean;
+    children: ReactNode;
+    error?: string[];
+  }) => ReactNode;
+  SectionHeading: (props: { children: ReactNode }) => ReactNode;
+  /**
+   * Only the create-user screen set aria-invalid on first_name/last_name
+   * before this merge; the edit screen never did. Kept as an explicit,
+   * caller-controlled flag (rather than always-on or always-off) so this
+   * merge changes neither screen's rendered output -- see F-39, which
+   * will resolve the gap properly once FormField/FieldError are unified.
+   */
+  ariaInvalidOnRequired?: boolean;
 }
 
 export function PersonalInfoSection({
   values,
   set,
   errors,
+  FormField,
+  SectionHeading,
+  ariaInvalidOnRequired,
 }: PersonalInfoSectionProps) {
   const inputClass = (field: string) =>
     cn(errors[field] && "border-destructive");
@@ -47,7 +70,9 @@ export function PersonalInfoSection({
             value={values.first_name ?? ""}
             onChange={(e) => set("first_name", e.target.value)}
             className={inputClass("first_name")}
-            aria-invalid={!!errors.first_name}
+            aria-invalid={
+              ariaInvalidOnRequired ? !!errors.first_name : undefined
+            }
           />
         </FormField>
         <FormField label="Last Name" required error={errors.last_name}>
@@ -55,7 +80,9 @@ export function PersonalInfoSection({
             value={values.last_name ?? ""}
             onChange={(e) => set("last_name", e.target.value)}
             className={inputClass("last_name")}
-            aria-invalid={!!errors.last_name}
+            aria-invalid={
+              ariaInvalidOnRequired ? !!errors.last_name : undefined
+            }
           />
         </FormField>
         <FormField label="Middle Name" error={errors.middle_name}>
@@ -80,7 +107,9 @@ export function PersonalInfoSection({
         <FormField label="Gender" error={errors.gender}>
           <Select
             value={values.gender ?? ""}
-            onValueChange={(v) => set("gender", v as FormData["gender"])}
+            onValueChange={(v) =>
+              set("gender", v as PersonalInfoValues["gender"])
+            }
           >
             <SelectTrigger>
               <SelectValue placeholder="Select…" />
@@ -96,7 +125,7 @@ export function PersonalInfoSection({
           <Select
             value={values.civil_status ?? ""}
             onValueChange={(v) =>
-              set("civil_status", v as FormData["civil_status"])
+              set("civil_status", v as PersonalInfoValues["civil_status"])
             }
           >
             <SelectTrigger>

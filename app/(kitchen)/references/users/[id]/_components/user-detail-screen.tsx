@@ -372,6 +372,8 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
         isSaving={updateMutation.isPending}
         isSubmitError={updateMutation.isError}
         submitErrorMessage={(updateMutation.error as ApiError)?.message}
+        FormField={FormField}
+        SectionHeading={SectionHeading}
       />
     );
   }
