@@ -4,25 +4,22 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { branchApi } from "@/lib/api/branches";
 import { userApi } from "@/lib/api/users";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
+
+import { AccountSection } from "./account-section";
+import { AddressSection } from "./address-section";
+import { BranchAssignmentSection } from "./branch-assignment-section";
+import { ContactInfoSection } from "./contact-info-section";
+import { EmploymentSection } from "./employment-section";
+import { GovtIdsSection } from "./govt-ids-section";
+import { PersonalInfoSection } from "./personal-info-section";
 
 import type { ApiError } from "@/types/auth";
 
@@ -74,13 +71,18 @@ const createUserSchema = z
     path: ["password_confirmation"],
   });
 
-type FormData = z.infer<typeof createUserSchema>;
+export type FormData = z.infer<typeof createUserSchema>;
+
+export type SetField = <K extends keyof FormData>(
+  key: K,
+  value: FormData[K],
+) => void;
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
+export function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <h2 className="mb-4 border-b border-border pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
       {children}
@@ -88,7 +90,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function FieldError({ error }: { error?: string[] }) {
+export function FieldError({ error }: { error?: string[] }) {
   if (!error?.length) return null;
   return (
     <p
@@ -101,7 +103,7 @@ function FieldError({ error }: { error?: string[] }) {
   );
 }
 
-function FormField({
+export function FormField({
   label,
   required,
   children,
@@ -198,9 +200,6 @@ export function CreateUserScreen() {
     mutation.mutate(payload as Parameters<typeof userApi.create>[0]);
   }
 
-  const inputClass = (field: string) =>
-    cn(fieldErrors[field] && "border-destructive");
-
   return (
     <div className="p-6">
       <div className="mx-auto max-w-[720px] space-y-6">
@@ -220,360 +219,29 @@ export function CreateUserScreen() {
         </h1>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-8">
-          {/* ---- Personal Information ---- */}
-          <section>
-            <SectionHeading>Personal Information</SectionHeading>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                label="First Name"
-                required
-                error={fieldErrors.first_name}
-              >
-                <Input
-                  value={values.first_name ?? ""}
-                  onChange={(e) => set("first_name", e.target.value)}
-                  className={inputClass("first_name")}
-                  aria-invalid={!!fieldErrors.first_name}
-                />
-              </FormField>
-              <FormField
-                label="Last Name"
-                required
-                error={fieldErrors.last_name}
-              >
-                <Input
-                  value={values.last_name ?? ""}
-                  onChange={(e) => set("last_name", e.target.value)}
-                  className={inputClass("last_name")}
-                  aria-invalid={!!fieldErrors.last_name}
-                />
-              </FormField>
-              <FormField label="Middle Name" error={fieldErrors.middle_name}>
-                <Input
-                  value={values.middle_name ?? ""}
-                  onChange={(e) => set("middle_name", e.target.value)}
-                />
-              </FormField>
-              <FormField label="Nickname" error={fieldErrors.nickname}>
-                <Input
-                  value={values.nickname ?? ""}
-                  onChange={(e) => set("nickname", e.target.value)}
-                />
-              </FormField>
-              <FormField label="Birthday" error={fieldErrors.birthday}>
-                <Input
-                  type="date"
-                  value={values.birthday ?? ""}
-                  onChange={(e) => set("birthday", e.target.value)}
-                />
-              </FormField>
-              <FormField label="Gender" error={fieldErrors.gender}>
-                <Select
-                  value={values.gender ?? ""}
-                  onValueChange={(v) => set("gender", v as FormData["gender"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField label="Civil Status" error={fieldErrors.civil_status}>
-                <Select
-                  value={values.civil_status ?? ""}
-                  onValueChange={(v) =>
-                    set("civil_status", v as FormData["civil_status"])
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="single">Single</SelectItem>
-                    <SelectItem value="married">Married</SelectItem>
-                    <SelectItem value="widowed">Widowed</SelectItem>
-                    <SelectItem value="separated">Separated</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </div>
-          </section>
+          <PersonalInfoSection values={values} set={set} errors={fieldErrors} />
 
-          {/* ---- Contact Information ---- */}
-          <section>
-            <SectionHeading>Contact Information</SectionHeading>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="Phone" error={fieldErrors.phone}>
-                <Input
-                  type="tel"
-                  value={values.phone ?? ""}
-                  onChange={(e) => set("phone", e.target.value)}
-                />
-              </FormField>
-              <FormField
-                label="Emergency Contact Name"
-                error={fieldErrors.emergency_contact_name}
-              >
-                <Input
-                  value={values.emergency_contact_name ?? ""}
-                  onChange={(e) =>
-                    set("emergency_contact_name", e.target.value)
-                  }
-                />
-              </FormField>
-              <FormField
-                label="Emergency Contact Phone"
-                error={fieldErrors.emergency_contact_phone}
-              >
-                <Input
-                  type="tel"
-                  value={values.emergency_contact_phone ?? ""}
-                  onChange={(e) =>
-                    set("emergency_contact_phone", e.target.value)
-                  }
-                />
-              </FormField>
-              <FormField
-                label="Relationship"
-                error={fieldErrors.emergency_contact_relationship}
-              >
-                <Input
-                  value={values.emergency_contact_relationship ?? ""}
-                  onChange={(e) =>
-                    set("emergency_contact_relationship", e.target.value)
-                  }
-                />
-              </FormField>
-            </div>
-          </section>
+          <ContactInfoSection values={values} set={set} errors={fieldErrors} />
 
-          {/* ---- Address ---- */}
-          <section>
-            <SectionHeading>Address</SectionHeading>
-            <div className="grid grid-cols-1 gap-4">
-              <FormField label="Address Line" error={fieldErrors.address_line}>
-                <Textarea
-                  rows={2}
-                  value={values.address_line ?? ""}
-                  onChange={(e) => set("address_line", e.target.value)}
-                />
-              </FormField>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <FormField label="City" error={fieldErrors.city}>
-                  <Input
-                    value={values.city ?? ""}
-                    onChange={(e) => set("city", e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Province" error={fieldErrors.province}>
-                  <Input
-                    value={values.province ?? ""}
-                    onChange={(e) => set("province", e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Zip Code" error={fieldErrors.zip_code}>
-                  <Input
-                    value={values.zip_code ?? ""}
-                    onChange={(e) => set("zip_code", e.target.value)}
-                  />
-                </FormField>
-              </div>
-            </div>
-          </section>
+          <AddressSection values={values} set={set} errors={fieldErrors} />
 
-          {/* ---- Employment ---- */}
-          <section>
-            <SectionHeading>Employment</SectionHeading>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                label="Position (Job Title)"
-                error={fieldErrors.position}
-              >
-                <Input
-                  value={values.position ?? ""}
-                  onChange={(e) => set("position", e.target.value)}
-                />
-              </FormField>
-              <FormField
-                label="Employment Type"
-                error={fieldErrors.employment_type}
-              >
-                <Select
-                  value={values.employment_type ?? ""}
-                  onValueChange={(v) =>
-                    set("employment_type", v as FormData["employment_type"])
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="full_time">Full Time</SelectItem>
-                    <SelectItem value="part_time">Part Time</SelectItem>
-                    <SelectItem value="contractual">Contractual</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField label="Date Hired" error={fieldErrors.date_hired}>
-                <Input
-                  type="date"
-                  value={values.date_hired ?? ""}
-                  onChange={(e) => set("date_hired", e.target.value)}
-                />
-              </FormField>
-              <FormField label="Daily Rate (₱)" error={fieldErrors.daily_rate}>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={values.daily_rate ?? ""}
-                  onChange={(e) => set("daily_rate", e.target.value)}
-                />
-              </FormField>
-            </div>
-          </section>
+          <EmploymentSection values={values} set={set} errors={fieldErrors} />
 
-          {/* ---- Account ---- */}
-          <section>
-            <SectionHeading>Account</SectionHeading>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                label="Email Address"
-                required
-                error={fieldErrors.email}
-              >
-                <Input
-                  type="email"
-                  autoComplete="off"
-                  value={values.email ?? ""}
-                  onChange={(e) => set("email", e.target.value)}
-                  className={cn("sm:col-span-2", inputClass("email"))}
-                  aria-invalid={!!fieldErrors.email}
-                />
-              </FormField>
-              <FormField label="Password" required error={fieldErrors.password}>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  value={values.password ?? ""}
-                  onChange={(e) => set("password", e.target.value)}
-                  className={inputClass("password")}
-                  aria-invalid={!!fieldErrors.password}
-                />
-              </FormField>
-              <FormField
-                label="Confirm Password"
-                required
-                error={fieldErrors.password_confirmation}
-              >
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  value={values.password_confirmation ?? ""}
-                  onChange={(e) => set("password_confirmation", e.target.value)}
-                  className={inputClass("password_confirmation")}
-                  aria-invalid={!!fieldErrors.password_confirmation}
-                />
-              </FormField>
-              <FormField label="Role" required error={fieldErrors.role}>
-                <Select
-                  value={values.role ?? ""}
-                  onValueChange={(v) => set("role", v ?? "")}
-                >
-                  <SelectTrigger aria-invalid={!!fieldErrors.role}>
-                    <SelectValue placeholder="Select role…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {isAdmin && <SelectItem value="admin">Admin</SelectItem>}
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="supervisor">Supervisor</SelectItem>
-                    <SelectItem value="cashier">Cashier</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </div>
-          </section>
+          <AccountSection
+            values={values}
+            set={set}
+            errors={fieldErrors}
+            isAdmin={isAdmin}
+          />
 
-          {/* ---- Government IDs ---- */}
-          <section>
-            <SectionHeading>Government IDs</SectionHeading>
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                These fields are optional. Fill in when documents are available.
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="SSS Number" error={fieldErrors.sss_number}>
-                <Input
-                  value={values.sss_number ?? ""}
-                  onChange={(e) => set("sss_number", e.target.value)}
-                />
-              </FormField>
-              <FormField
-                label="Pag-IBIG Number"
-                error={fieldErrors.pagibig_number}
-              >
-                <Input
-                  value={values.pagibig_number ?? ""}
-                  onChange={(e) => set("pagibig_number", e.target.value)}
-                />
-              </FormField>
-              <FormField
-                label="PhilHealth Number"
-                error={fieldErrors.philhealth_number}
-              >
-                <Input
-                  value={values.philhealth_number ?? ""}
-                  onChange={(e) => set("philhealth_number", e.target.value)}
-                />
-              </FormField>
-              <FormField
-                label="TIN Number (BIR)"
-                error={fieldErrors.tin_number}
-              >
-                <Input
-                  value={values.tin_number ?? ""}
-                  onChange={(e) => set("tin_number", e.target.value)}
-                />
-              </FormField>
-            </div>
-          </section>
+          <GovtIdsSection values={values} set={set} errors={fieldErrors} />
 
-          {/* ---- Branch Assignment ---- */}
-          <section>
-            <SectionHeading>Branch Assignment</SectionHeading>
-            {isBranchError ? (
-              <p className="text-sm text-destructive">
-                Failed to load branches.
-              </p>
-            ) : branches.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Loading branches…</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {branches.map((branch) => (
-                  <label
-                    key={branch.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/30"
-                  >
-                    <Checkbox
-                      checked={(values.branch_ids ?? []).includes(branch.id)}
-                      onCheckedChange={(checked) =>
-                        toggleBranch(branch.id, !!checked)
-                      }
-                    />
-                    <span className="text-sm font-medium text-foreground">
-                      {branch.name}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </section>
+          <BranchAssignmentSection
+            branches={branches}
+            isBranchError={isBranchError}
+            selectedBranchIds={values.branch_ids ?? []}
+            onToggleBranch={toggleBranch}
+          />
 
           {/* ---- Actions ---- */}
           {mutation.isError && !Object.keys(fieldErrors).length && (
