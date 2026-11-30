@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
@@ -14,18 +8,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { feedbackApi } from "@/lib/api/feedback";
 import { cn } from "@/lib/utils";
+
+import { FeedbackDetailSheet } from "./feedback-detail-sheet";
+import { FeedbackSkeleton } from "./feedback-skeleton";
 
 import type { ApiError } from "@/types/auth";
 import type { Feedback, FeedbackCategory } from "@/types/feedback";
@@ -34,11 +22,7 @@ import type { Feedback, FeedbackCategory } from "@/types/feedback";
 // Constants
 // ---------------------------------------------------------------------------
 
-/** Kept in sync with the `reply` validation rules on the API. */
-const REPLY_MIN_LENGTH = 5;
-const REPLY_MAX_LENGTH = 2000;
-
-const CATEGORY_CONFIG: Record<
+export const CATEGORY_CONFIG: Record<
   FeedbackCategory,
   { label: string; className: string }
 > = {
@@ -68,33 +52,7 @@ const CATEGORY_CONFIG: Record<
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function FeedbackSkeleton() {
-  return (
-    <div className="flex flex-col gap-3">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div
-          key={i}
-          className="rounded-xl border border-border border-l-4 border-l-muted bg-card p-4"
-        >
-          <div className="flex items-start gap-3">
-            <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-24 rounded-full" />
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-2/3" />
-              <Skeleton className="h-3 w-1/3" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function CategoryBadge({ category }: { category: FeedbackCategory }) {
+export function CategoryBadge({ category }: { category: FeedbackCategory }) {
   const config = CATEGORY_CONFIG[category] ?? CATEGORY_CONFIG.General;
   return (
     <span
@@ -105,181 +63,6 @@ function CategoryBadge({ category }: { category: FeedbackCategory }) {
     >
       {config.label}
     </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Feedback detail sheet
-// ---------------------------------------------------------------------------
-
-interface FeedbackDetailSheetProps {
-  feedback: Feedback | null;
-  onClose: () => void;
-  onReply: (id: number, reply: string) => void;
-  onMarkRead: (id: number) => void;
-  isReplying: boolean;
-  isMarkingRead: boolean;
-}
-
-function FeedbackDetailSheet({
-  feedback,
-  onClose,
-  onReply,
-  onMarkRead,
-  isReplying,
-  isMarkingRead,
-}: FeedbackDetailSheetProps) {
-  const [reply, setReply] = useState("");
-  const [replyError, setReplyError] = useState("");
-
-  useEffect(() => {
-    if (feedback) {
-      startTransition(() => {
-        setReply(feedback.admin_reply ?? "");
-        setReplyError("");
-      });
-    }
-  }, [feedback]);
-
-  /** Mirrors the API rules on `reply`: required, min 5, max 2000. */
-  function validateReply(value: string): string {
-    if (!value) return "Reply cannot be empty.";
-    if (value.length < REPLY_MIN_LENGTH) {
-      return `Reply must be at least ${REPLY_MIN_LENGTH} characters.`;
-    }
-    if (value.length > REPLY_MAX_LENGTH) {
-      return `Reply must not exceed ${REPLY_MAX_LENGTH} characters.`;
-    }
-    return "";
-  }
-
-  function handleSubmitReply(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = reply.trim();
-    const error = validateReply(trimmed);
-    setReplyError(error);
-    if (error) return;
-    if (feedback) onReply(feedback.id, trimmed);
-  }
-
-  return (
-    <Sheet open={feedback !== null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
-        {feedback && (
-          <div className="px-2 pb-6">
-            <SheetHeader>
-              <div className="flex items-center gap-2 flex-wrap">
-                <CategoryBadge category={feedback.category} />
-                {!feedback.is_read && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-primary/10 text-primary border-primary/30">
-                    Unread
-                  </span>
-                )}
-              </div>
-              <SheetTitle className="text-left mt-2">
-                {
-                  (
-                    CATEGORY_CONFIG[feedback.category] ??
-                    CATEGORY_CONFIG.General
-                  ).label
-                }{" "}
-                Feedback
-              </SheetTitle>
-              <SheetDescription className="text-left">
-                {feedback.student
-                  ? `From: ${feedback.student.full_name} (${feedback.student.student_number})`
-                  : "Anonymous submission"}
-                {" · "}
-                {new Date(feedback.created_at).toLocaleDateString("en-PH", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </SheetDescription>
-            </SheetHeader>
-
-            <div className="mt-6 space-y-6">
-              {/* Message */}
-              <div className="rounded-lg border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                  Message
-                </p>
-                <p className="text-sm text-foreground leading-relaxed">
-                  {feedback.message}
-                </p>
-              </div>
-
-              {/* Existing reply */}
-              {feedback.admin_reply && (
-                <div className="rounded-lg border border-border bg-primary/5 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
-                    Admin Reply
-                    {feedback.replied_at && (
-                      <span className="ml-2 normal-case font-normal text-muted-foreground">
-                        ·{" "}
-                        {new Date(feedback.replied_at).toLocaleDateString(
-                          "en-PH",
-                        )}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-sm text-foreground leading-relaxed">
-                    {feedback.admin_reply}
-                  </p>
-                </div>
-              )}
-
-              {/* Mark as Read */}
-              {!feedback.is_read && (
-                <div className="flex justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onMarkRead(feedback.id)}
-                    disabled={isMarkingRead}
-                  >
-                    {isMarkingRead ? "Marking…" : "Mark as Read"}
-                  </Button>
-                </div>
-              )}
-
-              {/* Reply form */}
-              <form
-                onSubmit={handleSubmitReply}
-                noValidate
-                className="space-y-3"
-              >
-                <div className="space-y-1.5">
-                  <Label htmlFor="feedback-reply">
-                    {feedback.admin_reply ? "Update Reply" : "Write a Reply"}
-                  </Label>
-                  <Textarea
-                    id="feedback-reply"
-                    rows={4}
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Write your response to this feedback…"
-                    aria-invalid={!!replyError}
-                    className={cn(replyError && "border-destructive")}
-                  />
-                  {replyError && (
-                    <p role="alert" className="text-xs text-destructive">
-                      {replyError}
-                    </p>
-                  )}
-                </div>
-                <div className="flex justify-center">
-                  <Button type="submit" disabled={isReplying}>
-                    {isReplying ? "Sending…" : "Send Reply"}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
   );
 }
 
