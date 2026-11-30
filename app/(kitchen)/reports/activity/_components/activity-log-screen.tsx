@@ -3,13 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +19,7 @@ import { reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
-import type { ActivityLogRow } from "@/lib/api/reports";
+import { ActivityRow } from "./activity-row";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -56,7 +50,7 @@ function getDateRange(preset: DatePreset): { from: string; to: string } {
   return { from: fmt(now), to: fmt(now) };
 }
 
-function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-PH", {
     month: "short",
     day: "numeric",
@@ -76,7 +70,7 @@ const CATEGORY_CLASSES: Record<string, string> = {
   users: "bg-red-100 text-red-700 border-red-300",
 };
 
-function CategoryBadge({ category }: { category: string }) {
+export function CategoryBadge({ category }: { category: string }) {
   const cls =
     CATEGORY_CLASSES[category?.toLowerCase()] ??
     "bg-muted text-muted-foreground border-border";
@@ -119,58 +113,6 @@ function TableRowSkeleton() {
         </td>
       ))}
     </tr>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Expandable row
-// ---------------------------------------------------------------------------
-
-function ActivityRow({ row }: { row: ActivityLogRow }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <>
-      <tr
-        className="cursor-pointer hover:bg-muted/20"
-        onClick={() => setExpanded((e) => !e)}
-        aria-expanded={expanded}
-      >
-        <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
-          {formatDateTime(row.created_at)}
-        </td>
-        <td className="px-4 py-2.5 text-foreground">
-          {row.causer_name ?? "System"}
-        </td>
-        <td className="px-4 py-2.5 text-muted-foreground max-w-[240px] truncate">
-          {row.description}
-        </td>
-        <td className="px-4 py-2.5">
-          <CategoryBadge category={row.log_name} />
-        </td>
-        <td className="px-4 py-2.5 text-xs text-muted-foreground">
-          {row.subject_type
-            ? `${row.subject_type.split("\\").pop()} #${row.subject_id}`
-            : "—"}
-        </td>
-        <td className="px-4 py-2.5 text-muted-foreground">
-          {expanded ? (
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          )}
-        </td>
-      </tr>
-      {expanded && (
-        <tr>
-          <td colSpan={6} className="bg-muted/10 px-4 py-3">
-            <pre className="text-xs text-muted-foreground overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3">
-              {JSON.stringify(row.properties, null, 2)}
-            </pre>
-          </td>
-        </tr>
-      )}
-    </>
   );
 }
 
