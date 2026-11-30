@@ -223,8 +223,7 @@ export function NotificationBell({ className }: Props) {
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["staff-notifications"] });
       const prev = queryClient.getQueryData(["staff-notifications"]) as
-        | StaffNotificationListResponse
-        | undefined;
+        StaffNotificationListResponse | undefined;
       queryClient.setQueryData(
         ["staff-notifications"],
         (old: StaffNotificationListResponse | undefined) => ({
