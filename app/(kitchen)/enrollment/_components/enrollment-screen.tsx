@@ -3,27 +3,23 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2, Printer, UserPlus, X } from "lucide-react";
-import { toast } from "sonner";
+import { AlertCircle, CheckCircle2, Printer, UserPlus } from "lucide-react";
 import { QRCode } from "react-qr-code";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
 import { useAuthStore } from "@/lib/store/auth";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
-import { cn } from "@/lib/utils";
+
+import { BranchSection } from "./branch-section";
+import { ContactsSection } from "./contacts-section";
+import { EnrollmentTypeSection } from "./enrollment-type-section";
+import { PermissionsSection } from "./permissions-section";
+import { StudentInfoSection } from "./student-info-section";
+import { SubscriptionPeriodSection } from "./subscription-period-section";
 
 import type { ApiError } from "@/types/auth";
 import type {
@@ -36,7 +32,7 @@ import type {
 // Constants
 // ---------------------------------------------------------------------------
 
-const SCHOOL_MONTH_VALUES = [
+export const SCHOOL_MONTH_VALUES = [
   "june",
   "july",
   "august",
@@ -48,58 +44,6 @@ const SCHOOL_MONTH_VALUES = [
   "february",
   "march",
 ] as const;
-
-const SCHOOL_MONTH_LABELS: Record<SchoolMonth, string> = {
-  june: "June",
-  july: "July",
-  august: "August",
-  september: "September",
-  october: "October",
-  november: "November",
-  december: "December",
-  january: "January",
-  february: "February",
-  march: "March",
-};
-
-const SCHOOL_MONTH_ORDER: Record<SchoolMonth, number> = {
-  june: 0,
-  july: 1,
-  august: 2,
-  september: 3,
-  october: 4,
-  november: 5,
-  december: 6,
-  january: 7,
-  february: 8,
-  march: 9,
-};
-
-/**
- * Counts how many school months fall inclusively between the start and end
- * (wrapping across the academic year boundary). Returns 0 if the range is
- * invalid (end is before start).
- */
-function countSubscriptionMonths(
-  startMonth: SchoolMonth,
-  startYear: number,
-  endMonth: SchoolMonth,
-  endYear: number,
-): number {
-  const startIdx = SCHOOL_MONTH_ORDER[startMonth];
-  const endIdx = SCHOOL_MONTH_ORDER[endMonth];
-
-  // Jan–Mar (indices 7–9) belong to the previous calendar year's school year,
-  // so normalise to school year before computing the absolute position.
-  const startSchoolYear = startIdx >= 7 ? startYear - 1 : startYear;
-  const endSchoolYear = endIdx >= 7 ? endYear - 1 : endYear;
-
-  const startAbs = startSchoolYear * 10 + startIdx;
-  const endAbs = endSchoolYear * 10 + endIdx;
-
-  if (endAbs < startAbs) return 0;
-  return endAbs - startAbs + 1;
-}
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -124,8 +68,8 @@ const contactSchema = z.object({
     .or(z.literal("")),
 });
 
-const YEAR_MIN = 2020;
-const YEAR_MAX = 2099;
+export const YEAR_MIN = 2020;
+export const YEAR_MAX = 2099;
 
 const enrollSchema = z.object({
   branch_id: z.number({ error: "Branch is required" }),
@@ -213,7 +157,7 @@ function emptyContact(): StudentContactInput {
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function SectionCard({
+export function SectionCard({
   title,
   children,
 }: {
@@ -230,7 +174,7 @@ function SectionCard({
   );
 }
 
-function FieldError({ error }: { error?: string[] | string }) {
+export function FieldError({ error }: { error?: string[] | string }) {
   const msg = Array.isArray(error) ? error[0] : error;
   if (!msg) return null;
   return (
@@ -244,7 +188,7 @@ function FieldError({ error }: { error?: string[] | string }) {
   );
 }
 
-function FormField({
+export function FormField({
   label,
   htmlFor,
   required,
@@ -730,612 +674,77 @@ export function EnrollmentScreen() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
-          {/* BRANCH */}
-          <SectionCard title="Branch">
-            {isAdmin ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(formData?.branches ?? []).map((branch) => (
-                  <button
-                    key={branch.id}
-                    type="button"
-                    onClick={() => setBranchId(branch.id)}
-                    className={cn(
-                      "rounded-lg border p-3 text-left text-sm transition-colors",
-                      branchId === branch.id
-                        ? "border-primary bg-primary/5 font-semibold text-primary"
-                        : "border-border hover:bg-muted/40",
-                    )}
-                  >
-                    {branch.name}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm font-medium text-foreground">
-                {activeBranch?.name ?? "No branch selected"}
-              </div>
-            )}
-            <FieldError error={errors.branch_id} />
-          </SectionCard>
+          <BranchSection
+            isAdmin={isAdmin}
+            branches={formData?.branches ?? []}
+            branchId={branchId}
+            onSelectBranch={setBranchId}
+            activeBranchName={activeBranch?.name}
+            error={errors.branch_id}
+          />
 
-          {/* ENROLLMENT TYPE */}
-          <SectionCard title="Enrollment Type">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(
-                [
-                  {
-                    value: "subscription",
-                    label: "Subscription",
-                    description: "Monthly fee-based enrollment",
-                  },
-                  {
-                    value: "non_subscription",
-                    label: "Non-Subscription",
-                    description: "Wallet-only purchases",
-                  },
-                ] as const
-              ).map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  onClick={() => setStudentType(type.value)}
-                  className={cn(
-                    "rounded-lg border p-4 text-left transition-colors",
-                    studentType === type.value
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:bg-muted/40",
-                  )}
-                >
-                  <p
-                    className={cn(
-                      "text-sm font-semibold",
-                      studentType === type.value
-                        ? "text-primary"
-                        : "text-foreground",
-                    )}
-                  >
-                    {type.label}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {type.description}
-                  </p>
-                </button>
-              ))}
-            </div>
-            <FieldError error={errors.student_type} />
-          </SectionCard>
+          <EnrollmentTypeSection
+            studentType={studentType}
+            onSelectType={setStudentType}
+            error={errors.student_type}
+          />
 
-          {/* SUBSCRIPTION PERIOD */}
           {studentType === "subscription" && (
-            <SectionCard title="Subscription Period">
-              <p className="text-xs text-muted-foreground">
-                Select the range of school months to create payment records for
-                this student.
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField
-                  label="Start Month"
-                  htmlFor="sub-start-month"
-                  required
-                  error={errors.subscription_start_month}
-                >
-                  <Select
-                    value={subscriptionStartMonth}
-                    onValueChange={(v) =>
-                      setSubscriptionStartMonth((v as SchoolMonth) ?? "")
-                    }
-                  >
-                    <SelectTrigger
-                      id="sub-start-month"
-                      aria-invalid={!!errors.subscription_start_month?.length}
-                      className={cn(
-                        errors.subscription_start_month?.length &&
-                          "border-destructive",
-                      )}
-                    >
-                      <SelectValue placeholder="Select month…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SCHOOL_MONTH_VALUES.map((m) => (
-                        <SelectItem key={m} value={m}>
-                          {SCHOOL_MONTH_LABELS[m]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-
-                <FormField
-                  label="Start Year"
-                  htmlFor="sub-start-year"
-                  required
-                  error={errors.subscription_start_year}
-                >
-                  <Input
-                    id="sub-start-year"
-                    type="number"
-                    min={YEAR_MIN}
-                    max={YEAR_MAX}
-                    value={subscriptionStartYear}
-                    onChange={(e) =>
-                      setSubscriptionStartYear(Number(e.target.value))
-                    }
-                    aria-invalid={!!errors.subscription_start_year?.length}
-                    className={cn(
-                      errors.subscription_start_year?.length &&
-                        "border-destructive",
-                    )}
-                  />
-                </FormField>
-
-                <FormField
-                  label="End Month"
-                  htmlFor="sub-end-month"
-                  required
-                  error={errors.subscription_end_month}
-                >
-                  <Select
-                    value={subscriptionEndMonth}
-                    onValueChange={(v) =>
-                      setSubscriptionEndMonth((v as SchoolMonth) ?? "")
-                    }
-                  >
-                    <SelectTrigger
-                      id="sub-end-month"
-                      aria-invalid={!!errors.subscription_end_month?.length}
-                      className={cn(
-                        errors.subscription_end_month?.length &&
-                          "border-destructive",
-                      )}
-                    >
-                      <SelectValue placeholder="Select month…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SCHOOL_MONTH_VALUES.map((m) => (
-                        <SelectItem key={m} value={m}>
-                          {SCHOOL_MONTH_LABELS[m]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-
-                <FormField
-                  label="End Year"
-                  htmlFor="sub-end-year"
-                  required
-                  error={errors.subscription_end_year}
-                >
-                  <Input
-                    id="sub-end-year"
-                    type="number"
-                    min={YEAR_MIN}
-                    max={YEAR_MAX}
-                    value={subscriptionEndYear}
-                    onChange={(e) =>
-                      setSubscriptionEndYear(Number(e.target.value))
-                    }
-                    aria-invalid={!!errors.subscription_end_year?.length}
-                    className={cn(
-                      errors.subscription_end_year?.length &&
-                        "border-destructive",
-                    )}
-                  />
-                </FormField>
-              </div>
-
-              {subscriptionStartMonth &&
-                subscriptionEndMonth &&
-                (() => {
-                  const count = countSubscriptionMonths(
-                    subscriptionStartMonth as SchoolMonth,
-                    subscriptionStartYear,
-                    subscriptionEndMonth as SchoolMonth,
-                    subscriptionEndYear,
-                  );
-                  if (count <= 0) {
-                    return (
-                      <p className="text-xs text-destructive">
-                        End date must be on or after start date.
-                      </p>
-                    );
-                  }
-                  return (
-                    <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
-                      This will create{" "}
-                      <span className="font-bold">{count}</span>{" "}
-                      {count === 1 ? "month" : "months"} from{" "}
-                      <span className="font-semibold">
-                        {
-                          SCHOOL_MONTH_LABELS[
-                            subscriptionStartMonth as SchoolMonth
-                          ]
-                        }{" "}
-                        {subscriptionStartYear}
-                      </span>{" "}
-                      to{" "}
-                      <span className="font-semibold">
-                        {
-                          SCHOOL_MONTH_LABELS[
-                            subscriptionEndMonth as SchoolMonth
-                          ]
-                        }{" "}
-                        {subscriptionEndYear}
-                      </span>
-                      .
-                    </div>
-                  );
-                })()}
-            </SectionCard>
+            <SubscriptionPeriodSection
+              startMonth={subscriptionStartMonth}
+              onStartMonthChange={setSubscriptionStartMonth}
+              startYear={subscriptionStartYear}
+              onStartYearChange={setSubscriptionStartYear}
+              endMonth={subscriptionEndMonth}
+              onEndMonthChange={setSubscriptionEndMonth}
+              endYear={subscriptionEndYear}
+              onEndYearChange={setSubscriptionEndYear}
+              startMonthError={errors.subscription_start_month}
+              startYearError={errors.subscription_start_year}
+              endMonthError={errors.subscription_end_month}
+              endYearError={errors.subscription_end_year}
+            />
           )}
 
-          {/* STUDENT INFORMATION */}
-          <SectionCard title="Student Information">
-            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-              Photo can be added after enrollment via student profile.
-            </div>
+          <StudentInfoSection
+            firstName={firstName}
+            onFirstNameChange={setFirstName}
+            lastName={lastName}
+            onLastNameChange={setLastName}
+            studentNumber={studentNumber}
+            onStudentNumberChange={setStudentNumber}
+            gradeLevel={gradeLevel}
+            onGradeLevelChange={setGradeLevel}
+            gradeLevels={formData?.grade_levels ?? []}
+            section={section}
+            onSectionChange={setSection}
+            birthday={birthday}
+            onBirthdayChange={setBirthday}
+            allergies={allergies}
+            onAllergiesChange={setAllergies}
+            notes={notes}
+            onNotesChange={setNotes}
+            errors={errors}
+          />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                label="First Name"
-                htmlFor="first-name"
-                required
-                error={errors.first_name}
-              >
-                <Input
-                  id="first-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  aria-invalid={!!errors.first_name?.length}
-                  aria-describedby={
-                    errors.first_name?.length ? "first-name-error" : undefined
-                  }
-                  className={cn(
-                    errors.first_name?.length && "border-destructive",
-                  )}
-                />
-              </FormField>
+          <ContactsSection
+            contacts={contacts}
+            onUpdateContact={updateContact}
+            onAddContact={addContact}
+            onRemoveContact={removeContact}
+            errors={errors}
+          />
 
-              <FormField
-                label="Last Name"
-                htmlFor="last-name"
-                required
-                error={errors.last_name}
-              >
-                <Input
-                  id="last-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  aria-invalid={!!errors.last_name?.length}
-                  className={cn(
-                    errors.last_name?.length && "border-destructive",
-                  )}
-                />
-              </FormField>
-
-              <FormField
-                label="Student No. (optional)"
-                htmlFor="student-number"
-                error={errors.student_number}
-              >
-                <Input
-                  id="student-number"
-                  value={studentNumber}
-                  onChange={(e) => setStudentNumber(e.target.value)}
-                  aria-invalid={!!errors.student_number?.length}
-                  className={cn(
-                    errors.student_number?.length && "border-destructive",
-                  )}
-                />
-              </FormField>
-
-              <FormField
-                label="Grade Level"
-                htmlFor="grade-level"
-                required
-                error={errors.grade_level}
-              >
-                <Select
-                  value={gradeLevel}
-                  onValueChange={(v) => setGradeLevel(v ?? "")}
-                >
-                  <SelectTrigger
-                    id="grade-level"
-                    aria-invalid={!!errors.grade_level?.length}
-                    className={cn(
-                      errors.grade_level?.length && "border-destructive",
-                    )}
-                  >
-                    <SelectValue placeholder="Select grade…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(formData?.grade_levels ?? []).map((gl) => (
-                      <SelectItem key={gl} value={gl}>
-                        {gl}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-
-              <FormField
-                label="Section"
-                htmlFor="section"
-                error={errors.section}
-              >
-                <Input
-                  id="section"
-                  value={section}
-                  onChange={(e) => setSection(e.target.value)}
-                  placeholder="e.g. Section Mabini"
-                />
-              </FormField>
-
-              <FormField
-                label="Birthday"
-                htmlFor="birthday"
-                required
-                error={errors.birthday}
-              >
-                <Input
-                  id="birthday"
-                  type="date"
-                  value={birthday}
-                  onChange={(e) => setBirthday(e.target.value)}
-                  aria-invalid={!!errors.birthday?.length}
-                  className={cn(
-                    errors.birthday?.length && "border-destructive",
-                  )}
-                />
-              </FormField>
-            </div>
-
-            <FormField
-              label="Allergies"
-              htmlFor="allergies"
-              error={errors.allergies}
-            >
-              <Textarea
-                id="allergies"
-                rows={2}
-                value={allergies}
-                onChange={(e) => setAllergies(e.target.value)}
-                placeholder="List any food allergies or dietary restrictions…"
-              />
-            </FormField>
-
-            <FormField label="Notes" htmlFor="notes" error={errors.notes}>
-              <Textarea
-                id="notes"
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Additional notes for school staff…"
-              />
-            </FormField>
-          </SectionCard>
-
-          {/* PARENT / GUARDIAN */}
-          <SectionCard title="Parent / Guardian">
-            <div className="space-y-6">
-              {contacts.map((contact, index) => (
-                <div
-                  key={index}
-                  className="rounded-lg border border-border p-4 space-y-4 relative"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {index === 0 ? "Primary Contact" : `Contact ${index + 1}`}
-                    </p>
-                    {index > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => removeContact(index)}
-                        aria-label={`Remove contact ${index + 1}`}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField
-                      label="Full Name"
-                      htmlFor={`contact-${index}-full-name`}
-                      required
-                      error={
-                        (errors as Record<string, string[]>)[
-                          `contacts.${index}.full_name`
-                        ]
-                      }
-                    >
-                      <Input
-                        id={`contact-${index}-full-name`}
-                        value={contact.full_name}
-                        onChange={(e) =>
-                          updateContact(index, "full_name", e.target.value)
-                        }
-                      />
-                    </FormField>
-
-                    <FormField
-                      label="Relationship"
-                      htmlFor={`contact-${index}-relationship`}
-                      required
-                      error={
-                        (errors as Record<string, string[]>)[
-                          `contacts.${index}.relationship`
-                        ]
-                      }
-                    >
-                      <Select
-                        value={contact.relationship}
-                        onValueChange={(v) =>
-                          updateContact(index, "relationship", v ?? "")
-                        }
-                      >
-                        <SelectTrigger id={`contact-${index}-relationship`}>
-                          <SelectValue placeholder="Select…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Mother">Mother</SelectItem>
-                          <SelectItem value="Father">Father</SelectItem>
-                          <SelectItem value="Guardian">Guardian</SelectItem>
-                          <SelectItem value="Other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormField>
-
-                    <FormField
-                      label="Phone"
-                      htmlFor={`contact-${index}-phone`}
-                      required
-                      error={
-                        (errors as Record<string, string[]>)[
-                          `contacts.${index}.phone`
-                        ]
-                      }
-                    >
-                      <Input
-                        id={`contact-${index}-phone`}
-                        type="tel"
-                        value={contact.phone}
-                        onChange={(e) =>
-                          updateContact(index, "phone", e.target.value)
-                        }
-                      />
-                    </FormField>
-
-                    <FormField
-                      label="Email"
-                      htmlFor={`contact-${index}-email`}
-                      error={
-                        (errors as Record<string, string[]>)[
-                          `contacts.${index}.email`
-                        ]
-                      }
-                    >
-                      <Input
-                        id={`contact-${index}-email`}
-                        type="email"
-                        value={contact.email}
-                        onChange={(e) =>
-                          updateContact(index, "email", e.target.value)
-                        }
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        If provided, a portal activation email will be sent to
-                        this address.
-                      </p>
-                    </FormField>
-                  </div>
-
-                  <FormField
-                    label="Address"
-                    htmlFor={`contact-${index}-address`}
-                    required
-                    error={
-                      (errors as Record<string, string[]>)[
-                        `contacts.${index}.address`
-                      ]
-                    }
-                  >
-                    <Textarea
-                      id={`contact-${index}-address`}
-                      rows={2}
-                      value={contact.address}
-                      onChange={(e) =>
-                        updateContact(index, "address", e.target.value)
-                      }
-                    />
-                  </FormField>
-                </div>
-              ))}
-
-              {contacts.length < 3 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={addContact}
-                  className="w-full"
-                >
-                  + Add Another Contact
-                </Button>
-              )}
-            </div>
-          </SectionCard>
-
-          {/* PERMISSIONS & ACKNOWLEDGEMENT */}
-          <SectionCard title="Permissions & Acknowledgement">
-            <div className="space-y-4">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <Checkbox
-                  id="permission-meals"
-                  checked={permissionMeals}
-                  onCheckedChange={(checked) =>
-                    setPermissionMeals(checked === true)
-                  }
-                  aria-invalid={!!errors.permission_meals?.length}
-                />
-                <span className="text-sm text-foreground">
-                  <span className="font-medium">I agree</span> — The monthly
-                  subscription fee based on the school days will remain payable
-                  in full regardless of student absences, late arrivals, and in
-                  the event of class suspensions, weather-related announcements,
-                  or other circumstances beyond the control of Sunbites Kitchen.
-                </span>
-              </label>
-              <FieldError error={errors.permission_meals} />
-
-              <label className="flex items-start gap-3 cursor-pointer">
-                <Checkbox
-                  id="permission-dietary"
-                  checked={permissionDietary}
-                  onCheckedChange={(checked) =>
-                    setPermissionDietary(checked === true)
-                  }
-                  aria-invalid={!!errors.permission_dietary?.length}
-                />
-                <span className="text-sm text-foreground">
-                  <span className="font-medium">I agree</span> — Sunbites
-                  Kitchen will continue to make every reasonable effort to
-                  provide nutritious and quality meals throughout the
-                  subscription period. By checking this box and submitting this
-                  registration form, I confirm that I have read, understood, and
-                  agree to the terms of the Monthly Meal Subscription Program.
-                </span>
-              </label>
-              <FieldError error={errors.permission_dietary} />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
-                <FormField
-                  label="Put your full name as your signature"
-                  htmlFor="digital-signature"
-                  required
-                  error={errors.signature}
-                >
-                  <Input
-                    id="digital-signature"
-                    value={signature}
-                    onChange={(e) => setSignature(e.target.value)}
-                    placeholder="Type your full name as signature"
-                    aria-invalid={!!errors.signature?.length}
-                    className={cn(
-                      errors.signature?.length && "border-destructive",
-                    )}
-                  />
-                </FormField>
-
-                <div className="space-y-1.5">
-                  <Label>Date</Label>
-                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-                    {today}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </SectionCard>
+          <PermissionsSection
+            permissionMeals={permissionMeals}
+            onPermissionMealsChange={setPermissionMeals}
+            permissionDietary={permissionDietary}
+            onPermissionDietaryChange={setPermissionDietary}
+            signature={signature}
+            onSignatureChange={setSignature}
+            today={today}
+            errors={errors}
+          />
 
           {mutation.isError && !Object.keys(errors).length && (
             <p role="alert" className="text-sm text-destructive">

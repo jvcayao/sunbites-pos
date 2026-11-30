@@ -13,27 +13,17 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { preRegistrationApi } from "@/lib/api/pre-registrations";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
+
+import { ActionsSection } from "./actions-section";
+import { ContactCard } from "./contact-card";
+import { RejectDialog } from "./reject-dialog";
+import { StudentDetailsSection } from "./student-details-section";
+import { SubmissionInfoSection } from "./submission-info-section";
+import { SubscriptionPeriodSection } from "./subscription-period-section";
 
 import type { ApiError } from "@/types/auth";
 import type { PreRegistrationDetail } from "@/types/pre-registration";
@@ -41,37 +31,6 @@ import type { PreRegistrationDetail } from "@/types/pre-registration";
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-const GRADE_LEVELS = [
-  "Nursery",
-  "Kinder 1",
-  "Kinder 2",
-  "Grade 1",
-  "Grade 2",
-  "Grade 3",
-  "Grade 4",
-  "Grade 5",
-  "Grade 6",
-  "Grade 7",
-  "Grade 8",
-  "Grade 9",
-  "Grade 10",
-  "Grade 11",
-  "Grade 12",
-];
-
-const SCHOOL_MONTHS = [
-  { value: "june", label: "June" },
-  { value: "july", label: "July" },
-  { value: "august", label: "August" },
-  { value: "september", label: "September" },
-  { value: "october", label: "October" },
-  { value: "november", label: "November" },
-  { value: "december", label: "December" },
-  { value: "january", label: "January" },
-  { value: "february", label: "February" },
-  { value: "march", label: "March" },
-];
 
 type PreRegStatus = "pending" | "approved" | "rejected" | "expired";
 
@@ -103,7 +62,7 @@ const STATUS_CONFIG: Record<
   },
 };
 
-function formatDate(date: string | null) {
+export function formatDate(date: string | null) {
   if (!date) return "—";
   return new Date(date).toLocaleDateString("en-PH", {
     month: "short",
@@ -121,46 +80,13 @@ interface FormFieldProps {
   children: React.ReactNode;
 }
 
-function FormField({ label, children }: FormFieldProps) {
+export function FormField({ label, children }: FormFieldProps) {
   return (
     <div className="space-y-1.5">
       <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
         {label}
       </Label>
       {children}
-    </div>
-  );
-}
-
-interface ContactCardProps {
-  contact: PreRegistrationDetail["contacts"][number];
-}
-
-function ContactCard({ contact }: ContactCardProps) {
-  return (
-    <div className="rounded-lg border bg-muted/30 p-4">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold text-foreground">
-          {contact.full_name}
-        </span>
-        <div className="flex items-center gap-2">
-          {contact.is_primary && (
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-              Primary
-            </span>
-          )}
-          <span className="text-xs text-muted-foreground capitalize">
-            {contact.relationship}
-          </span>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span>{contact.phone}</span>
-        {contact.email && <span>{contact.email}</span>}
-        {contact.address && (
-          <span className="col-span-2">{contact.address}</span>
-        )}
-      </div>
     </div>
   );
 }
@@ -442,181 +368,42 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
           {/* Left: editable student info */}
           <div className="space-y-6 lg:col-span-2">
             {/* Student Details */}
-            <section className="rounded-xl border bg-card p-5">
-              <h3 className="mb-4 text-sm font-semibold text-foreground">
-                Student Details
-              </h3>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="First Name">
-                  <Input
-                    value={fields.first_name}
-                    onChange={(e) => setField("first_name", e.target.value)}
-                    disabled={!isEditable}
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label="Last Name">
-                  <Input
-                    value={fields.last_name}
-                    onChange={(e) => setField("last_name", e.target.value)}
-                    disabled={!isEditable}
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label="Grade Level">
-                  <Select
-                    value={fields.grade_level}
-                    onValueChange={(v) => v && setField("grade_level", v)}
-                    disabled={!isEditable}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder="Select grade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {GRADE_LEVELS.map((g) => (
-                        <SelectItem key={g} value={g}>
-                          {g}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField label="Section">
-                  <Input
-                    value={fields.section ?? ""}
-                    onChange={(e) =>
-                      setField("section", e.target.value || null)
-                    }
-                    disabled={!isEditable}
-                    placeholder="Optional"
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label="Birthday">
-                  <Input
-                    type="date"
-                    value={fields.birthday}
-                    onChange={(e) => setField("birthday", e.target.value)}
-                    disabled={!isEditable}
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label="Enrollment Type">
-                  <Input
-                    value={
-                      detail.enrollment_type === "subscription"
-                        ? "Subscription"
-                        : "Non-Subscription"
-                    }
-                    disabled
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label="Allergies">
-                  <Input
-                    value={fields.allergies ?? ""}
-                    onChange={(e) =>
-                      setField("allergies", e.target.value || null)
-                    }
-                    disabled={!isEditable}
-                    placeholder="None"
-                    className="h-9"
-                  />
-                </FormField>
-              </div>
-              <div className="mt-4">
-                <FormField label="Notes">
-                  <Textarea
-                    value={fields.notes ?? ""}
-                    onChange={(e) => setField("notes", e.target.value || null)}
-                    disabled={!isEditable}
-                    placeholder="Additional notes…"
-                    rows={3}
-                    className="resize-none"
-                  />
-                </FormField>
-              </div>
-            </section>
+            <StudentDetailsSection
+              firstName={fields.first_name}
+              lastName={fields.last_name}
+              gradeLevel={fields.grade_level}
+              section={fields.section}
+              birthday={fields.birthday}
+              enrollmentType={detail.enrollment_type}
+              allergies={fields.allergies}
+              notes={fields.notes}
+              isEditable={isEditable}
+              onFirstNameChange={(v) => setField("first_name", v)}
+              onLastNameChange={(v) => setField("last_name", v)}
+              onGradeLevelChange={(v) => setField("grade_level", v)}
+              onSectionChange={(v) => setField("section", v)}
+              onBirthdayChange={(v) => setField("birthday", v)}
+              onAllergiesChange={(v) => setField("allergies", v)}
+              onNotesChange={(v) => setField("notes", v)}
+            />
 
             {/* Subscription Period (only for subscription type) */}
             {detail.enrollment_type === "subscription" && (
-              <section className="rounded-xl border bg-card p-5">
-                <h3 className="mb-4 text-sm font-semibold text-foreground">
-                  Subscription Period
-                </h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField label="Start Month">
-                    <Select
-                      value={fields.subscription_start_month ?? ""}
-                      onValueChange={(v) =>
-                        setField("subscription_start_month", v || null)
-                      }
-                      disabled={!isEditable}
-                    >
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder="Select month" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SCHOOL_MONTHS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                  <FormField label="Start Year">
-                    <Input
-                      type="number"
-                      value={fields.subscription_start_year ?? ""}
-                      onChange={(e) =>
-                        setField(
-                          "subscription_start_year",
-                          e.target.value ? Number(e.target.value) : null,
-                        )
-                      }
-                      disabled={!isEditable}
-                      placeholder="e.g. 2025"
-                      className="h-9"
-                    />
-                  </FormField>
-                  <FormField label="End Month">
-                    <Select
-                      value={fields.subscription_end_month ?? ""}
-                      onValueChange={(v) =>
-                        setField("subscription_end_month", v || null)
-                      }
-                      disabled={!isEditable}
-                    >
-                      <SelectTrigger className="h-9">
-                        <SelectValue placeholder="Select month" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SCHOOL_MONTHS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                  <FormField label="End Year">
-                    <Input
-                      type="number"
-                      value={fields.subscription_end_year ?? ""}
-                      onChange={(e) =>
-                        setField(
-                          "subscription_end_year",
-                          e.target.value ? Number(e.target.value) : null,
-                        )
-                      }
-                      disabled={!isEditable}
-                      placeholder="e.g. 2026"
-                      className="h-9"
-                    />
-                  </FormField>
-                </div>
-              </section>
+              <SubscriptionPeriodSection
+                startMonth={fields.subscription_start_month}
+                startYear={fields.subscription_start_year}
+                endMonth={fields.subscription_end_month}
+                endYear={fields.subscription_end_year}
+                isEditable={isEditable}
+                onStartMonthChange={(v) =>
+                  setField("subscription_start_month", v)
+                }
+                onStartYearChange={(v) =>
+                  setField("subscription_start_year", v)
+                }
+                onEndMonthChange={(v) => setField("subscription_end_month", v)}
+                onEndYearChange={(v) => setField("subscription_end_year", v)}
+              />
             )}
 
             {/* Contacts */}
@@ -641,174 +428,44 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
           {/* Right: meta + actions */}
           <div className="space-y-4">
             {/* Security info */}
-            <section className="rounded-xl border bg-card p-4">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Submission Info
-              </h3>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Signatory</dt>
-                  <dd className="text-right font-medium text-foreground">
-                    {detail.signatory_name}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Submitted</dt>
-                  <dd className="text-right font-medium text-foreground">
-                    {formatDate(detail.acknowledged_at)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Expires</dt>
-                  <dd className="text-right font-medium text-foreground">
-                    {formatDate(detail.expires_at)}
-                  </dd>
-                </div>
-                {detail.recaptcha_score !== null && (
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">reCAPTCHA</dt>
-                    <dd
-                      className={cn(
-                        "text-right font-medium",
-                        Number(detail.recaptcha_score) >= 0.7
-                          ? "text-green-700 dark:text-green-400"
-                          : "text-amber-700 dark:text-amber-400",
-                      )}
-                    >
-                      {detail.recaptcha_score}
-                    </dd>
-                  </div>
-                )}
-                {detail.submitter_ip && (
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">IP</dt>
-                    <dd className="text-right font-mono text-xs text-foreground">
-                      {detail.submitter_ip}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </section>
+            <SubmissionInfoSection
+              signatoryName={detail.signatory_name}
+              acknowledgedAt={detail.acknowledged_at}
+              expiresAt={detail.expires_at}
+              recaptchaScore={detail.recaptcha_score}
+              submitterIp={detail.submitter_ip}
+            />
 
             {/* Actions */}
-            <section className="rounded-xl border bg-card p-4">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Actions
-              </h3>
-              <div className="space-y-2">
-                {/* Save Changes */}
-                {isPending && canEdit && (
-                  <Button
-                    className="w-full"
-                    variant="outline"
-                    onClick={handleSave}
-                    disabled={updateMutation.isPending}
-                  >
-                    {updateMutation.isPending ? "Saving…" : "Save Changes"}
-                  </Button>
-                )}
-
-                {/* Approve & Enroll */}
-                {isPending && canActOnPending && (
-                  <Button
-                    className="w-full"
-                    onClick={() => approveMutation.mutate()}
-                    disabled={
-                      approveMutation.isPending || detail.duplicate_warning
-                    }
-                    title={
-                      detail.duplicate_warning
-                        ? "Resolve the duplicate warning before approving"
-                        : undefined
-                    }
-                  >
-                    {approveMutation.isPending
-                      ? "Approving…"
-                      : "Approve & Enroll"}
-                  </Button>
-                )}
-
-                {/* Reject */}
-                {isPending && canActOnPending && (
-                  <Button
-                    className="w-full"
-                    variant="destructive"
-                    onClick={() => setRejectDialogOpen(true)}
-                    disabled={rejectMutation.isPending}
-                  >
-                    Reject
-                  </Button>
-                )}
-
-                {/* Reactivate */}
-                {isExpired && canEdit && (
-                  <Button
-                    className="w-full"
-                    variant="outline"
-                    onClick={() => reactivateMutation.mutate()}
-                    disabled={reactivateMutation.isPending}
-                  >
-                    {reactivateMutation.isPending
-                      ? "Reactivating…"
-                      : "Reactivate"}
-                  </Button>
-                )}
-
-                {!isPending && !isExpired && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    No actions available for {detail.status} submissions.
-                  </p>
-                )}
-              </div>
-            </section>
+            <ActionsSection
+              status={detail.status}
+              isPending={isPending}
+              isExpired={isExpired}
+              canEdit={canEdit}
+              canActOnPending={canActOnPending}
+              duplicateWarning={detail.duplicate_warning}
+              onSave={handleSave}
+              isSaving={updateMutation.isPending}
+              onApprove={() => approveMutation.mutate()}
+              isApproving={approveMutation.isPending}
+              onReject={() => setRejectDialogOpen(true)}
+              isRejecting={rejectMutation.isPending}
+              onReactivate={() => reactivateMutation.mutate()}
+              isReactivating={reactivateMutation.isPending}
+            />
           </div>
         </div>
       </div>
 
       {/* Reject dialog */}
-      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Reject Pre-Registration</DialogTitle>
-            <DialogDescription>
-              Provide a reason for rejecting this pre-registration. The parent
-              will be notified.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-2">
-            <Label htmlFor="rejection-reason">Rejection reason</Label>
-            <Textarea
-              id="rejection-reason"
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="Explain why this pre-registration is being rejected…"
-              rows={4}
-              className="resize-none"
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setRejectDialogOpen(false);
-                setRejectionReason("");
-              }}
-              disabled={rejectMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => rejectMutation.mutate(rejectionReason)}
-              disabled={!rejectionReason.trim() || rejectMutation.isPending}
-            >
-              {rejectMutation.isPending ? "Rejecting…" : "Confirm Reject"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RejectDialog
+        open={rejectDialogOpen}
+        onOpenChange={setRejectDialogOpen}
+        reason={rejectionReason}
+        onReasonChange={setRejectionReason}
+        onConfirm={() => rejectMutation.mutate(rejectionReason)}
+        isPending={rejectMutation.isPending}
+      />
     </>
   );
 }
