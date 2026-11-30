@@ -2,6 +2,7 @@
 
 import { startTransition, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { getSchoolYear } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
@@ -27,11 +28,6 @@ interface BatchQrModalProps {
   open: boolean;
   onClose: () => void;
   students: Student[];
-}
-
-function getSchoolYear(enrollmentDate: string): string {
-  const [year, month] = enrollmentDate.split("-").map(Number);
-  return month >= 6 ? `${year}–${year + 1}` : `${year - 1}–${year}`;
 }
 
 function PrintCard({ student }: { student: Student }) {

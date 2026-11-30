@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { VoidModal } from "@/components/pos/void-modal";
+import { formatTime } from "@/lib/format";
 
 import type { ApiError } from "@/types/auth";
 import type {
@@ -49,13 +50,6 @@ function PaymentBadge({
       {label}
     </span>
   );
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-PH", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 interface Props {

@@ -8,13 +8,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import {
-  SummaryCard,
-  StatusBadge,
-  formatDate,
-} from "./inventory-report-screen";
+import { SummaryCard, StatusBadge } from "./inventory-report-screen";
 
 import type { InventoryReportRow } from "@/lib/api/reports";
 

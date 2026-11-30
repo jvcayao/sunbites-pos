@@ -1,9 +1,8 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-import { formatDate } from "./inventory-report-screen";
 
 import type { InventoryDiscrepancyRow } from "@/lib/api/reports";
 

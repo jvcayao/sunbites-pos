@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { preRegistrationApi } from "@/lib/api/pre-registrations";
+import { formatDateOrDash } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -61,15 +62,6 @@ const STATUS_CONFIG: Record<
     className: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
   },
 };
-
-export function formatDate(date: string | null) {
-  if (!date) return "—";
-  return new Date(date).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -288,8 +280,8 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
               {detail.first_name} {detail.last_name}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Submitted {formatDate(detail.acknowledged_at)} · Expires{" "}
-              {formatDate(detail.expires_at)}
+              Submitted {formatDateOrDash(detail.acknowledged_at)} · Expires{" "}
+              {formatDateOrDash(detail.expires_at)}
             </p>
           </div>
 
@@ -340,7 +332,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
               <p className="mt-1 text-xs text-red-600/70 dark:text-red-500/70">
                 Rejected by {detail.rejected_by}
                 {detail.processed_at
-                  ? ` on ${formatDate(detail.processed_at)}`
+                  ? ` on ${formatDateOrDash(detail.processed_at)}`
                   : ""}
               </p>
             )}
@@ -353,7 +345,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
             <p className="text-sm font-semibold text-green-800 dark:text-green-300">
               Approved by {detail.approved_by}
               {detail.processed_at
-                ? ` on ${formatDate(detail.processed_at)}`
+                ? ` on ${formatDateOrDash(detail.processed_at)}`
                 : ""}
             </p>
             {detail.student_number && (

@@ -36,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { studentApi } from "@/lib/api/students";
+import { getSchoolYear, parsePositiveInt } from "@/lib/format";
 
 import { CameraModal } from "./camera-modal";
 import { ChangeTypeDialog } from "./change-type-dialog";
@@ -446,20 +447,6 @@ function StatusPickerDialog({
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
-
-/** Parses a URL segment as a positive integer. Returns null for any non-integer input (float strings, "1.5", "abc", negative numbers). */
-function parsePositiveInt(raw: string | undefined | null): number | null {
-  if (!raw) return null;
-  // Reject anything that isn't purely decimal digits (no sign, no decimal point)
-  if (!/^\d+$/.test(raw)) return null;
-  const n = parseInt(raw, 10);
-  return n > 0 ? n : null;
-}
-
-function getSchoolYear(enrollmentDate: string): string {
-  const [year, month] = enrollmentDate.split("-").map(Number);
-  return Number(month) >= 6 ? `${year}–${year + 1}` : `${year - 1}–${year}`;
-}
 
 export function StudentDetailScreen({ rawId }: { rawId: string }) {
   const studentId = parsePositiveInt(rawId);

@@ -9,23 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useWalletHistory } from "@/hooks/use-wallet-history";
 import { cn } from "@/lib/utils";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatPeso(n: number): string {
-  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+import { formatPeso, formatDateOrDash } from "@/lib/format";
 
 // ---------------------------------------------------------------------------
 // Section skeleton
@@ -118,7 +102,7 @@ function PurchasesSection({ studentId }: { studentId: number }) {
               {rows.map((row) => (
                 <tr key={row.id} className="hover:bg-muted/10">
                   <td className="py-1.5 pr-3 text-muted-foreground">
-                    {formatDate(row.date)}
+                    {formatDateOrDash(row.date)}
                   </td>
                   <td className="py-1.5 pr-3">{row.description || "—"}</td>
                   <td className="py-1.5 text-right font-medium text-red-600">
@@ -227,7 +211,7 @@ function TopUpsSection({ studentId }: { studentId: number }) {
               {rows.map((row) => (
                 <tr key={row.id} className="hover:bg-muted/10">
                   <td className="py-1.5 pr-3 text-muted-foreground">
-                    {formatDate(row.date)}
+                    {formatDateOrDash(row.date)}
                   </td>
                   <td className="py-1.5 pr-3">{row.added_by ?? "—"}</td>
                   <td className="py-1.5 text-right font-medium text-green-700">

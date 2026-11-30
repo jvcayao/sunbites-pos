@@ -15,11 +15,9 @@ import {
 import { KpiCard } from "./kpi-card";
 import { SectionWrapper } from "./section-wrapper";
 
-import type { BillingSection } from "@/types/analytics";
+import { formatPeso } from "@/lib/format";
 
-function fmt(n: number) {
-  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import type { BillingSection } from "@/types/analytics";
 
 interface Props {
   data: BillingSection;
@@ -40,15 +38,19 @@ export function SectionBilling({ data }: Props) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
         <KpiCard
           label="Collected"
-          value={fmt(kpis.total_collected)}
+          value={formatPeso(kpis.total_collected)}
           accent="success"
         />
         <KpiCard
           label="Outstanding"
-          value={fmt(kpis.total_outstanding)}
+          value={formatPeso(kpis.total_outstanding)}
           accent="danger"
         />
-        <KpiCard label="Void" value={fmt(kpis.total_void)} accent="warning" />
+        <KpiCard
+          label="Void"
+          value={formatPeso(kpis.total_void)}
+          accent="warning"
+        />
         <KpiCard label="Subscribers" value={kpis.total_subscribers} />
         <KpiCard
           label="Collection Rate"

@@ -17,28 +17,6 @@ import { LogHistorySection } from "./log-history-section";
 import type { InventoryReportStatus } from "@/lib/api/reports";
 
 // ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Status Badge
 // ---------------------------------------------------------------------------
 

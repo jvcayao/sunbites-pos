@@ -13,6 +13,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  formatPeso,
+  formatDateOrDash,
+  getDefaultSchoolYear,
+  getDefaultSchoolMonth,
+} from "@/lib/format";
 import { reportApi, exportReport } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
@@ -23,18 +29,8 @@ import { BillingRow } from "./billing-row";
 // Helpers
 // ---------------------------------------------------------------------------
 
-export function formatPeso(n: number | null | undefined): string {
-  return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+// Re-exported for billing-row.tsx, which imports these from this module.
+export { formatPeso, formatDateOrDash as formatDate };
 
 const GRADE_LEVELS = [
   "Nursery",
@@ -66,28 +62,6 @@ const SCHOOL_MONTHS = [
   "February",
   "March",
 ];
-
-function getDefaultSchoolMonth(): string {
-  const month = new Date().getMonth(); // 0-based
-  const map: Record<number, string> = {
-    0: "January",
-    1: "February",
-    2: "March",
-    5: "June",
-    6: "July",
-    7: "August",
-    8: "September",
-    9: "October",
-    10: "November",
-    11: "December",
-  };
-  return map[month] ?? "all";
-}
-
-function getDefaultSchoolYear(): number {
-  const now = new Date();
-  return now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
-}
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -158,7 +132,7 @@ export function BillingReportScreen() {
   const isManager = user?.roles.includes("manager") ?? false;
 
   const [year, setYear] = useState(String(getDefaultSchoolYear()));
-  const [schoolMonth, setSchoolMonth] = useState(getDefaultSchoolMonth());
+  const [schoolMonth, setSchoolMonth] = useState(getDefaultSchoolMonth("all"));
   const [status, setStatus] = useState("all");
   const [gradeLevel, setGradeLevel] = useState("all");
   const [search, setSearch] = useState("");

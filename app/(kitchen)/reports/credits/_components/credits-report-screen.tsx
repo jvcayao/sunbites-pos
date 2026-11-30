@@ -15,6 +15,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  formatPeso,
+  formatDateTime,
+  getDateRange,
+  type DatePreset,
+} from "@/lib/format";
 import { reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
@@ -25,43 +31,8 @@ import { CreditTableRow } from "./credit-row";
 // Helpers
 // ---------------------------------------------------------------------------
 
-type DatePreset = "today" | "this_week" | "this_month" | "custom";
-
-export function getDateRange(preset: DatePreset): { from: string; to: string } {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-  if (preset === "today") {
-    const t = fmt(now);
-    return { from: t, to: t };
-  }
-  if (preset === "this_week") {
-    const day = now.getDay();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - ((day + 6) % 7));
-    return { from: fmt(monday), to: fmt(now) };
-  }
-  if (preset === "this_month") {
-    const from = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: fmt(from), to: fmt(now) };
-  }
-  return { from: fmt(now), to: fmt(now) };
-}
-
-export function formatPeso(n: number | null | undefined): string {
-  return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-PH", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+// Re-exported for credit-row.tsx, which imports these from this module.
+export { formatPeso, formatDateTime, getDateRange };
 
 export function SummaryCard({
   label,

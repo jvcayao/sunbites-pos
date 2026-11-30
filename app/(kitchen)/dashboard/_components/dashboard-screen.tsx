@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { reportApi } from "@/lib/api/reports";
 import { cn } from "@/lib/utils";
+import { formatPeso, formatTime } from "@/lib/format";
 
 import { CreditAlertsWidget } from "./credit-alerts-widget";
 import { LowStockWidget } from "./low-stock-widget";
@@ -19,23 +20,8 @@ import { StaffRosterWidget } from "./staff-roster-widget";
 import { StatCard } from "./stat-card";
 import { TopItemsWidget } from "./top-items-widget";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-export function formatPeso(amount: number): string {
-  return `₱${amount.toLocaleString("en-PH", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-PH", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+// `credit-alerts-widget.tsx` imports formatPeso from this module.
+export { formatPeso };
 
 // ---------------------------------------------------------------------------
 // Payment badge

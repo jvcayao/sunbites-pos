@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getDefaultSchoolYear, getDefaultSchoolMonth } from "@/lib/format";
 import { reportApi } from "@/lib/api/reports";
 import { cn } from "@/lib/utils";
 
@@ -53,28 +54,6 @@ const GRADE_LEVELS = [
   "Grade 11",
   "Grade 12",
 ];
-
-export function getDefaultSchoolMonth(): string {
-  const month = new Date().getMonth();
-  const map: Record<number, string> = {
-    0: "January",
-    1: "February",
-    2: "March",
-    5: "June",
-    6: "July",
-    7: "August",
-    8: "September",
-    9: "October",
-    10: "November",
-    11: "December",
-  };
-  return map[month] ?? "June";
-}
-
-export function getDefaultSchoolYear(): number {
-  const now = new Date();
-  return now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
-}
 
 export function PaymentStatusBadge({
   status,
@@ -119,7 +98,9 @@ export function TableRowSkeleton() {
 // ---------------------------------------------------------------------------
 
 export function SubscriptionReportScreen() {
-  const [schoolMonth, setSchoolMonth] = useState(getDefaultSchoolMonth);
+  const [schoolMonth, setSchoolMonth] = useState(() =>
+    getDefaultSchoolMonth("June"),
+  );
   const [year, setYear] = useState(String(getDefaultSchoolYear()));
   const [status, setStatus] = useState("all");
   const [gradeLevel, setGradeLevel] = useState("all");

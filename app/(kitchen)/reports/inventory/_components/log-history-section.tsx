@@ -13,13 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDateTimeWithYear } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import {
-  formatDateTime,
-  historyRowClass,
-  LogTypeBadge,
-} from "./inventory-report-screen";
+import { historyRowClass, LogTypeBadge } from "./inventory-report-screen";
 
 import type {
   InventoryHistoryState,
@@ -263,7 +260,7 @@ export function LogHistorySection({
                   )}
                 >
                   <td className="px-4 py-2.5 text-xs whitespace-nowrap text-muted-foreground">
-                    {formatDateTime(log.created_at)}
+                    {formatDateTimeWithYear(log.created_at)}
                   </td>
                   <td className="px-4 py-2.5 font-medium">
                     {log.item_name_snapshot}

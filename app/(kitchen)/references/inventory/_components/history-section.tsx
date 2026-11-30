@@ -22,8 +22,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { inventoryApi } from "@/lib/api/inventory";
+import { historyRowClass } from "@/lib/format";
 
-import { LogTypeBadge, historyRowClass } from "./references-inventory-screen";
+import { LogTypeBadge } from "./references-inventory-screen";
 
 import type {
   InventoryHistoryFilters,

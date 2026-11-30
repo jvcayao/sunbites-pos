@@ -15,24 +15,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { reportApi, exportReport } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
+import { formatPeso, formatDateOrDash } from "@/lib/format";
 import { WalletHistoryPanel } from "../wallet-history-panel";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatPeso(n: number | null | undefined): string {
-  return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 function SummaryCard({
   label,
@@ -334,7 +322,7 @@ export function WalletReportScreen() {
                         {formatPeso(row.total_debited)}
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">
-                        {formatDate(row.last_transaction)}
+                        {formatDateOrDash(row.last_transaction)}
                       </td>
                     </tr>
                     {expandedStudentId === row.id && (

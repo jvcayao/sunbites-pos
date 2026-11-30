@@ -21,19 +21,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
 import { parentApi } from "@/lib/api/parents";
+import { parsePositiveInt } from "@/lib/format";
 
 import type { ApiError } from "@/types/auth";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function parsePositiveInt(raw: string | undefined | null): number | null {
-  if (!raw) return null;
-  if (!/^\d+$/.test(raw)) return null;
-  const n = parseInt(raw, 10);
-  return n > 0 ? n : null;
-}
 
 function DetailSkeleton() {
   return (

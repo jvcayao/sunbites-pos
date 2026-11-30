@@ -18,6 +18,7 @@ import { FilterPillGroup } from "@/components/reports/filter-pill-group";
 import { exportReport, reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
+import { formatPeso } from "@/lib/format";
 
 import { StudentReportRowItem } from "./student-report-row";
 import { SummaryBreakdown } from "./summary-breakdown";
@@ -95,9 +96,8 @@ const PAYMENT_OPTIONS = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-export function formatPeso(n: number | null | undefined): string {
-  return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+// `student-report-row.tsx` imports formatPeso from this module.
+export { formatPeso };
 
 const STATUS_CLASSES: Record<string, string> = {
   enrolled: "bg-green-100 text-green-700 border-green-300",

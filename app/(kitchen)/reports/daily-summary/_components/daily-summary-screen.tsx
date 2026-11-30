@@ -9,14 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { formatPeso } from "@/lib/format";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatPeso(n: number | null | undefined): string {
-  return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 function todayString(): string {
   const d = new Date();

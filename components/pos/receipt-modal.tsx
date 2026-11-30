@@ -7,22 +7,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { formatDateTimeWithYear } from "@/lib/format";
 
 import type { Order } from "@/types/order";
 
 interface Props {
   order: Order | null;
   onNewOrder: () => void;
-}
-
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export function ReceiptModal({ order, onNewOrder }: Props) {
@@ -64,7 +55,7 @@ export function ReceiptModal({ order, onNewOrder }: Props) {
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Date & Time</span>
-            <span>{formatDateTime(order.created_at)}</span>
+            <span>{formatDateTimeWithYear(order.created_at)}</span>
           </div>
           {order.cashier && (
             <div className="flex justify-between">

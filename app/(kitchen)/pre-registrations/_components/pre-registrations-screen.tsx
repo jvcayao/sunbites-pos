@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preRegistrationApi } from "@/lib/api/pre-registrations";
+import { formatDate, getDateRange, type DatePreset } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -25,8 +26,6 @@ import type { PreRegistrationSummary } from "@/types/pre-registration";
 // ---------------------------------------------------------------------------
 
 type Status = "pending" | "approved" | "rejected" | "expired";
-type DatePreset =
-  "today" | "this_week" | "this_month" | "last_month" | "custom";
 
 const STATUS_PILLS: { value: Status; label: string }[] = [
   { value: "pending", label: "Pending" },
@@ -49,46 +48,6 @@ const STATUS_BADGE: Record<Status, string> = {
   rejected: "bg-red-100 text-red-700 border-red-300",
   expired: "bg-muted text-muted-foreground border-border",
 };
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function getDateRange(preset: DatePreset): { from: string; to: string } {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-  if (preset === "today") {
-    const t = fmt(now);
-    return { from: t, to: t };
-  }
-  if (preset === "this_week") {
-    const day = now.getDay();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - ((day + 6) % 7));
-    return { from: fmt(monday), to: fmt(now) };
-  }
-  if (preset === "this_month") {
-    const from = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: fmt(from), to: fmt(now) };
-  }
-  if (preset === "last_month") {
-    const from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const to = new Date(now.getFullYear(), now.getMonth(), 0);
-    return { from: fmt(from), to: fmt(to) };
-  }
-  return { from: fmt(now), to: fmt(now) };
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Skeleton
