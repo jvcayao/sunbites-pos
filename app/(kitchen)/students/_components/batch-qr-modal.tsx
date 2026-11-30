@@ -3,7 +3,7 @@
 import { startTransition, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { getSchoolYear } from "@/lib/format";
-import { useAuthStore } from "@/lib/store/auth";
+import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import { cn } from "@/lib/utils";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 import { Printer } from "lucide-react";
@@ -36,15 +36,10 @@ function PrintCard({ student }: { student: Student }) {
   useEffect(() => {
     if (!student.photo_url) return;
     let objectUrl: string | null = null;
-    const { token, activeBranch } = useAuthStore.getState();
-    const headers: Record<string, string> = { Accept: "image/*" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    if (activeBranch) headers["X-Branch-Id"] = String(activeBranch.id);
-    fetch(student.photo_url, { headers })
-      .then((res) => res.blob())
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        setPhotoSrc(objectUrl);
+    fetchAuthorizedImageUrl(student.photo_url)
+      .then((url) => {
+        objectUrl = url;
+        setPhotoSrc(url);
       })
       .catch(() => {});
     return () => {
@@ -232,15 +227,10 @@ function QrCard({ student }: { student: Student }) {
   useEffect(() => {
     if (!student.photo_url) return;
     let objectUrl: string | null = null;
-    const { token, activeBranch } = useAuthStore.getState();
-    const headers: Record<string, string> = { Accept: "image/*" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    if (activeBranch) headers["X-Branch-Id"] = String(activeBranch.id);
-    fetch(student.photo_url, { headers })
-      .then((res) => res.blob())
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        setPhotoSrc(objectUrl);
+    fetchAuthorizedImageUrl(student.photo_url)
+      .then((url) => {
+        objectUrl = url;
+        setPhotoSrc(url);
       })
       .catch(() => {});
     return () => {

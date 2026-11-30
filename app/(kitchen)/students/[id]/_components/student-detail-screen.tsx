@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { studentApi } from "@/lib/api/students";
 import { getSchoolYear, parsePositiveInt } from "@/lib/format";
+import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 
 import { CameraModal } from "./camera-modal";
 import { ChangeTypeDialog } from "./change-type-dialog";
@@ -174,16 +175,10 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
     if (!student?.photo_url) return;
 
     let objectUrl: string | null = null;
-    const { token, activeBranch } = useAuthStore.getState();
-    const headers: Record<string, string> = {};
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    if (activeBranch) headers["X-Branch-Id"] = String(activeBranch.id);
-
-    fetch(student.photo_url, { headers })
-      .then((r) => r.blob())
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        setPhotoObjectUrl(objectUrl);
+    fetchAuthorizedImageUrl(student.photo_url)
+      .then((url) => {
+        objectUrl = url;
+        setPhotoObjectUrl(url);
       })
       .catch(() => {});
 

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ENROLLMENT_STATUS_CONFIG } from "@/components/students/status-picker-dialog";
-import { useAuthStore } from "@/lib/store/auth";
+import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import { cn } from "@/lib/utils";
 
 import type { Student } from "@/types/student";
@@ -46,15 +46,10 @@ export function StudentRow({
   useEffect(() => {
     if (!student.photo_url) return;
     let objectUrl: string | null = null;
-    const { token, activeBranch } = useAuthStore.getState();
-    const headers: Record<string, string> = { Accept: "image/*" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    if (activeBranch) headers["X-Branch-Id"] = String(activeBranch.id);
-    fetch(student.photo_url, { headers })
-      .then((res) => res.blob())
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        setPhotoSrc(objectUrl);
+    fetchAuthorizedImageUrl(student.photo_url)
+      .then((url) => {
+        objectUrl = url;
+        setPhotoSrc(url);
       })
       .catch(() => {});
     return () => {
