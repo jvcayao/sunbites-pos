@@ -17,6 +17,8 @@ import { reportApi, exportReport } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
+import { SalesRow } from "./sales-row";
+
 import type { SalesOrder } from "@/lib/api/reports";
 
 // ---------------------------------------------------------------------------
@@ -54,11 +56,11 @@ function getDateRange(preset: DatePreset): { from: string; to: string } {
   return { from: fmt(now), to: fmt(now) };
 }
 
-function formatPeso(n: number | null | undefined): string {
+export function formatPeso(n: number | null | undefined): string {
   return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-PH", {
     month: "short",
     day: "numeric",
@@ -79,7 +81,7 @@ const PRESETS: { value: DatePreset; label: string }[] = [
   { value: "custom", label: "Custom Range" },
 ];
 
-function PaymentBadge({ method }: { method: string }) {
+export function PaymentBadge({ method }: { method: string }) {
   const map: Record<string, string> = {
     cash: "bg-green-100 text-green-700 border-green-300",
     gcash: "bg-blue-100 text-blue-700 border-blue-300",
@@ -377,42 +379,7 @@ export function SalesReportScreen() {
                 </tr>
               ) : (
                 data.data.map((order: SalesOrder) => (
-                  <tr key={order.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-2.5 font-mono text-xs">
-                      {order.receipt_number}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {formatDateTime(order.created_at)}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {order.cashier.first_name} {order.cashier.last_name}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {order.student ? (
-                        order.student.full_name
-                      ) : (
-                        <span className="italic text-muted-foreground">
-                          Walk-In
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 max-w-[180px] truncate text-muted-foreground">
-                      {order.items
-                        .map((i) => `${i.name} ×${i.quantity}`)
-                        .join(", ")}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <PaymentBadge method={order.payment_method} />
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-muted-foreground">
-                      {Number(order.discount_amount) > 0
-                        ? `-${formatPeso(Number(order.discount_amount))}`
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-semibold">
-                      {formatPeso(Number(order.total))}
-                    </td>
-                  </tr>
+                  <SalesRow key={order.id} order={order} />
                 ))
               )}
             </tbody>
