@@ -11,7 +11,7 @@ import {
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
-import StudentDetailPage from "./page";
+import { StudentDetailScreen } from "./_components/student-detail-screen";
 import StudentDetailLoading from "./loading";
 
 import type { MonthlyPayment, EnrollmentStatus } from "@/types/student";
@@ -81,14 +81,14 @@ afterEach(() => {
 
 describe("StudentDetailPage", () => {
   it("renders student name in header", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     expect((await screen.findAllByText("Maria Santos")).length).toBeGreaterThan(
       0,
     );
   });
 
   it("shows tabs: Profile, Wallet, Order History, Payment, Logs", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     expect(screen.getByRole("tab", { name: /profile/i })).toBeInTheDocument();
@@ -101,20 +101,20 @@ describe("StudentDetailPage", () => {
   });
 
   it("shows QR code ID in profile tab", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     expect(screen.getAllByText(/SB-K8mP3xNzQr4w/i).length).toBeGreaterThan(0);
   });
 
   it("shows wallet balance", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     const balances = await screen.findAllByText(/₱450/i);
     expect(balances.length).toBeGreaterThan(0);
   });
 
   it("shows payment months when switching to Payment tab", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const paymentTab = screen.getByRole("tab", { name: /payment/i });
@@ -125,7 +125,7 @@ describe("StudentDetailPage", () => {
 
   it("shows order history placeholder", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const orderTab = screen.getByRole("tab", { name: /order history/i });
@@ -135,7 +135,7 @@ describe("StudentDetailPage", () => {
   });
 
   it("shows a Back to Students button", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     expect(
@@ -144,14 +144,14 @@ describe("StudentDetailPage", () => {
   });
 
   it("shows student grade level", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     expect(screen.getAllByText(/grade 3/i).length).toBeGreaterThan(0);
   });
 
   it("shows enrolled status badge", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     expect(screen.getAllByText(/enrolled/i).length).toBeGreaterThan(0);
@@ -159,7 +159,7 @@ describe("StudentDetailPage", () => {
 
   it("shows wallet tab with balance and top-up button", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const walletTab = screen.getByRole("tab", { name: /wallet/i });
@@ -173,7 +173,7 @@ describe("StudentDetailPage", () => {
 
   it("shows empty logs message when no activity logs", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const logsTab = screen.getByRole("tab", { name: /logs/i });
@@ -185,7 +185,7 @@ describe("StudentDetailPage", () => {
   });
 
   it("renders red header on the print card for a subscription student", async () => {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos"); // wait for data
 
     const card = document.querySelector("[data-qr-card]") as HTMLElement;
@@ -218,7 +218,7 @@ describe("StudentDetailPage states", () => {
       }),
     );
 
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
 
     expect(document.querySelectorAll(".animate-pulse").length).toBe(2);
     expectRenderFixture("loading");
@@ -229,7 +229,7 @@ describe("StudentDetailPage states", () => {
 
   it("shows 'Invalid student ID.' for a non-numeric route param", () => {
     mockUseParams.mockReturnValue({ id: "abc" });
-    render(<StudentDetailPage params={{ id: "abc" }} />);
+    render(<StudentDetailScreen rawId="abc" />);
 
     expect(screen.getByText("Invalid student ID.")).toBeInTheDocument();
     expectRenderFixture("invalid-id");
@@ -237,7 +237,7 @@ describe("StudentDetailPage states", () => {
 
   it("shows 'Invalid student ID.' for a negative route param", () => {
     mockUseParams.mockReturnValue({ id: "-5" });
-    render(<StudentDetailPage params={{ id: "-5" }} />);
+    render(<StudentDetailScreen rawId="-5" />);
 
     expect(screen.getByText("Invalid student ID.")).toBeInTheDocument();
   });
@@ -250,7 +250,7 @@ describe("StudentDetailPage states", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText("Failed to load student. Please try again."),
@@ -273,7 +273,7 @@ describe("Profile tab — edit", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /edit profile/i }));
@@ -314,7 +314,7 @@ describe("Profile tab — edit", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /edit profile/i }));
@@ -330,7 +330,7 @@ describe("Profile tab — edit", () => {
 
   it("cancels edit mode without submitting", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /edit profile/i }));
@@ -351,7 +351,7 @@ describe("Student actions menu — role gates", () => {
 
   it("admin sees status change, top-up, print, and remove", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const menu = await openMenu(user);
@@ -384,7 +384,7 @@ describe("Student actions menu — role gates", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const menu = await openMenu(user);
@@ -404,7 +404,7 @@ describe("Student actions menu — role gates", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const menu = await openMenu(user);
@@ -423,7 +423,7 @@ describe("Student actions menu — role gates", () => {
     for (const role of ["supervisor", "cashier"]) {
       seedRoles([role]);
       const user = userEvent.setup();
-      const { unmount } = render(<StudentDetailPage params={{ id: "1" }} />);
+      const { unmount } = render(<StudentDetailScreen rawId="1" />);
       await screen.findAllByText("Maria Santos");
 
       const menu = await openMenu(user);
@@ -442,7 +442,7 @@ describe("Student actions menu — role gates", () => {
   it("Print QR Code calls window.print()", async () => {
     const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const menu = await openMenu(user);
@@ -466,7 +466,7 @@ describe("Change Enrollment Status dialog", () => {
 
   it("opens with the current status selected and no reason field for 'enrolled'", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const dialog = await openStatusDialog(user);
@@ -487,7 +487,7 @@ describe("Change Enrollment Status dialog", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const dialog = await openStatusDialog(user);
@@ -521,7 +521,7 @@ describe("Change Enrollment Status dialog", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const dialog = await openStatusDialog(user);
@@ -538,7 +538,7 @@ describe("Change Enrollment Status dialog", () => {
 
   it("cancel closes the dialog without a request", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const dialog = await openStatusDialog(user);
@@ -566,7 +566,7 @@ describe("EnrollmentStatus badge — every backend enum value", () => {
         }),
       ),
     );
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
@@ -582,7 +582,7 @@ describe("Change Student Type dialog", () => {
       ["cashier", false],
     ] as const) {
       seedRoles([role]);
-      const { unmount } = render(<StudentDetailPage params={{ id: "1" }} />);
+      const { unmount } = render(<StudentDetailScreen rawId="1" />);
       await screen.findAllByText("Maria Santos");
 
       const link = screen.queryByRole("button", {
@@ -624,7 +624,7 @@ describe("Change Student Type dialog", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -665,7 +665,7 @@ describe("Change Student Type dialog", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "2" }} />);
+    render(<StudentDetailScreen rawId="2" />);
     await screen.findAllByText("Carlo Mendoza");
 
     await user.click(
@@ -695,7 +695,7 @@ describe("Remove Student dialog", () => {
     ] as const) {
       seedRoles([role]);
       const user = userEvent.setup();
-      const { unmount } = render(<StudentDetailPage params={{ id: "1" }} />);
+      const { unmount } = render(<StudentDetailScreen rawId="1" />);
       await screen.findAllByText("Maria Santos");
 
       await user.click(screen.getByRole("button", { name: "Student actions" }));
@@ -714,7 +714,7 @@ describe("Remove Student dialog", () => {
 
   it("confirms, deletes, and navigates back to the students list", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: "Student actions" }));
@@ -739,7 +739,7 @@ describe("Remove Student dialog", () => {
 
 describe("Contacts tab", () => {
   async function openContactsTab(user: ReturnType<typeof userEvent.setup>) {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /contacts/i }));
   }
@@ -1002,9 +1002,7 @@ describe("Contacts tab", () => {
 
     seedRoles(["cashier"]);
     const user1 = userEvent.setup();
-    const { unmount: unmount1 } = render(
-      <StudentDetailPage params={{ id: "1" }} />,
-    );
+    const { unmount: unmount1 } = render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user1.click(screen.getByRole("tab", { name: /contacts/i }));
     await screen.findByText("Ana Santos");
@@ -1023,7 +1021,7 @@ describe("Contacts tab", () => {
 
     seedRoles(["supervisor"]);
     const user2 = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user2.click(screen.getByRole("tab", { name: /contacts/i }));
     await screen.findByText("Ana Santos");
@@ -1052,7 +1050,7 @@ describe("Top Up Wallet modal", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /\+ top up/i }));
@@ -1087,7 +1085,7 @@ describe("Top Up Wallet modal", () => {
 
   it("shows a reference number field for GCash and Bank Transfer, not Cash", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /\+ top up/i }));
@@ -1119,7 +1117,7 @@ describe("Top Up Wallet modal", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: /\+ top up/i }));
@@ -1150,7 +1148,7 @@ describe("Top Up Wallet modal", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(screen.getByRole("button", { name: "Student actions" }));
@@ -1168,7 +1166,7 @@ describe("Top Up Wallet modal", () => {
 
 describe("Payment tab", () => {
   async function openPaymentTab(user: ReturnType<typeof userEvent.setup>) {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /payment/i }));
   }
@@ -1181,7 +1179,7 @@ describe("Payment tab", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "2" }} />);
+    render(<StudentDetailScreen rawId="2" />);
     await screen.findAllByText("Carlo Mendoza");
     await user.click(screen.getByRole("tab", { name: /payment/i }));
 
@@ -1279,7 +1277,7 @@ describe("Payment tab", () => {
     );
 
     const user = userEvent.setup();
-    const { unmount } = render(<StudentDetailPage params={{ id: "1" }} />);
+    const { unmount } = render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /payment/i }));
     await screen.findByText("July 2025");
@@ -1291,7 +1289,7 @@ describe("Payment tab", () => {
     for (const role of ["supervisor", "cashier"]) {
       seedRoles([role]);
       const u = userEvent.setup();
-      const { unmount } = render(<StudentDetailPage params={{ id: "1" }} />);
+      const { unmount } = render(<StudentDetailScreen rawId="1" />);
       await screen.findAllByText("Maria Santos");
       await u.click(screen.getByRole("tab", { name: /payment/i }));
       await screen.findByText("July 2025");
@@ -1457,7 +1455,7 @@ describe("Payment tab", () => {
 
 describe("Order History tab", () => {
   async function openOrdersTab(user: ReturnType<typeof userEvent.setup>) {
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /order history/i }));
   }
@@ -1609,7 +1607,7 @@ describe("Logs tab", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /logs/i }));
 
@@ -1638,7 +1636,7 @@ describe("Logs tab", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
     await user.click(screen.getByRole("tab", { name: /logs/i }));
 
@@ -1699,7 +1697,7 @@ describe("Camera modal (photo capture)", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -1725,7 +1723,7 @@ describe("Camera modal (photo capture)", () => {
 
   it("retake discards the capture and re-shows the live video", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -1749,7 +1747,7 @@ describe("Camera modal (photo capture)", () => {
     getUserMedia.mockRejectedValueOnce(new Error("denied"));
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -1767,7 +1765,7 @@ describe("Camera modal (photo capture)", () => {
 
   it("stops the camera track when the dialog is cancelled", async () => {
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -1796,7 +1794,7 @@ describe("Upload photo from file (non-camera)", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     // The input has no accessible name of its own (the label is on the sibling button).
@@ -1818,7 +1816,7 @@ describe("Upload photo from file (non-camera)", () => {
     );
 
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     const fileInput = document.querySelector(
@@ -1841,7 +1839,7 @@ describe("QR Code actions", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     await user.click(
@@ -1854,7 +1852,7 @@ describe("QR Code actions", () => {
   it("Print QR Code and Download PNG both call window.print()", async () => {
     const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
     const user = userEvent.setup();
-    render(<StudentDetailPage params={{ id: "1" }} />);
+    render(<StudentDetailScreen rawId="1" />);
     await screen.findAllByText("Maria Santos");
 
     // "Print QR Code" appears twice: a header icon button and the labelled one in the QR section.

@@ -7,7 +7,7 @@ import { server } from "@/__tests__/mocks/server";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
-import PreRegistrationDetailPage from "./page";
+import { PreRegistrationDetailScreen } from "./_components/pre-registration-detail-screen";
 import PreRegistrationDetailLoading from "./loading";
 
 import type { PreRegistrationDetail } from "@/types/pre-registration";
@@ -138,7 +138,7 @@ describe("PreRegistrationDetailPage", () => {
     server.use(
       http.get(`${API}/pre-registrations/:id`, () => new Promise(() => {})),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
       0,
@@ -148,7 +148,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("stays on the skeleton forever for a non-numeric id, since the query is disabled", () => {
     mockParams.id = "not-a-number";
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="not-a-number" />);
 
     expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
       0,
@@ -171,7 +171,7 @@ describe("PreRegistrationDetailPage", () => {
         HttpResponse.json({ message: "Server error" }, { status: 500 }),
       ),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     await waitFor(() =>
       expect(
@@ -194,7 +194,7 @@ describe("PreRegistrationDetailPage", () => {
   });
 
   it("renders the loaded student details, contacts and subscription period", async () => {
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(await screen.findByText("Juan Dela Cruz")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Juan")).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("hides the Subscription Period section for a non-subscription registration", async () => {
     serveShow(detail({ enrollment_type: "non_subscription" }));
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     await screen.findByText("Juan Dela Cruz");
     expect(screen.queryByText("Subscription Period")).not.toBeInTheDocument();
@@ -215,7 +215,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("shows 'No contacts provided.' when the list is empty", async () => {
     serveShow(detail({ contacts: [] }));
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText("No contacts provided."),
@@ -226,7 +226,7 @@ describe("PreRegistrationDetailPage", () => {
     serveShow(
       detail({ duplicate_warning: true, existing_student_name: "Juan Cruz" }),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText("Potential duplicate detected"),
@@ -238,7 +238,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("disables Approve & Enroll while a duplicate warning is present", async () => {
     serveShow(detail({ duplicate_warning: true }));
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByRole("button", { name: "Approve & Enroll" }),
@@ -254,7 +254,7 @@ describe("PreRegistrationDetailPage", () => {
         processed_at: "2026-08-02T04:00:00.000000Z",
       }),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(await screen.findByText("Rejection reason")).toBeInTheDocument();
     expect(screen.getByText("Incomplete documents.")).toBeInTheDocument();
@@ -270,7 +270,7 @@ describe("PreRegistrationDetailPage", () => {
         student_number: "ANT-2026-099",
       }),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText(/Approved by Admin User/),
@@ -294,7 +294,7 @@ describe("PreRegistrationDetailPage", () => {
         });
       }),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     await screen.findByText("Juan Dela Cruz");
     expect(captured.count).toBe(1);
@@ -314,7 +314,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
@@ -360,7 +360,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
@@ -390,7 +390,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Approve & Enroll" }));
@@ -408,7 +408,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
@@ -438,7 +438,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reactivate" }));
@@ -451,7 +451,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("navigates to /pre-registrations when Back to Pre-Registrations is clicked", async () => {
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(
@@ -477,7 +477,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
     const afterMount = captured.getCount;
 
@@ -499,7 +499,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
@@ -524,7 +524,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Approve & Enroll" }));
@@ -544,7 +544,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Approve & Enroll" }));
@@ -556,7 +556,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("opens the Reject dialog, moves focus into it, and Cancel closes it and clears the reason", async () => {
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
@@ -579,7 +579,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("disables Confirm Reject until a reason is typed", async () => {
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
@@ -610,7 +610,7 @@ describe("PreRegistrationDetailPage", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
@@ -636,7 +636,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reject" }));
@@ -657,7 +657,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reactivate" }));
@@ -675,7 +675,7 @@ describe("PreRegistrationDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     await user.click(screen.getByRole("button", { name: "Reactivate" }));
@@ -699,7 +699,7 @@ describe("PreRegistrationDetailPage", () => {
     (_label, roles, expectCanEdit, expectCanActOnPending) => {
       it(`shows Save Changes=${expectCanEdit}, Approve/Reject=${expectCanActOnPending} for a pending registration`, async () => {
         seedRoles([...roles]);
-        render(<PreRegistrationDetailPage />);
+        render(<PreRegistrationDetailScreen rawId="1" />);
         await screen.findByText("Juan Dela Cruz");
 
         if (expectCanEdit) {
@@ -735,7 +735,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("shows no action buttons and no fallback message for a cashier on a pending registration (canEdit and canActOnPending both false)", async () => {
     seedRoles(["cashier"]);
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     expect(
@@ -747,7 +747,7 @@ describe("PreRegistrationDetailPage", () => {
   it("shows Reactivate for an expired registration when canEdit, even without canActOnPending (supervisor)", async () => {
     seedRoles(["supervisor"]);
     serveShow(detail({ status: "expired" }));
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
     await screen.findByText("Juan Dela Cruz");
 
     expect(
@@ -767,7 +767,7 @@ describe("PreRegistrationDetailPage", () => {
   ] as const)("status badge %s", (statusValue, label) => {
     it(`renders the ${label} badge`, async () => {
       serveShow(detail({ status: statusValue }));
-      render(<PreRegistrationDetailPage />);
+      render(<PreRegistrationDetailScreen rawId="1" />);
 
       await screen.findByText("Juan Dela Cruz");
       expect(screen.getByText(label)).toBeInTheDocument();
@@ -776,7 +776,7 @@ describe("PreRegistrationDetailPage", () => {
 
   it("shows 'No actions available for approved submissions.' for an approved, non-pending, non-expired registration", async () => {
     serveShow(detail({ status: "approved", approved_by: "Admin User" }));
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText("No actions available for approved submissions."),
@@ -787,7 +787,7 @@ describe("PreRegistrationDetailPage", () => {
     serveShow(
       detail({ status: "rejected", rejection_reason: "No reason given." }),
     );
-    render(<PreRegistrationDetailPage />);
+    render(<PreRegistrationDetailScreen rawId="1" />);
 
     expect(
       await screen.findByText("No actions available for rejected submissions."),

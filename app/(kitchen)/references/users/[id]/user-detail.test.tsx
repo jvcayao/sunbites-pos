@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { staffUserFixture } from "@/__tests__/mocks/handlers";
 import { useAuthStore } from "@/lib/store/auth";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
-import UserDetailPage from "./page";
+import { UserDetailScreen } from "./_components/user-detail-screen";
 
 import type { ApiError } from "@/types/auth";
 import type { StaffUser } from "@/types/user";
@@ -172,7 +172,7 @@ describe("UserDetailPage", () => {
         }),
       );
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(document.querySelectorAll("[data-slot]").length).toBeGreaterThan(
         0,
@@ -181,7 +181,7 @@ describe("UserDetailPage", () => {
     });
 
     it("renders the user header with name, role badge, and status", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(await screen.findByText("Juan Dela Cruz")).toBeInTheDocument();
       // RoleBadge renders lowercase text; CSS uppercase is visual only
@@ -190,7 +190,7 @@ describe("UserDetailPage", () => {
     });
 
     it("renders position, email, and phone in the header", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(await screen.findByText("Cashier Staff")).toBeInTheDocument();
       // email appears once in header
@@ -202,7 +202,7 @@ describe("UserDetailPage", () => {
     });
 
     it("renders all four tabs", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await screen.findByText("Juan Dela Cruz");
 
@@ -219,7 +219,7 @@ describe("UserDetailPage", () => {
     });
 
     it("shows the Edit button in view mode", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await screen.findByText("Juan Dela Cruz");
 
@@ -235,7 +235,7 @@ describe("UserDetailPage", () => {
         ),
       );
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(
         await screen.findByText("Failed to load user. Please try again."),
@@ -253,13 +253,13 @@ describe("UserDetailPage", () => {
         ),
       );
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(await screen.findByText("Inactive")).toBeInTheDocument();
     });
 
     it("shows branch names in the Branches tab", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await screen.findByText("Juan Dela Cruz");
 
@@ -278,7 +278,7 @@ describe("UserDetailPage", () => {
         ),
       );
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await userEvent.click(screen.getByRole("tab", { name: "Branches" }));
@@ -292,7 +292,7 @@ describe("UserDetailPage", () => {
   describe("edit mode", () => {
     it("switches to edit mode when Edit is clicked", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -301,7 +301,7 @@ describe("UserDetailPage", () => {
 
     it("pre-fills the form with the current user's data", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -314,7 +314,7 @@ describe("UserDetailPage", () => {
 
     it("pre-checks the branch checkboxes for assigned branches", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -336,7 +336,7 @@ describe("UserDetailPage", () => {
 
     it("returns to view mode when Cancel is clicked", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       expect(screen.getByText("Edit Juan Dela Cruz")).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe("UserDetailPage", () => {
 
     it("shows validation errors when required edit fields are cleared", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -364,7 +364,7 @@ describe("UserDetailPage", () => {
 
     it("calls update API and returns to view mode on success", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -385,7 +385,7 @@ describe("UserDetailPage", () => {
   describe("deactivate flow", () => {
     it("shows a deactivate option in the more actions menu for active users", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -398,7 +398,7 @@ describe("UserDetailPage", () => {
 
     it("opens a confirmation dialog when Deactivate is selected", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -422,7 +422,7 @@ describe("UserDetailPage", () => {
 
     it("closes the dialog when Cancel is clicked", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -445,7 +445,7 @@ describe("UserDetailPage", () => {
 
     it("calls the deactivate API and closes the dialog on confirm", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -477,7 +477,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -510,7 +510,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -534,7 +534,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
@@ -559,7 +559,7 @@ describe("UserDetailPage", () => {
   describe("invalid route param", () => {
     it("shows 'Invalid user ID.' for a non-numeric id", () => {
       mockUseParams.mockReturnValue({ id: "abc" });
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="abc" />);
 
       expect(screen.getByText("Invalid user ID.")).toBeInTheDocument();
       expectRenderFixture("invalid-id");
@@ -581,7 +581,7 @@ describe("UserDetailPage", () => {
         activeBranch: null,
       });
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       expect(
@@ -607,7 +607,7 @@ describe("UserDetailPage", () => {
       });
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Branches" }));
@@ -634,7 +634,7 @@ describe("UserDetailPage", () => {
       // and that the role-is-admin UI never renders for a non-admin — covered above. This test
       // instead confirms a user who IS an admin still never offers the admin-only option when
       // viewed by a different, non-admin viewer by checking the view-mode Branches tab copy.
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       expect(
@@ -659,7 +659,7 @@ describe("UserDetailPage", () => {
         ),
       );
 
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       expect(await screen.findByText(expectedText)).toBeInTheDocument();
     });
@@ -675,7 +675,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Branches" }));
@@ -689,7 +689,7 @@ describe("UserDetailPage", () => {
   describe("employment tab", () => {
     it("shows position, employment type, date hired, and daily rate", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Employment" }));
@@ -719,7 +719,7 @@ describe("UserDetailPage", () => {
         );
 
         const user = userEvent.setup();
-        render(<UserDetailPage />);
+        render(<UserDetailScreen rawId="1" />);
         await screen.findByText("Juan Dela Cruz");
 
         await user.click(screen.getByRole("tab", { name: "Employment" }));
@@ -739,7 +739,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Employment" }));
@@ -751,7 +751,7 @@ describe("UserDetailPage", () => {
   describe("government IDs tab", () => {
     it("shows dashes when no government ids are on file", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Gov't IDs" }));
@@ -774,7 +774,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
 
       await user.click(screen.getByRole("tab", { name: "Gov't IDs" }));
@@ -799,7 +799,7 @@ describe("UserDetailPage", () => {
       );
 
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
 
@@ -825,14 +825,14 @@ describe("UserDetailPage", () => {
 
   describe("render fixtures", () => {
     it("matches the loaded view-mode fixture", async () => {
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await screen.findByText("Juan Dela Cruz");
       expectRenderFixture("loaded-view");
     });
 
     it("matches the edit-mode fixture", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       await screen.findByText("Edit Juan Dela Cruz");
       expectRenderFixture("edit-mode");
@@ -840,7 +840,7 @@ describe("UserDetailPage", () => {
 
     it("matches the deactivate dialog fixture", async () => {
       const user = userEvent.setup();
-      render(<UserDetailPage />);
+      render(<UserDetailScreen rawId="1" />);
       await user.click(
         await screen.findByRole("button", { name: "More actions" }),
       );

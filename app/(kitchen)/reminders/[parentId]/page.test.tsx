@@ -23,7 +23,7 @@ jest.mock("next/navigation", () => ({
 // Import page (after mocks)
 // ---------------------------------------------------------------------------
 
-import ReminderParentDetailPage from "./page";
+import { ReminderParentDetailScreen } from "./_components/reminder-parent-detail-screen";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -82,7 +82,7 @@ async function renderPage(parentId = "7") {
   await act(async () => {
     utils = render(
       <Suspense fallback={<div data-testid="suspense-fallback" />}>
-        <ReminderParentDetailPage params={Promise.resolve({ parentId })} />
+        <ReminderParentDetailScreen parentId={parentId} />
       </Suspense>,
     );
   });

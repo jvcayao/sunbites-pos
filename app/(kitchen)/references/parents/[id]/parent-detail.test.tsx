@@ -8,7 +8,7 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 
-import ParentDetailPage from "./page";
+import { ParentDetailScreen } from "./_components/parent-detail-screen";
 
 import type { ApiError } from "@/types/auth";
 import type { ParentDetail } from "@/types/parent";
@@ -55,12 +55,12 @@ beforeEach(() => {
 
 describe("ParentDetailPage", () => {
   it("renders parent name", async () => {
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     expect(await screen.findByText("Maria Dela Cruz")).toBeInTheDocument();
   });
 
   it("shows Disable button for an active, non-deleted parent", async () => {
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     expect(
       screen.getByRole("button", { name: /disable/i }),
@@ -79,7 +79,7 @@ describe("ParentDetailPage", () => {
       ),
     );
 
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     expect(screen.getByRole("button", { name: /enable/i })).toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("ParentDetailPage", () => {
       ),
     );
 
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     expect(
@@ -113,7 +113,7 @@ describe("ParentDetailPage", () => {
 
   it("calls disable API and shows success toast on Disable click", async () => {
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     const disableBtn = screen.getByRole("button", { name: /disable/i });
@@ -137,7 +137,7 @@ describe("ParentDetailPage", () => {
     );
 
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     const resendBtn = screen.getByRole("button", {
@@ -163,7 +163,7 @@ describe("ParentDetailPage", () => {
     );
 
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     const restoreBtn = screen.getByRole("button", { name: /restore/i });
@@ -176,7 +176,7 @@ describe("ParentDetailPage", () => {
 
   it("calls delete API and navigates away on Delete click", async () => {
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
 
     // Open the confirmation dialog
@@ -205,7 +205,7 @@ describe("ParentDetailPage", () => {
         () => new Promise(() => {}),
       ),
     );
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     expect(
       document.querySelectorAll('[class*="animate-pulse"]').length,
     ).toBeGreaterThan(0);
@@ -222,7 +222,7 @@ describe("ParentDetailPage", () => {
           }),
       ),
     );
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     expect(
       await screen.findByText("Failed to load parent. Please try again."),
     ).toBeInTheDocument();
@@ -235,13 +235,13 @@ describe("ParentDetailPage", () => {
 
   it("shows an Invalid parent ID message when the route param isn't a positive integer", () => {
     mockUseParams.mockReturnValue({ id: "not-a-number" });
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="not-a-number" />);
     expect(screen.getByText("Invalid parent ID.")).toBeInTheDocument();
     expectRenderFixture("invalid-id");
   });
 
   it("renders the loaded view with linked students", async () => {
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     expect(screen.getByText("Linked Students (1)")).toBeInTheDocument();
     expect(screen.getByText("Juan Dela Cruz")).toBeInTheDocument();
@@ -259,7 +259,7 @@ describe("ParentDetailPage", () => {
           } satisfies ParentDetail),
       ),
     );
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     expect(screen.getByText("Linked Students (0)")).toBeInTheDocument();
     expect(screen.getByText("No linked students.")).toBeInTheDocument();
@@ -271,7 +271,7 @@ describe("ParentDetailPage", () => {
       doNotFake: DO_NOT_FAKE,
     });
     try {
-      render(<ParentDetailPage />);
+      render(<ParentDetailScreen rawId="1" />);
       expect(await screen.findByText("Maria Dela Cruz")).toBeInTheDocument();
       expect(screen.getByText("January 1, 2026")).toBeInTheDocument();
     } finally {
@@ -295,7 +295,7 @@ describe("ParentDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     await user.click(screen.getByRole("button", { name: /disable/i }));
     expect(
@@ -325,7 +325,7 @@ describe("ParentDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     await user.click(screen.getByRole("button", { name: /enable/i }));
     expect(
@@ -355,7 +355,7 @@ describe("ParentDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     await user.click(
       screen.getByRole("button", { name: /resend activation email/i }),
@@ -379,7 +379,7 @@ describe("ParentDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     const [deleteBtn] = screen.getAllByRole("button", { name: /^delete$/i });
     await user.click(deleteBtn);
@@ -416,7 +416,7 @@ describe("ParentDetailPage", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<ParentDetailPage />);
+    render(<ParentDetailScreen rawId="1" />);
     await screen.findByText("Maria Dela Cruz");
     await user.click(screen.getByRole("button", { name: /restore/i }));
     expect(

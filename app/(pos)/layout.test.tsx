@@ -22,6 +22,7 @@ jest.mock("@/lib/store/auth", () => {
     useAuthStore: Object.assign(jest.fn(), {
       getState: actual.useAuthStore.getState,
       setState: actual.useAuthStore.setState,
+      persist: actual.useAuthStore.persist,
     }),
   };
 });

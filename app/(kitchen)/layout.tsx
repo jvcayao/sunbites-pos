@@ -1,29 +1,26 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { EchoProvider } from "@/components/providers/echo-provider";
 import { KitchenLayout } from "@/components/layouts/kitchen-layout";
 import { useAuthStore } from "@/lib/store/auth";
+import { useAuthHydrated } from "@/lib/store/use-auth-hydrated";
 
 export default function KitchenGroupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
   const router = useRouter();
 
   useEffect(() => {
-    startTransition(() => setMounted(true));
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
+    if (!hydrated) return;
     if (!token) {
       router.replace("/login");
       return;
@@ -35,10 +32,10 @@ export default function KitchenGroupLayout({
     if (user?.roles.includes("cashier")) {
       router.replace("/pos");
     }
-  }, [mounted, token, activeBranch, user, router]);
+  }, [hydrated, token, activeBranch, user, router]);
 
   const isCashier = user?.roles.includes("cashier");
-  if (!mounted || !token || !activeBranch || isCashier) return null;
+  if (!hydrated || !token || !activeBranch || isCashier) return null;
 
   return (
     <EchoProvider>

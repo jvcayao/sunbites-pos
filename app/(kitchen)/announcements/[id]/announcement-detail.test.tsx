@@ -5,7 +5,7 @@ import { act, render, screen } from "@/__tests__/test-utils";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { server } from "@/__tests__/mocks/server";
 
-import AnnouncementDetailPage from "./page";
+import { AnnouncementDetailScreen } from "./_components/announcement-detail-screen";
 
 import type { AnnouncementDetail } from "@/types/announcement";
 
@@ -33,7 +33,7 @@ async function renderWithId(id: string) {
   await act(async () => {
     utils = render(
       <Suspense fallback={<div data-testid="suspense-fallback" />}>
-        <AnnouncementDetailPage params={Promise.resolve({ id })} />
+        <AnnouncementDetailScreen id={id} />
       </Suspense>,
     );
   });
