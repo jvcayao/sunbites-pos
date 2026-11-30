@@ -2,21 +2,11 @@
 
 import { useState, useCallback } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 import { Printer, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -29,19 +19,15 @@ import { studentApi } from "@/lib/api/students";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
-import type { ApiError } from "@/types/auth";
-import type {
-  EnrollmentStatus,
-  SchoolMonth,
-  Student,
-  WalletPaymentMethod,
-} from "@/types/student";
+import type { EnrollmentStatus, SchoolMonth, Student } from "@/types/student";
 
 import { BatchQrModal } from "./batch-qr-modal";
 import { DeletedStudentCard } from "./deleted-student-card";
 import { RemoveStudentDialog } from "./remove-student-dialog";
 import { StudentRow } from "./student-row";
 import { Pagination } from "./pagination";
+import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
+import { StatusPickerDialog } from "@/components/students/status-picker-dialog";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -59,349 +45,6 @@ const SCHOOL_MONTHS: { value: SchoolMonth; label: string; short: string }[] = [
   { value: "february", label: "February", short: "Feb" },
   { value: "march", label: "March", short: "Mar" },
 ];
-
-const ENROLLMENT_STATUS_CONFIG: Record<
-  EnrollmentStatus,
-  { label: string; className: string }
-> = {
-  enrolled: {
-    label: "Enrolled",
-    className:
-      "bg-green-100 text-green-700 border-green-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  paused: {
-    label: "Paused",
-    className:
-      "bg-yellow-100 text-amber-700 border-yellow-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  unenrolled: {
-    label: "Unenrolled",
-    className:
-      "bg-muted text-muted-foreground border-border text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  banned: {
-    label: "Banned",
-    className:
-      "bg-red-100 text-destructive border-red-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  graduated: {
-    label: "Graduated",
-    className:
-      "bg-purple-100 text-purple-700 border-purple-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-};
-
-const STATUS_EMOJI: Record<EnrollmentStatus, string> = {
-  enrolled: "Enrolled",
-  paused: "Paused",
-  unenrolled: "Unenrolled",
-  banned: "Banned",
-  graduated: "Graduated",
-};
-
-// ---------------------------------------------------------------------------
-// Wallet top-up schema
-// ---------------------------------------------------------------------------
-
-const topUpSchema = z.object({
-  amount: z
-    .number({ error: "Amount is required" })
-    .min(1, "Amount must be at least ₱1")
-    .max(100_000, "Amount cannot exceed ₱100,000"),
-  payment_method: z.enum(["cash", "gcash", "bank_transfer"]),
-  reference_number: z.string().optional(),
-  note: z.string().max(255, "Note must be 255 characters or fewer").optional(),
-});
-
-// ---------------------------------------------------------------------------
-// WalletTopUpModal
-// ---------------------------------------------------------------------------
-
-interface WalletTopUpModalProps {
-  open: boolean;
-  onClose: () => void;
-  student: Student;
-}
-
-function WalletTopUpModal({ open, onClose, student }: WalletTopUpModalProps) {
-  const queryClient = useQueryClient();
-  const [amount, setAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] =
-    useState<WalletPaymentMethod>("cash");
-  const [referenceNumber, setReferenceNumber] = useState("");
-  const [note, setNote] = useState("");
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [successMsg, setSuccessMsg] = useState("");
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      studentApi.topUp(student.id, {
-        amount: Number(amount),
-        payment_method: paymentMethod,
-        reference_number: referenceNumber || undefined,
-        note: note || undefined,
-      }),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["student", student.id] });
-      setSuccessMsg(
-        `Wallet topped up. New balance: ₱${Number(data.new_balance).toFixed(2)}`,
-      );
-      setAmount("");
-      setReferenceNumber("");
-      setNote("");
-    },
-    onError: (err: ApiError) => {
-      if (err.errors) setErrors(err.errors);
-    },
-  });
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const result = topUpSchema.safeParse({
-      amount: Number(amount),
-      payment_method: paymentMethod,
-      reference_number: referenceNumber || undefined,
-      note: note || undefined,
-    });
-    if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors as Record<string, string[]>);
-      return;
-    }
-    setErrors({});
-    setSuccessMsg("");
-    mutation.mutate();
-  }
-
-  const currentBalance = student.wallet_balance ?? 0;
-  const newBalance = currentBalance + (Number(amount) || 0);
-
-  function handleClose() {
-    setAmount("");
-    setPaymentMethod("cash");
-    setReferenceNumber("");
-    setNote("");
-    setErrors({});
-    setSuccessMsg("");
-    onClose();
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Top Up Wallet</DialogTitle>
-          <DialogDescription>
-            Add funds to {student.full_name}&apos;s wallet.
-          </DialogDescription>
-        </DialogHeader>
-
-        {successMsg ? (
-          <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-800">
-            {successMsg}
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="topup-amount">Amount (₱)</Label>
-              <Input
-                id="topup-amount"
-                type="number"
-                min="1"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                aria-invalid={!!errors.amount?.length}
-                className={cn(errors.amount?.length && "border-destructive")}
-              />
-              {errors.amount?.[0] && (
-                <p className="text-xs text-destructive">{errors.amount[0]}</p>
-              )}
-            </div>
-
-            {Number(amount) > 0 && (
-              <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-                New Balance After Top-Up:{" "}
-                <span className="font-bold">₱{newBalance.toFixed(2)}</span>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label>Payment Method</Label>
-              <div className="flex gap-2 flex-wrap">
-                {(
-                  [
-                    { value: "cash", label: "Cash" },
-                    { value: "gcash", label: "GCash" },
-                    { value: "bank_transfer", label: "Bank Transfer" },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.value}
-                    type="button"
-                    onClick={() => setPaymentMethod(m.value)}
-                    className={cn(
-                      "rounded-lg border px-4 py-2 text-sm transition-colors",
-                      paymentMethod === m.value
-                        ? "border-primary bg-primary/5 text-primary font-semibold"
-                        : "border-border hover:bg-muted/40",
-                    )}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {(paymentMethod === "gcash" ||
-              paymentMethod === "bank_transfer") && (
-              <div className="space-y-1.5">
-                <Label htmlFor="topup-ref">Reference Number</Label>
-                <Input
-                  id="topup-ref"
-                  value={referenceNumber}
-                  onChange={(e) => setReferenceNumber(e.target.value)}
-                  placeholder="Transaction reference…"
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="topup-note">Note (optional)</Label>
-              <Input
-                id="topup-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. Weekly allowance"
-              />
-            </div>
-
-            {mutation.isError && !Object.keys(errors).length && (
-              <p className="text-sm text-destructive">
-                {(mutation.error as ApiError)?.message ?? "An error occurred."}
-              </p>
-            )}
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Processing…" : "Top Up Wallet"}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-
-        {successMsg && (
-          <DialogFooter>
-            <Button onClick={handleClose}>Close</Button>
-          </DialogFooter>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// StatusPickerDialog
-// ---------------------------------------------------------------------------
-
-interface StatusPickerDialogProps {
-  open: boolean;
-  onClose: () => void;
-  studentId: number;
-  currentStatus: EnrollmentStatus;
-}
-
-function StatusPickerDialog({
-  open,
-  onClose,
-  studentId,
-  currentStatus,
-}: StatusPickerDialogProps) {
-  const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<EnrollmentStatus>(currentStatus);
-  const [reason, setReason] = useState("");
-
-  const mutation = useMutation({
-    mutationFn: () =>
-      studentApi.updateStatus(studentId, {
-        enrollment_status: selected,
-        reason: reason || undefined,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
-      onClose();
-    },
-  });
-
-  const needsReason = selected === "banned" || selected === "unenrolled";
-
-  function handleClose() {
-    setSelected(currentStatus);
-    setReason("");
-    onClose();
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Change Enrollment Status</DialogTitle>
-          <DialogDescription>
-            Select the new enrollment status for this student.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-2">
-          {(Object.keys(ENROLLMENT_STATUS_CONFIG) as EnrollmentStatus[]).map(
-            (status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setSelected(status)}
-                className={cn(
-                  "w-full rounded-lg border p-3 text-left text-sm transition-colors",
-                  selected === status
-                    ? "border-primary bg-primary/5 font-semibold text-primary"
-                    : "border-border hover:bg-muted/40",
-                )}
-              >
-                {STATUS_EMOJI[status]}
-              </button>
-            ),
-          )}
-        </div>
-
-        {needsReason && (
-          <div className="space-y-1.5">
-            <Label htmlFor="status-reason">Reason (optional)</Label>
-            <Input
-              id="status-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain the reason for this status change…"
-            />
-          </div>
-        )}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={handleClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => mutation.mutate()}
-            disabled={mutation.isPending}
-          >
-            {mutation.isPending ? "Saving…" : "Save Status"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -901,7 +544,12 @@ export function StudentsScreen() {
         <WalletTopUpModal
           open={!!topUpStudent}
           onClose={() => setTopUpStudent(null)}
-          student={topUpStudent}
+          studentId={topUpStudent.id}
+          studentName={topUpStudent.full_name}
+          currentBalance={topUpStudent.wallet_balance ?? 0}
+          idPrefix="topup"
+          resetOnSuccess
+          invalidateKeys={[["students"], ["student", topUpStudent.id]]}
         />
       )}
 
@@ -911,6 +559,11 @@ export function StudentsScreen() {
           onClose={() => setStatusPickerState(null)}
           studentId={statusPickerState.studentId}
           currentStatus={statusPickerState.current}
+          idPrefix="status"
+          invalidateKeys={[
+            ["students"],
+            ["student", statusPickerState.studentId],
+          ]}
         />
       )}
 

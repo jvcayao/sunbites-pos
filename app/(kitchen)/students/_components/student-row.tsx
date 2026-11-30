@@ -5,42 +5,13 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ENROLLMENT_STATUS_CONFIG } from "@/components/students/status-picker-dialog";
 import { useAuthStore } from "@/lib/store/auth";
+import { cn } from "@/lib/utils";
 
-import type { EnrollmentStatus, Student } from "@/types/student";
+import type { Student } from "@/types/student";
 
 import { MonthBadges } from "./month-badges";
-
-const ENROLLMENT_STATUS_CONFIG: Record<
-  EnrollmentStatus,
-  { label: string; className: string }
-> = {
-  enrolled: {
-    label: "Enrolled",
-    className:
-      "bg-green-100 text-green-700 border-green-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  paused: {
-    label: "Paused",
-    className:
-      "bg-yellow-100 text-amber-700 border-yellow-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  unenrolled: {
-    label: "Unenrolled",
-    className:
-      "bg-muted text-muted-foreground border-border text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  banned: {
-    label: "Banned",
-    className:
-      "bg-red-100 text-destructive border-red-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-  graduated: {
-    label: "Graduated",
-    className:
-      "bg-purple-100 text-purple-700 border-purple-300 text-[11px] font-bold px-3 py-1 rounded-full border cursor-pointer",
-  },
-};
 
 // ---------------------------------------------------------------------------
 // StudentRow
@@ -124,7 +95,7 @@ export function StudentRow({
           <button
             type="button"
             onClick={() => onStatusClick(student)}
-            className={statusConfig.className}
+            className={cn(statusConfig.className, "cursor-pointer")}
           >
             {statusConfig.label}
           </button>
