@@ -17,15 +17,17 @@ import { reportApi, exportReport } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
+import { BillingRow } from "./billing-row";
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatPeso(n: number | null | undefined): string {
+export function formatPeso(n: number | null | undefined): string {
   return `₱${(n ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function formatDate(iso: string | null): string {
+export function formatDate(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-PH", {
     month: "short",
@@ -110,7 +112,11 @@ function SummaryCard({
   );
 }
 
-function StatusBadge({ status }: { status: "paid" | "unpaid" | "voided" }) {
+export function StatusBadge({
+  status,
+}: {
+  status: "paid" | "unpaid" | "voided";
+}) {
   const map: Record<string, string> = {
     paid: "bg-green-100 text-green-700 border-green-300",
     unpaid: "bg-red-100 text-destructive border-red-300",
@@ -435,39 +441,7 @@ export function BillingReportScreen() {
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-2.5 font-medium text-foreground">
-                      {row.student.full_name}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">
-                      {row.student.student_number}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.student.grade_level}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.student.section ?? "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground capitalize">
-                      {row.school_month} {row.year}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-semibold">
-                      {formatPeso(Number(row.amount))}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {formatDate(row.recorded_at)}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {row.recorder
-                        ? `${row.recorder.first_name} ${row.recorder.last_name}`
-                        : "—"}
-                    </td>
-                  </tr>
-                ))
+                rows.map((row) => <BillingRow key={row.id} row={row} />)
               )}
             </tbody>
           </table>
