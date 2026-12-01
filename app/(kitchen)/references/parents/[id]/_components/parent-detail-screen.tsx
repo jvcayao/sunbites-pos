@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
 import { InfoRow } from "@/components/shared/info-row";
 import { parentApi } from "@/lib/api/parents";
+import { parentKeys, parentQueries } from "@/lib/queries/parents";
 import { parsePositiveInt } from "@/lib/format";
 
 import type { ApiError } from "@/types/auth";
@@ -54,15 +55,14 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["parent", parentId],
-    queryFn: () => parentApi.show(parentId!),
+    ...parentQueries.detail(parentId),
     enabled: parentId !== null,
   });
 
   const resendMutation = useMutation({
     mutationFn: () => parentApi.resendActivation(parentId!),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent", parentId] });
+      queryClient.invalidateQueries({ queryKey: parentKeys.detail(parentId) });
       toast.success("Activation email resent.");
     },
     onError: (err: ApiError) => {
@@ -73,8 +73,8 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
   const disableMutation = useMutation({
     mutationFn: () => parentApi.disable(parentId!),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent", parentId] });
-      queryClient.invalidateQueries({ queryKey: ["parents"] });
+      queryClient.invalidateQueries({ queryKey: parentKeys.detail(parentId) });
+      queryClient.invalidateQueries({ queryKey: parentKeys.all });
       toast.success("Parent access disabled.");
     },
     onError: (err: ApiError) => {
@@ -85,8 +85,8 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
   const enableMutation = useMutation({
     mutationFn: () => parentApi.enable(parentId!),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent", parentId] });
-      queryClient.invalidateQueries({ queryKey: ["parents"] });
+      queryClient.invalidateQueries({ queryKey: parentKeys.detail(parentId) });
+      queryClient.invalidateQueries({ queryKey: parentKeys.all });
       toast.success("Parent access enabled. Activation email queued.");
     },
     onError: (err: ApiError) => {
@@ -97,7 +97,7 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
   const destroyMutation = useMutation({
     mutationFn: () => parentApi.destroy(parentId!),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parents"] });
+      queryClient.invalidateQueries({ queryKey: parentKeys.all });
       toast.success("Parent account deleted.");
       router.push("/references/parents");
     },
@@ -109,8 +109,8 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
   const restoreMutation = useMutation({
     mutationFn: () => parentApi.restore(parentId!),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent", parentId] });
-      queryClient.invalidateQueries({ queryKey: ["parents"] });
+      queryClient.invalidateQueries({ queryKey: parentKeys.detail(parentId) });
+      queryClient.invalidateQueries({ queryKey: parentKeys.all });
       toast.success("Parent account restored. Activation email queued.");
     },
     onError: (err: ApiError) => {

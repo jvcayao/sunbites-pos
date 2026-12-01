@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
-import { parentApi } from "@/lib/api/parents";
+import { parentQueries } from "@/lib/queries/parents";
 import { cn } from "@/lib/utils";
 
 import type { Parent } from "@/types/parent";
@@ -134,10 +134,7 @@ export function ParentsScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["parents", params],
-    queryFn: () => parentApi.list(params),
-  });
+  const { data, isLoading, isError } = useQuery(parentQueries.list(params));
 
   const meta = data?.meta;
 
