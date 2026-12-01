@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { cn } from "@/lib/utils";
-import { posMenuItemApi } from "@/lib/api/pos-menu-items";
+import { menuQueries } from "@/lib/queries/menu";
 import { useCartStore } from "@/lib/store/cart";
 
 import type { MenuCategory } from "@/types/pos-menu-item";
@@ -58,14 +58,7 @@ export function MenuGrid({ className }: Props) {
     }, 300);
   }
 
-  const {
-    data: allItems,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["pos-menu-items"],
-    queryFn: posMenuItemApi.list,
-  });
+  const { data: allItems, isLoading, isError } = useQuery(menuQueries.list());
 
   const availableItems = allItems?.filter((item) => item.is_available) ?? [];
 

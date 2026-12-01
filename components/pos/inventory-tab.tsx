@@ -9,6 +9,7 @@ import { AlertCircle } from "lucide-react";
 import { inventoryApi } from "@/lib/api/inventory";
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
+import { menuKeys } from "@/lib/queries/menu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -99,7 +100,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.pos });
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Stock adjusted successfully.");
       onClose();
     },

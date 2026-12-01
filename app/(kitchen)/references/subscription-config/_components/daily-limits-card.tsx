@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { subscriptionConfigApi } from "@/lib/api/pos-subscription-config";
+import { menuKeys, menuQueries } from "@/lib/queries/menu";
 
 import type { ApiError } from "@/types/auth";
 import type { BranchSubscriptionConfig } from "@/lib/api/pos-subscription-config";
@@ -30,10 +31,9 @@ export function DailyLimitsCard() {
     {},
   );
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["pos-subscription-config"],
-    queryFn: subscriptionConfigApi.show,
-  });
+  const { data, isLoading, isError } = useQuery(
+    menuQueries.subscriptionConfig(),
+  );
 
   const limits: BranchSubscriptionConfig | null = data
     ? { ...data, ...overrides }
@@ -43,7 +43,7 @@ export function DailyLimitsCard() {
     mutationFn: (updated: BranchSubscriptionConfig) =>
       subscriptionConfigApi.update(updated),
     onSuccess: (updated) => {
-      queryClient.setQueryData(["pos-subscription-config"], updated);
+      queryClient.setQueryData(menuKeys.subscriptionConfig, updated);
       setOverrides({});
       toast.success("Daily limits saved.");
     },

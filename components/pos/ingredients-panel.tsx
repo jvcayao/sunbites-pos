@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertCircle } from "lucide-react";
 
 import { inventoryApi } from "@/lib/api/inventory";
+import { menuKeys, menuQueries } from "@/lib/queries/menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,10 +39,9 @@ export function IngredientsPanel({
   const [qtyUsed, setQtyUsed] = useState("1");
   const [addError, setAddError] = useState<string | null>(null);
 
-  const { data: ingredients, isLoading } = useQuery({
-    queryKey: ["menu-item-ingredients", menuItem.id],
-    queryFn: () => inventoryApi.listIngredients(menuItem.id),
-  });
+  const { data: ingredients, isLoading } = useQuery(
+    menuQueries.ingredients(menuItem.id),
+  );
 
   const attachMutation = useMutation({
     mutationFn: ({
@@ -57,9 +57,9 @@ export function IngredientsPanel({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["menu-item-ingredients", menuItem.id],
+        queryKey: menuKeys.ingredients(menuItem.id),
       });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setSelectedItemId("");
       setQtyUsed("1");
       setAddError(null);
@@ -74,9 +74,9 @@ export function IngredientsPanel({
       inventoryApi.detachIngredient(menuItem.id, inventoryItemId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["menu-item-ingredients", menuItem.id],
+        queryKey: menuKeys.ingredients(menuItem.id),
       });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Stock link removed.");
     },
     onError: (err: ApiError) =>

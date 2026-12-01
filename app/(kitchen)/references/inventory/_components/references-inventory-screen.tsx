@@ -24,6 +24,7 @@ import {
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { inventoryApi } from "@/lib/api/inventory";
 import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
+import { menuKeys } from "@/lib/queries/menu";
 import { cn } from "@/lib/utils";
 
 import { AddItemForm } from "./add-item-form";
@@ -87,7 +88,7 @@ export function ReferencesInventoryScreen() {
     mutationFn: (id: number) => inventoryApi.destroy(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setDeletingId(null);
       setDeleteError(null);
       toast.success("Item deleted.");
@@ -101,7 +102,7 @@ export function ReferencesInventoryScreen() {
     mutationFn: (id: number) => inventoryApi.archive(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setArchivingId(null);
       toast.success("Item archived.");
     },
@@ -113,7 +114,7 @@ export function ReferencesInventoryScreen() {
     mutationFn: (id: number) => inventoryApi.unarchive(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Item unarchived.");
     },
     onError: (err: ApiError) =>

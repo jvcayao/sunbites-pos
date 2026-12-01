@@ -10,6 +10,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { posMenuItemApi } from "@/lib/api/pos-menu-items";
 import { inventoryQueries } from "@/lib/queries/inventory";
+import { menuKeys, menuQueries } from "@/lib/queries/menu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -112,14 +113,7 @@ export function MenuMgmtTab() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
 
-  const {
-    data: items,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["pos-menu-items"],
-    queryFn: posMenuItemApi.list,
-  });
+  const { data: items, isLoading, isError } = useQuery(menuQueries.list());
 
   const { data: inventoryItems } = useQuery(inventoryQueries.list());
 
@@ -138,7 +132,7 @@ export function MenuMgmtTab() {
   const addMutation = useMutation({
     mutationFn: posMenuItemApi.create,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setForm({ name: "", price: "" });
       setAddSubscriptionItem(null);
       toast.success("Menu item added.");
@@ -156,7 +150,7 @@ export function MenuMgmtTab() {
       payload: UpdateMenuItemPayload;
     }) => posMenuItemApi.update(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setEditingItem(null);
       toast.success("Menu item updated.");
     },
@@ -166,8 +160,7 @@ export function MenuMgmtTab() {
 
   const toggleMutation = useMutation({
     mutationFn: (id: number) => posMenuItemApi.toggle(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.all }),
     onError: (err: ApiError) =>
       toast.error(err.message ?? "Failed to toggle item."),
   });
@@ -175,7 +168,7 @@ export function MenuMgmtTab() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => posMenuItemApi.destroy(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       setDeletingId(null);
       toast.success("Menu item deleted.");
     },
