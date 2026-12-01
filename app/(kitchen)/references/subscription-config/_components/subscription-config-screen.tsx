@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { studentApi } from "@/lib/api/students";
-import { systemConfigApi } from "@/lib/api/system-configurations";
+import { systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
 
 import { ConfigRow } from "./config-row";
@@ -65,8 +65,7 @@ export function SubscriptionConfigScreen() {
   });
 
   const { data: systemConfigs } = useQuery({
-    queryKey: ["system-configurations"],
-    queryFn: systemConfigApi.list,
+    ...systemQueries.configurations(),
     enabled: isAdmin,
   });
 

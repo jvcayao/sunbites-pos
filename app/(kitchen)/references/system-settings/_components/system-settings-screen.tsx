@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { systemConfigApi } from "@/lib/api/system-configurations";
+import { systemKeys, systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +78,7 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
       return systemConfigApi.update(config.key, value);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["system-configurations"] });
+      queryClient.invalidateQueries({ queryKey: systemKeys.all });
       setSavedIndicator(true);
       setTimeout(() => {
         setSavedIndicator(false);
@@ -259,8 +260,7 @@ export function SystemSettingsScreen() {
   }, [isAdmin, router]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["system-configurations"],
-    queryFn: systemConfigApi.list,
+    ...systemQueries.configurations(),
     enabled: isAdmin,
   });
 
