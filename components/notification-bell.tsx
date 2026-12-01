@@ -21,6 +21,10 @@ import {
 } from "@/components/ui/sheet";
 import { useEcho } from "@/components/providers/echo-provider";
 import { staffNotificationApi } from "@/lib/api/staff-notifications";
+import {
+  notificationKeys,
+  notificationQueries,
+} from "@/lib/queries/notifications";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -206,26 +210,25 @@ export function NotificationBell({ className }: Props) {
   const user = useAuthStore((s) => s.user);
 
   const { data } = useQuery({
-    queryKey: ["staff-unread-count"],
-    queryFn: () => staffNotificationApi.unreadCount(),
+    ...notificationQueries.unreadCount(),
     enabled: !!user,
   });
 
   const unreadCount = data?.count ?? 0;
 
   function invalidateAll() {
-    queryClient.invalidateQueries({ queryKey: ["staff-notifications"] });
-    queryClient.invalidateQueries({ queryKey: ["staff-unread-count"] });
+    queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount });
   }
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => staffNotificationApi.destroy(id),
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["staff-notifications"] });
-      const prev = queryClient.getQueryData(["staff-notifications"]) as
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+      const prev = queryClient.getQueryData(notificationKeys.all) as
         StaffNotificationListResponse | undefined;
       queryClient.setQueryData(
-        ["staff-notifications"],
+        notificationKeys.all,
         (old: StaffNotificationListResponse | undefined) => ({
           ...old,
           data: old?.data?.filter((n: StaffNotification) => n.id !== id),
@@ -238,8 +241,7 @@ export function NotificationBell({ className }: Props) {
       _id: string,
       ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
     ) => {
-      if (ctx?.prev)
-        queryClient.setQueryData(["staff-notifications"], ctx.prev);
+      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
     },
     onSettled: () => {
       invalidateAll();
@@ -252,12 +254,16 @@ export function NotificationBell({ className }: Props) {
     const channel = echo
       .private(`staff.${user.id}`)
       .listen("AnnouncementNotification", () => {
-        queryClient.invalidateQueries({ queryKey: ["staff-unread-count"] });
-        queryClient.invalidateQueries({ queryKey: ["staff-notifications"] });
+        queryClient.invalidateQueries({
+          queryKey: notificationKeys.unreadCount,
+        });
+        queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       })
       .listen("PreRegistrationNotification", () => {
-        queryClient.invalidateQueries({ queryKey: ["staff-unread-count"] });
-        queryClient.invalidateQueries({ queryKey: ["staff-notifications"] });
+        queryClient.invalidateQueries({
+          queryKey: notificationKeys.unreadCount,
+        });
+        queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       });
     return () => {
       channel.stopListening("AnnouncementNotification");

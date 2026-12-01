@@ -26,6 +26,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { staffNotificationApi } from "@/lib/api/staff-notifications";
+import {
+  notificationKeys,
+  notificationQueries,
+} from "@/lib/queries/notifications";
 import { cn } from "@/lib/utils";
 
 import { NotificationGroup } from "./notification-group";
@@ -213,32 +217,26 @@ export function NotificationsScreen() {
     useState<StaffNotification | null>(null);
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["staff-notifications"],
-    queryFn: () => staffNotificationApi.list({ per_page: 50 }),
-  });
+  const { data, isLoading } = useQuery(notificationQueries.list(50));
 
-  const { data: countData } = useQuery({
-    queryKey: ["staff-unread-count"],
-    queryFn: () => staffNotificationApi.unreadCount(),
-  });
+  const { data: countData } = useQuery(notificationQueries.unreadCount());
 
   const unreadCount = countData?.count ?? 0;
   const notifications = data?.data ?? [];
 
   function invalidateAll() {
-    queryClient.invalidateQueries({ queryKey: ["staff-notifications"] });
-    queryClient.invalidateQueries({ queryKey: ["staff-unread-count"] });
+    queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount });
   }
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => staffNotificationApi.markRead(id),
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["staff-notifications"] });
-      const prev = queryClient.getQueryData(["staff-notifications"]) as
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+      const prev = queryClient.getQueryData(notificationKeys.all) as
         StaffNotificationListResponse | undefined;
       queryClient.setQueryData(
-        ["staff-notifications"],
+        notificationKeys.all,
         (old: StaffNotificationListResponse | undefined) => ({
           ...old,
           data: old?.data?.map((n: StaffNotification) =>
@@ -253,8 +251,7 @@ export function NotificationsScreen() {
       _id: string,
       ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
     ) => {
-      if (ctx?.prev)
-        queryClient.setQueryData(["staff-notifications"], ctx.prev);
+      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
     },
     onSettled: () => invalidateAll(),
   });
@@ -262,11 +259,11 @@ export function NotificationsScreen() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => staffNotificationApi.destroy(id),
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["staff-notifications"] });
-      const prev = queryClient.getQueryData(["staff-notifications"]) as
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+      const prev = queryClient.getQueryData(notificationKeys.all) as
         StaffNotificationListResponse | undefined;
       queryClient.setQueryData(
-        ["staff-notifications"],
+        notificationKeys.all,
         (old: StaffNotificationListResponse | undefined) => ({
           ...old,
           data: old?.data?.filter((n: StaffNotification) => n.id !== id),
@@ -279,8 +276,7 @@ export function NotificationsScreen() {
       _id: string,
       ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
     ) => {
-      if (ctx?.prev)
-        queryClient.setQueryData(["staff-notifications"], ctx.prev);
+      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
       toast.error("Failed to delete notification.");
     },
     onSettled: () => {
