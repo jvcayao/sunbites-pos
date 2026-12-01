@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { reportApi, exportReport } from "@/lib/api/reports";
-import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryQueries } from "@/lib/queries/inventory";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -166,10 +166,7 @@ export function InventoryReportScreen() {
   });
 
   // Inventory items for filter dropdown
-  const { data: inventoryItems } = useQuery({
-    queryKey: ["references-inventory"],
-    queryFn: inventoryApi.list,
-  });
+  const { data: inventoryItems } = useQuery(inventoryQueries.list());
 
   // History query
   const {

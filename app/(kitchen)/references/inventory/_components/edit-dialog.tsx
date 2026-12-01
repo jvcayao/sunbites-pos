@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryKeys } from "@/lib/queries/inventory";
 
 import type { ApiError } from "@/types/auth";
 import type {
@@ -88,7 +89,7 @@ export function EditDialog({ item, onClose }: EditDialogProps) {
     mutationFn: (data: UpdateInventoryItemPayload) =>
       inventoryApi.update(item!.id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
       toast.success("Item updated.");
       onClose();

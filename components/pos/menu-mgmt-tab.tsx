@@ -9,7 +9,7 @@ import { AlertCircle } from "lucide-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { posMenuItemApi } from "@/lib/api/pos-menu-items";
-import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryQueries } from "@/lib/queries/inventory";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -121,10 +121,7 @@ export function MenuMgmtTab() {
     queryFn: posMenuItemApi.list,
   });
 
-  const { data: inventoryItems } = useQuery({
-    queryKey: ["references-inventory"],
-    queryFn: inventoryApi.list,
-  });
+  const { data: inventoryItems } = useQuery(inventoryQueries.list());
 
   const activeInventoryItems =
     inventoryItems?.filter((i) => !i.is_archived) ?? [];

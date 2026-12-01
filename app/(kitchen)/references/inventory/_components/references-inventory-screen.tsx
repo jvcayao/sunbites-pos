@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { inventoryApi } from "@/lib/api/inventory";
+import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
 import { cn } from "@/lib/utils";
 
 import { AddItemForm } from "./add-item-form";
@@ -77,14 +78,7 @@ export function ReferencesInventoryScreen() {
   const [archivingId, setArchivingId] = useState<number | null>(null);
   const [archivedExpanded, setArchivedExpanded] = useState(false);
 
-  const {
-    data: items,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["references-inventory"],
-    queryFn: inventoryApi.list,
-  });
+  const { data: items, isLoading, isError } = useQuery(inventoryQueries.list());
 
   const activeItems = items?.filter((item) => !item.is_archived) ?? [];
   const archivedItems = items?.filter((item) => item.is_archived) ?? [];
@@ -92,7 +86,7 @@ export function ReferencesInventoryScreen() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => inventoryApi.destroy(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
       setDeletingId(null);
       setDeleteError(null);
@@ -106,7 +100,7 @@ export function ReferencesInventoryScreen() {
   const archiveMutation = useMutation({
     mutationFn: (id: number) => inventoryApi.archive(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
       setArchivingId(null);
       toast.success("Item archived.");
@@ -118,7 +112,7 @@ export function ReferencesInventoryScreen() {
   const unarchiveMutation = useMutation({
     mutationFn: (id: number) => inventoryApi.unarchive(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
       toast.success("Item unarchived.");
     },

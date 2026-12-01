@@ -18,8 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { inventoryApi } from "@/lib/api/inventory";
 import { historyRowClass } from "@/lib/format";
+import { inventoryQueries } from "@/lib/queries/inventory";
 
 import { LogTypeBadge } from "./references-inventory-screen";
 
@@ -32,8 +32,7 @@ interface LogsDialogProps {
 
 export function LogsDialog({ item, onClose }: LogsDialogProps) {
   const { data: logs, isLoading } = useQuery({
-    queryKey: ["inventory-logs", item?.id],
-    queryFn: () => inventoryApi.logs(item!.id),
+    ...inventoryQueries.logs(item?.id),
     enabled: item !== null,
   });
 

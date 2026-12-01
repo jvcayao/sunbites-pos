@@ -8,6 +8,7 @@ import { AlertCircle } from "lucide-react";
 
 import { inventoryApi } from "@/lib/api/inventory";
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
+import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -96,8 +97,8 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     mutationFn: (payload: AdjustStockPayload) =>
       inventoryApi.adjust(item!.id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.pos });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
       toast.success("Stock adjusted successfully.");
       onClose();
@@ -266,14 +267,7 @@ export function InventoryTab() {
     null,
   );
 
-  const {
-    data: items,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["pos-inventory"],
-    queryFn: inventoryApi.listForPos,
-  });
+  const { data: items, isLoading, isError } = useQuery(inventoryQueries.pos());
 
   if (isError) {
     return (

@@ -21,8 +21,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { inventoryApi } from "@/lib/api/inventory";
 import { historyRowClass } from "@/lib/format";
+import { inventoryQueries } from "@/lib/queries/inventory";
 
 import { LogTypeBadge } from "./references-inventory-screen";
 
@@ -51,10 +51,9 @@ export function HistorySection({ items }: HistorySectionProps) {
   );
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["inventory-history", appliedFilters, page],
-    queryFn: () => inventoryApi.history({ ...appliedFilters, page }),
-  });
+  const { data, isLoading, isError } = useQuery(
+    inventoryQueries.history(appliedFilters, page),
+  );
 
   function applyFilters() {
     setPage(1);
