@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AlertCircle } from "lucide-react";
 
 import { inventoryApi } from "@/lib/api/inventory";
-import { Badge } from "@/components/ui/badge";
+import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,31 +47,6 @@ const MANUAL_LOG_TYPES: { value: InventoryLogType; label: string }[] = [
   { value: "waste", label: "Waste" },
   { value: "manual", label: "Manual" },
 ];
-
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  OK: "bg-green-100 text-green-700 border-green-300",
-  LOW: "bg-yellow-100 text-amber-700 border-yellow-300",
-  OUT: "bg-red-100 text-destructive border-red-300",
-  OVER: "bg-orange-100 text-orange-700 border-orange-300",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  OK: "OK ✓",
-  LOW: "LOW ⚠",
-  OUT: "OUT ✕",
-  OVER: "OVER ▲",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <Badge
-      variant="outline"
-      className={`text-xs font-medium ${STATUS_BADGE_STYLES[status] ?? "bg-muted text-muted-foreground"}`}
-    >
-      {STATUS_LABEL[status] ?? status}
-    </Badge>
-  );
-}
 
 const adjustStockSchema = z.object({
   direction: z.enum(["add", "deduct"] as const),
@@ -349,7 +324,7 @@ export function InventoryTab() {
                   {item.restock_threshold}
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={item.status} />
+                  <InventoryStatusBadge status={item.status} />
                 </TableCell>
                 <TableCell className="text-right">
                   <Button

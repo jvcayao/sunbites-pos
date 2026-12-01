@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { inventoryApi } from "@/lib/api/inventory";
 import { cn } from "@/lib/utils";
 
@@ -31,35 +32,6 @@ import { LogsDialog } from "./logs-dialog";
 
 import type { ApiError } from "@/types/auth";
 import type { InventoryItem } from "@/types/inventory";
-
-// ---------------------------------------------------------------------------
-// Status Badge
-// ---------------------------------------------------------------------------
-
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  OK: "bg-green-100 text-green-700 border-green-300",
-  LOW: "bg-yellow-100 text-amber-700 border-yellow-300",
-  OUT: "bg-red-100 text-destructive border-red-300",
-  OVER: "bg-orange-100 text-orange-700 border-orange-300",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  OK: "OK ✓",
-  LOW: "LOW ⚠",
-  OUT: "OUT ✕",
-  OVER: "OVER ▲",
-};
-
-export function StatusBadge({ status }: { status: string }) {
-  return (
-    <Badge
-      variant="outline"
-      className={`text-xs font-medium ${STATUS_BADGE_STYLES[status] ?? "bg-muted text-muted-foreground"}`}
-    >
-      {STATUS_LABEL[status] ?? status}
-    </Badge>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Log Type Badge (for history)
@@ -192,7 +164,7 @@ export function ReferencesInventoryScreen() {
         </TableCell>
         <TableCell>
           {item.status ? (
-            <StatusBadge status={item.status} />
+            <InventoryStatusBadge status={item.status} />
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}

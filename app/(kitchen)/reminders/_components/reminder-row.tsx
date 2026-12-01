@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { isAllSent, uniqueStudentNames } from "./reminder-helpers";
-import { StatusBadge } from "./reminders-screen";
+import { ReminderSendStatusBadge } from "./reminders-screen";
 
 import type { EligibleParent } from "@/types/reminder";
 
@@ -75,7 +75,7 @@ export function ReminderRow({
         {parent.unpaid_periods.length} unpaid
       </td>
       <td className="px-4 py-3">
-        <StatusBadge parent={parent} />
+        <ReminderSendStatusBadge parent={parent} />
       </td>
       <td className="px-4 py-3">
         <Button variant="ghost" size="sm" onClick={() => onView(parent)}>

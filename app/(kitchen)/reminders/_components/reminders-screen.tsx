@@ -72,7 +72,11 @@ function getSchoolYearOptions(): { value: string; label: string }[] {
 // Sub-components
 // ---------------------------------------------------------------------------
 
-export function StatusBadge({ parent }: { parent: EligibleParent }) {
+export function ReminderSendStatusBadge({
+  parent,
+}: {
+  parent: EligibleParent;
+}) {
   const allSent = isAllSent(parent);
   const partiallySent = !allSent && parent.total_send_count > 0;
 
