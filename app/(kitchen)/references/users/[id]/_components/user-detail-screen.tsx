@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/users/role-badge";
 import { branchApi } from "@/lib/api/branches";
 import { userApi } from "@/lib/api/users";
+import { userKeys, userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
 
 import { BranchesTab } from "./branches-tab";
@@ -163,10 +164,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
     data: user,
     isLoading,
     isError,
-  } = useQuery({
-    queryKey: ["user", userId],
-    queryFn: () => userApi.show(userId),
-  });
+  } = useQuery(userQueries.detail(userId));
 
   const { data: branches = [], isError: isBranchError } = useQuery({
     queryKey: ["branches"],
@@ -177,8 +175,8 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
     mutationFn: (data: Parameters<typeof userApi.update>[1]) =>
       userApi.update(userId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
       setMode("view");
     },
     onError: (err: ApiError) => {
@@ -189,8 +187,8 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
   const deactivateMutation = useMutation({
     mutationFn: () => userApi.deactivate(userId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
       setDeactivateOpen(false);
     },
   });
@@ -198,8 +196,8 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
   const reactivateMutation = useMutation({
     mutationFn: () => userApi.reactivate(userId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
   });
 

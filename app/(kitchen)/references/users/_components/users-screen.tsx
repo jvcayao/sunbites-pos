@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { StatusDot } from "@/components/shared/status-dot";
-import { userApi } from "@/lib/api/users";
+import { userQueries } from "@/lib/queries/users";
 import { cn } from "@/lib/utils";
 
 import type { StaffUser } from "@/types/user";
@@ -131,16 +131,9 @@ export function UsersScreen() {
     }, 300);
   }, []);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["users", { search: debouncedSearch, role, status, page }],
-    queryFn: () =>
-      userApi.list({
-        search: debouncedSearch || undefined,
-        role: role || undefined,
-        status: status || undefined,
-        page,
-      }),
-  });
+  const { data, isLoading, isError } = useQuery(
+    userQueries.list({ search: debouncedSearch, role, status, page }),
+  );
 
   const meta = data?.meta;
 

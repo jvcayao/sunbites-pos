@@ -2,7 +2,7 @@ import { apiClient } from "./client";
 
 import type { PaginatedStaffUsers, StaffUser } from "@/types/user";
 
-interface UserListParams {
+export interface UserListParams {
   search?: string;
   role?: string;
   status?: string;

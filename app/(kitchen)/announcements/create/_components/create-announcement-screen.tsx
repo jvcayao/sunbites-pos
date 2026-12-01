@@ -15,8 +15,8 @@ import { FieldError as SharedFieldError } from "@/components/shared/field-error"
 import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { SectionCard } from "@/components/shared/section-card";
 import { announcementApi } from "@/lib/api/announcements";
-import { parentApi } from "@/lib/api/parents";
-import { userApi } from "@/lib/api/users";
+import { parentQueries } from "@/lib/queries/parents";
+import { userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -56,14 +56,12 @@ export function CreateAnnouncementScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { data: parentsData, isLoading: parentsLoading } = useQuery({
-    queryKey: ["parents-list"],
-    queryFn: () => parentApi.list({ per_page: 100 }),
+    ...parentQueries.pickerList(),
     enabled: recipientType === "parents",
   });
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
-    queryKey: ["staff-list"],
-    queryFn: () => userApi.list({ per_page: 100 }),
+    ...userQueries.pickerList(),
     enabled: recipientType === "staff",
   });
 
