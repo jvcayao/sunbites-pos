@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
-import { preRegistrationApi } from "@/lib/api/pre-registrations";
+import { preRegistrationQueries } from "@/lib/queries/pre-registrations";
 import { formatDate, getDateRange, type DatePreset } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -84,10 +84,9 @@ export function PreRegistrationsScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["pre-registrations", params],
-    queryFn: () => preRegistrationApi.list(params),
-  });
+  const { data, isLoading, isError } = useQuery(
+    preRegistrationQueries.list(params),
+  );
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchInput(value);

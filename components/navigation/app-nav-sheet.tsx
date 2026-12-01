@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/lib/api/auth";
 import { useAuthStore } from "@/lib/store/auth";
-import { preRegistrationApi } from "@/lib/api/pre-registrations";
+import { preRegistrationQueries } from "@/lib/queries/pre-registrations";
 import { mainNav, reportsNav, referencesNav } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -93,8 +93,7 @@ export function AppNavSheet({ open, onOpenChange }: AppNavSheetProps) {
   const canSeePreRegistrations = isAdmin || isManager || isSupervisor;
 
   const { data: pendingCountData } = useQuery({
-    queryKey: ["pre-registrations-pending-count"],
-    queryFn: () => preRegistrationApi.list({ status: "pending", page: 1 }),
+    ...preRegistrationQueries.pendingCount(),
     enabled: canSeePreRegistrations,
     staleTime: 60_000,
   });

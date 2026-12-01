@@ -15,6 +15,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { preRegistrationApi } from "@/lib/api/pre-registrations";
+import {
+  preRegistrationKeys,
+  preRegistrationQueries,
+} from "@/lib/queries/pre-registrations";
 import { formatDateOrDash } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
@@ -139,8 +143,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
   const [rejectionReason, setRejectionReason] = useState("");
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["pre-registration", id],
-    queryFn: () => preRegistrationApi.show(id),
+    ...preRegistrationQueries.detail(id),
     enabled: !Number.isNaN(id),
   });
 
@@ -161,7 +164,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
       toast.success("Changes saved.");
       setFields(buildEditableFields(res.data));
       void queryClient.invalidateQueries({
-        queryKey: ["pre-registration", id],
+        queryKey: preRegistrationKeys.detail(id),
       });
     },
     onError: (err: ApiError) => {
@@ -187,9 +190,11 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
       setRejectDialogOpen(false);
       setRejectionReason("");
       void queryClient.invalidateQueries({
-        queryKey: ["pre-registration", id],
+        queryKey: preRegistrationKeys.detail(id),
       });
-      void queryClient.invalidateQueries({ queryKey: ["pre-registrations"] });
+      void queryClient.invalidateQueries({
+        queryKey: preRegistrationKeys.all,
+      });
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to reject pre-registration.");
@@ -201,9 +206,11 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
     onSuccess: () => {
       toast.success("Pre-registration reactivated.");
       void queryClient.invalidateQueries({
-        queryKey: ["pre-registration", id],
+        queryKey: preRegistrationKeys.detail(id),
       });
-      void queryClient.invalidateQueries({ queryKey: ["pre-registrations"] });
+      void queryClient.invalidateQueries({
+        queryKey: preRegistrationKeys.all,
+      });
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to reactivate pre-registration.");
