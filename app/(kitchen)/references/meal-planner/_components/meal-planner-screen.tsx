@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mealPlannerApi } from "@/lib/api/meal-planner";
+import {
+  mealPlannerKeys,
+  mealPlannerQueries,
+} from "@/lib/queries/meal-planner";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
 
@@ -90,10 +94,9 @@ export function MealPlannerScreen() {
   const [showWeekVisibilityDialog, setShowWeekVisibilityDialog] =
     useState(false);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["meal-planner", activeMonth, activeWeek],
-    queryFn: () => mealPlannerApi.show(activeMonth, activeWeek),
-  });
+  const { data, isLoading, isError } = useQuery(
+    mealPlannerQueries.week(activeMonth, activeWeek),
+  );
 
   useEffect(() => {
     startTransition(() => {
@@ -140,7 +143,7 @@ export function MealPlannerScreen() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["meal-planner", activeMonth, activeWeek],
+        queryKey: mealPlannerKeys.week(activeMonth, activeWeek),
       });
       toast.success(`Week ${activeWeek} of ${activeMonth} menu saved.`);
     },
@@ -152,7 +155,7 @@ export function MealPlannerScreen() {
     mutationFn: () => mealPlannerApi.reset(activeMonth, activeWeek),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["meal-planner", activeMonth, activeWeek],
+        queryKey: mealPlannerKeys.week(activeMonth, activeWeek),
       });
       setShowResetConfirm(false);
       toast.success("Week reset to default pattern.");
