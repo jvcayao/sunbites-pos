@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError as SharedFieldError } from "@/components/shared/field-error";
 import { FormField as SharedFormField } from "@/components/shared/form-field";
+import { SectionCard } from "@/components/shared/section-card";
 import { announcementApi } from "@/lib/api/announcements";
 import { parentApi } from "@/lib/api/parents";
 import { userApi } from "@/lib/api/users";
@@ -20,27 +21,6 @@ import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
 type RecipientType = "parents" | "staff";
-
-// ---------------------------------------------------------------------------
-// Sub-components — identical pattern to enrollment form
-// ---------------------------------------------------------------------------
-
-function SectionCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-      <h2 className="text-xs font-extrabold uppercase tracking-wider text-primary border-b border-border pb-2">
-        {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 // This screen always showed the error icon and always set
 // showOptionalHint/htmlFor -- preserved via the shared flags.

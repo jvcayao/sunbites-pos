@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PaymentBadge } from "@/components/shared/payment-badge";
 import { reportApi } from "@/lib/api/reports";
 import { cn } from "@/lib/utils";
 import { formatPeso, formatTime } from "@/lib/format";
@@ -22,32 +23,6 @@ import { TopItemsWidget } from "./top-items-widget";
 
 // `credit-alerts-widget.tsx` imports formatPeso from this module.
 export { formatPeso };
-
-// ---------------------------------------------------------------------------
-// Payment badge
-// ---------------------------------------------------------------------------
-
-function PaymentBadge({ method }: { method: string | null }) {
-  if (!method) return <span className="text-muted-foreground text-xs">—</span>;
-  const map: Record<string, string> = {
-    cash: "bg-green-100 text-green-700 border-green-300",
-    gcash: "bg-blue-100 text-blue-700 border-blue-300",
-    wallet: "bg-purple-100 text-purple-700 border-purple-300",
-    subscription: "bg-orange-100 text-orange-700 border-orange-300",
-  };
-  const cls =
-    map[method.toLowerCase()] ?? "bg-muted text-muted-foreground border-border";
-  return (
-    <span
-      className={cn(
-        "text-[11px] font-bold px-2 py-0.5 rounded-full border capitalize",
-        cls,
-      )}
-    >
-      {method}
-    </span>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Staff status badge
