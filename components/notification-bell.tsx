@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, ExternalLink, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { NotificationPanel } from "@/components/notification-panel";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useEcho } from "@/components/providers/echo-provider";
-import { staffNotificationApi } from "@/lib/api/staff-notifications";
+import { useDeleteNotification } from "@/hooks/use-delete-notification";
 import {
   notificationKeys,
   notificationQueries,
@@ -28,10 +28,7 @@ import {
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
-import type {
-  StaffNotification,
-  StaffNotificationListResponse,
-} from "@/types/staff-notification";
+import type { StaffNotification } from "@/types/staff-notification";
 
 interface Props {
   className?: string;
@@ -216,37 +213,9 @@ export function NotificationBell({ className }: Props) {
 
   const unreadCount = data?.count ?? 0;
 
-  function invalidateAll() {
-    queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-    queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount });
-  }
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => staffNotificationApi.destroy(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
-      const prev = queryClient.getQueryData(notificationKeys.all) as
-        StaffNotificationListResponse | undefined;
-      queryClient.setQueryData(
-        notificationKeys.all,
-        (old: StaffNotificationListResponse | undefined) => ({
-          ...old,
-          data: old?.data?.filter((n: StaffNotification) => n.id !== id),
-        }),
-      );
-      return { prev };
-    },
-    onError: (
-      _err: unknown,
-      _id: string,
-      ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
-    ) => {
-      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
-    },
-    onSettled: () => {
-      invalidateAll();
-      setSelectedNotification(null);
-    },
+  const deleteMutation = useDeleteNotification({
+    invalidateKeys: [notificationKeys.all, notificationKeys.unreadCount],
+    onSettled: () => setSelectedNotification(null),
   });
 
   useEffect(() => {

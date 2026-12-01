@@ -7,15 +7,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { groupByDate } from "@/components/notification-bell";
 import { NotificationItem } from "@/components/notification-item";
 import { staffNotificationApi } from "@/lib/api/staff-notifications";
+import { useDeleteNotification } from "@/hooks/use-delete-notification";
+import { useMarkNotificationRead } from "@/hooks/use-mark-notification-read";
 import {
   notificationKeys,
   notificationQueries,
 } from "@/lib/queries/notifications";
 
-import type {
-  StaffNotification,
-  StaffNotificationListResponse,
-} from "@/types/staff-notification";
+import type { StaffNotification } from "@/types/staff-notification";
 
 export function NotificationPanel({
   onClose,
@@ -38,56 +37,13 @@ export function NotificationPanel({
     queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount });
   }
 
-  const markReadMutation = useMutation({
-    mutationFn: (id: string) => staffNotificationApi.markRead(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
-      const prev = queryClient.getQueryData(notificationKeys.all) as
-        StaffNotificationListResponse | undefined;
-      queryClient.setQueryData(
-        notificationKeys.all,
-        (old: StaffNotificationListResponse | undefined) => ({
-          ...old,
-          data: old?.data?.map((n: StaffNotification) =>
-            n.id === id ? { ...n, read_at: new Date().toISOString() } : n,
-          ),
-        }),
-      );
-      return { prev };
-    },
-    onError: (
-      _err: unknown,
-      _id: string,
-      ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
-    ) => {
-      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
-    },
-    onSettled: () => invalidateAll(),
-  });
+  const markReadMutation = useMarkNotificationRead([
+    notificationKeys.all,
+    notificationKeys.unreadCount,
+  ]);
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => staffNotificationApi.destroy(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
-      const prev = queryClient.getQueryData(notificationKeys.all) as
-        StaffNotificationListResponse | undefined;
-      queryClient.setQueryData(
-        notificationKeys.all,
-        (old: StaffNotificationListResponse | undefined) => ({
-          ...old,
-          data: old?.data?.filter((n: StaffNotification) => n.id !== id),
-        }),
-      );
-      return { prev };
-    },
-    onError: (
-      _err: unknown,
-      _id: string,
-      ctx: { prev: StaffNotificationListResponse | undefined } | undefined,
-    ) => {
-      if (ctx?.prev) queryClient.setQueryData(notificationKeys.all, ctx.prev);
-    },
-    onSettled: () => invalidateAll(),
+  const deleteMutation = useDeleteNotification({
+    invalidateKeys: [notificationKeys.all, notificationKeys.unreadCount],
   });
 
   const markAllReadMutation = useMutation({
