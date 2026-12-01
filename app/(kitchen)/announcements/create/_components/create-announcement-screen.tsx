@@ -15,6 +15,7 @@ import { FieldError as SharedFieldError } from "@/components/shared/field-error"
 import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { SectionCard } from "@/components/shared/section-card";
 import { announcementApi } from "@/lib/api/announcements";
+import { announcementKeys } from "@/lib/queries/announcements";
 import { parentQueries } from "@/lib/queries/parents";
 import { userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
@@ -125,7 +126,7 @@ export function CreateAnnouncementScreen() {
       toast.success(
         `Announcement sent to ${selectedIds.size} recipient${selectedIds.size !== 1 ? "s" : ""}.`,
       );
-      queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      queryClient.invalidateQueries({ queryKey: announcementKeys.all });
       router.push("/announcements");
     },
     onError: () => {

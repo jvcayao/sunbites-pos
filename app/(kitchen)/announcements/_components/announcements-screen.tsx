@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { announcementApi } from "@/lib/api/announcements";
+import { announcementQueries } from "@/lib/queries/announcements";
 import { relativeTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 
@@ -181,10 +181,7 @@ export function AnnouncementsScreen() {
   const [search, setSearch] = useState("");
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>("all");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["announcements"],
-    queryFn: () => announcementApi.list({ per_page: 50 }),
-  });
+  const { data, isLoading } = useQuery(announcementQueries.list());
 
   const announcements = data?.data ?? [];
 

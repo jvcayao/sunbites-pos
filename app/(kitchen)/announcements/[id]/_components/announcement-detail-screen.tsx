@@ -6,7 +6,7 @@ import { ArrowLeft, Users, UserRound } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionCard } from "@/components/shared/section-card";
-import { announcementApi } from "@/lib/api/announcements";
+import { announcementQueries } from "@/lib/queries/announcements";
 import { relativeTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 
@@ -15,10 +15,7 @@ import { cn } from "@/lib/utils";
 // ---------------------------------------------------------------------------
 
 export function AnnouncementDetailScreen({ id }: { id: string }) {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["announcement", id],
-    queryFn: () => announcementApi.show(Number(id)),
-  });
+  const { data, isLoading, isError } = useQuery(announcementQueries.detail(id));
 
   const announcement = data?.data;
 
