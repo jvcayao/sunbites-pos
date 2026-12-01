@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-import { FormField } from "./pre-registration-detail-screen";
+import { DetailField } from "./pre-registration-detail-screen";
 
 import type { PreRegistrationDetail } from "@/types/pre-registration";
 
@@ -73,23 +73,23 @@ export function StudentDetailsSection({
         Student Details
       </h3>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="First Name">
+        <DetailField label="First Name">
           <Input
             value={firstName}
             onChange={(e) => onFirstNameChange(e.target.value)}
             disabled={!isEditable}
             className="h-9"
           />
-        </FormField>
-        <FormField label="Last Name">
+        </DetailField>
+        <DetailField label="Last Name">
           <Input
             value={lastName}
             onChange={(e) => onLastNameChange(e.target.value)}
             disabled={!isEditable}
             className="h-9"
           />
-        </FormField>
-        <FormField label="Grade Level">
+        </DetailField>
+        <DetailField label="Grade Level">
           <Select
             value={gradeLevel}
             onValueChange={(v) => v && onGradeLevelChange(v)}
@@ -106,8 +106,8 @@ export function StudentDetailsSection({
               ))}
             </SelectContent>
           </Select>
-        </FormField>
-        <FormField label="Section">
+        </DetailField>
+        <DetailField label="Section">
           <Input
             value={section ?? ""}
             onChange={(e) => onSectionChange(e.target.value || null)}
@@ -115,8 +115,8 @@ export function StudentDetailsSection({
             placeholder="Optional"
             className="h-9"
           />
-        </FormField>
-        <FormField label="Birthday">
+        </DetailField>
+        <DetailField label="Birthday">
           <Input
             type="date"
             value={birthday}
@@ -124,8 +124,8 @@ export function StudentDetailsSection({
             disabled={!isEditable}
             className="h-9"
           />
-        </FormField>
-        <FormField label="Enrollment Type">
+        </DetailField>
+        <DetailField label="Enrollment Type">
           <Input
             value={
               enrollmentType === "subscription"
@@ -135,8 +135,8 @@ export function StudentDetailsSection({
             disabled
             className="h-9"
           />
-        </FormField>
-        <FormField label="Allergies">
+        </DetailField>
+        <DetailField label="Allergies">
           <Input
             value={allergies ?? ""}
             onChange={(e) => onAllergiesChange(e.target.value || null)}
@@ -144,10 +144,10 @@ export function StudentDetailsSection({
             placeholder="None"
             className="h-9"
           />
-        </FormField>
+        </DetailField>
       </div>
       <div className="mt-4">
-        <FormField label="Notes">
+        <DetailField label="Notes">
           <Textarea
             value={notes ?? ""}
             onChange={(e) => onNotesChange(e.target.value || null)}
@@ -156,7 +156,7 @@ export function StudentDetailsSection({
             rows={3}
             className="resize-none"
           />
-        </FormField>
+        </DetailField>
       </div>
     </section>
   );

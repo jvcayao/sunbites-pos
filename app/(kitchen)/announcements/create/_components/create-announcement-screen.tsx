@@ -1,17 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError as SharedFieldError } from "@/components/shared/field-error";
+import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { announcementApi } from "@/lib/api/announcements";
 import { parentApi } from "@/lib/api/parents";
 import { userApi } from "@/lib/api/users";
@@ -41,52 +42,21 @@ function SectionCard({
   );
 }
 
-function FieldError({ error }: { error?: string }) {
-  if (!error) return null;
-  return (
-    <p
-      role="alert"
-      className="mt-1 flex items-center gap-1 text-xs text-destructive"
-    >
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      {error}
-    </p>
-  );
+// This screen always showed the error icon and always set
+// showOptionalHint/htmlFor -- preserved via the shared flags.
+function FieldError(
+  props: Omit<ComponentProps<typeof SharedFieldError>, "icon">,
+) {
+  return <SharedFieldError {...props} icon />;
 }
 
-function FormField({
-  label,
-  htmlFor,
-  required,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  required?: boolean;
-  hint?: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={htmlFor}>
-        {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
-        {!required && (
-          <span className="ml-1 font-normal text-muted-foreground">
-            (optional)
-          </span>
-        )}
-      </Label>
-      {children}
-      {hint && !error && (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      )}
-      <FieldError error={error} />
-    </div>
-  );
+function FormField(
+  props: Omit<
+    ComponentProps<typeof SharedFormField>,
+    "errorIcon" | "showOptionalHint"
+  >,
+) {
+  return <SharedFormField {...props} errorIcon showOptionalHint />;
 }
 
 // ---------------------------------------------------------------------------

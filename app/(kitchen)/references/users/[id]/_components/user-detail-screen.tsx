@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -14,8 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/users/role-badge";
 import { branchApi } from "@/lib/api/branches";
@@ -116,32 +116,12 @@ export function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function FieldError({ error }: { error?: string[] }) {
-  if (!error?.length) return null;
-  return <p className="mt-1 text-xs text-destructive">{error[0]}</p>;
-}
-
-export function FormField({
-  label,
-  required,
-  children,
-  error,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-  error?: string[];
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>
-        {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
-      </Label>
-      {children}
-      <FieldError error={error} />
-    </div>
-  );
+// This screen never set htmlFor/hint/errorIcon -- plain-text FieldError,
+// no icon/role="alert" -- preserved via the shared component's default.
+export function FormField(
+  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
+) {
+  return <SharedFormField {...props} />;
 }
 
 export function StatusDot({ isActive }: { isActive: boolean }) {

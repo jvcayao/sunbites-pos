@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { branchApi } from "@/lib/api/branches";
 import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
@@ -90,40 +89,11 @@ export function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function FieldError({ error }: { error?: string[] }) {
-  if (!error?.length) return null;
-  return (
-    <p
-      role="alert"
-      className="mt-1 flex items-center gap-1 text-xs text-destructive"
-    >
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-      {error[0]}
-    </p>
-  );
-}
-
-export function FormField({
-  label,
-  required,
-  children,
-  error,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-  error?: string[];
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>
-        {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
-      </Label>
-      {children}
-      <FieldError error={error} />
-    </div>
-  );
+// This screen never set htmlFor/hint and always showed the error icon.
+export function FormField(
+  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
+) {
+  return <SharedFormField {...props} errorIcon />;
 }
 
 // ---------------------------------------------------------------------------

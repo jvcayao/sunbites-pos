@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2, Printer, UserPlus } from "lucide-react";
+import { CheckCircle2, Printer, UserPlus } from "lucide-react";
 import { QRCode } from "react-qr-code";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FieldError as SharedFieldError } from "@/components/shared/field-error";
+import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { studentApi } from "@/lib/api/students";
 import { useAuthStore } from "@/lib/store/auth";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
@@ -174,43 +175,18 @@ export function SectionCard({
   );
 }
 
-export function FieldError({ error }: { error?: string[] | string }) {
-  const msg = Array.isArray(error) ? error[0] : error;
-  if (!msg) return null;
-  return (
-    <p
-      role="alert"
-      className="mt-1 flex items-center gap-1 text-xs text-destructive"
-    >
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-      {msg}
-    </p>
-  );
+// This screen always showed the error icon and always wired htmlFor --
+// preserved exactly via the shared components' flags.
+export function FieldError(
+  props: Omit<ComponentProps<typeof SharedFieldError>, "icon">,
+) {
+  return <SharedFieldError {...props} icon />;
 }
 
-export function FormField({
-  label,
-  htmlFor,
-  required,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  required?: boolean;
-  error?: string[] | string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={htmlFor}>
-        {label}
-        {required && <span className="ml-0.5 text-destructive">*</span>}
-      </Label>
-      {children}
-      <FieldError error={error} />
-    </div>
-  );
+export function FormField(
+  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
+) {
+  return <SharedFormField {...props} errorIcon />;
 }
 
 // ---------------------------------------------------------------------------

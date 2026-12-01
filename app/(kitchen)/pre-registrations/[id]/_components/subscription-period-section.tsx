@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { FormField } from "./pre-registration-detail-screen";
+import { DetailField } from "./pre-registration-detail-screen";
 
 const SCHOOL_MONTHS = [
   { value: "june", label: "June" },
@@ -51,7 +51,7 @@ export function SubscriptionPeriodSection({
         Subscription Period
       </h3>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Start Month">
+        <DetailField label="Start Month">
           <Select
             value={startMonth ?? ""}
             onValueChange={(v) => onStartMonthChange(v || null)}
@@ -68,8 +68,8 @@ export function SubscriptionPeriodSection({
               ))}
             </SelectContent>
           </Select>
-        </FormField>
-        <FormField label="Start Year">
+        </DetailField>
+        <DetailField label="Start Year">
           <Input
             type="number"
             value={startYear ?? ""}
@@ -80,8 +80,8 @@ export function SubscriptionPeriodSection({
             placeholder="e.g. 2025"
             className="h-9"
           />
-        </FormField>
-        <FormField label="End Month">
+        </DetailField>
+        <DetailField label="End Month">
           <Select
             value={endMonth ?? ""}
             onValueChange={(v) => onEndMonthChange(v || null)}
@@ -98,8 +98,8 @@ export function SubscriptionPeriodSection({
               ))}
             </SelectContent>
           </Select>
-        </FormField>
-        <FormField label="End Year">
+        </DetailField>
+        <DetailField label="End Year">
           <Input
             type="number"
             value={endYear ?? ""}
@@ -110,7 +110,7 @@ export function SubscriptionPeriodSection({
             placeholder="e.g. 2026"
             className="h-9"
           />
-        </FormField>
+        </DetailField>
       </div>
     </section>
   );
