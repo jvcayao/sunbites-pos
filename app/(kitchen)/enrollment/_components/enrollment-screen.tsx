@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FieldError as SharedFieldError } from "@/components/shared/field-error";
 import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { studentApi } from "@/lib/api/students";
+import { enrollmentQueries } from "@/lib/queries/enrollment";
 import { useAuthStore } from "@/lib/store/auth";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 
@@ -220,10 +221,9 @@ export function EnrollmentScreen() {
   const [enrolledResult, setEnrolledResult] =
     useState<EnrolledStudentResponse | null>(null);
 
-  const { data: formData, isLoading: isLoadingFormData } = useQuery({
-    queryKey: ["enrollment-form-data"],
-    queryFn: () => studentApi.enrollmentFormData(),
-  });
+  const { data: formData, isLoading: isLoadingFormData } = useQuery(
+    enrollmentQueries.formData(),
+  );
 
   const mutation = useMutation({
     mutationFn: (data: EnrollFormData) =>
