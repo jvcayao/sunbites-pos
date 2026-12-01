@@ -14,7 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SummaryCard } from "@/components/shared/summary-card";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import {
   formatPeso,
   formatDateTime,
@@ -34,43 +35,12 @@ import { CreditTableRow } from "./credit-row";
 // Re-exported for credit-row.tsx, which imports these from this module.
 export { formatPeso, formatDateTime, getDateRange };
 
-export function SummaryCard({
-  label,
-  value,
-  colorClass,
-}: {
-  label: string;
-  value: string;
-  colorClass?: string;
-}) {
-  return (
-    <div className={cn("rounded-xl border bg-card p-4", colorClass)}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
-    </div>
-  );
-}
-
 const PRESETS: { value: DatePreset; label: string }[] = [
   { value: "today", label: "Today" },
   { value: "this_week", label: "This Week" },
   { value: "this_month", label: "This Month" },
   { value: "custom", label: "Custom" },
 ];
-
-export function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 7 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -329,7 +299,7 @@ export function CreditsReportScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={7} />
                 ))
               ) : !rows?.length ? (
                 <tr>

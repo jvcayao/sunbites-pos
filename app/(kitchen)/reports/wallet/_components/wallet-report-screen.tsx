@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SummaryCard } from "@/components/shared/summary-card";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { reportApi, exportReport } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
@@ -21,37 +22,6 @@ import { WalletHistoryPanel } from "../wallet-history-panel";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function SummaryCard({
-  label,
-  value,
-  colorClass,
-}: {
-  label: string;
-  value: string;
-  colorClass?: string;
-}) {
-  return (
-    <div className={cn("rounded-xl border bg-card p-4", colorClass)}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -268,7 +238,7 @@ export function WalletReportScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={8} />
                 ))
               ) : !rows?.length ? (
                 <tr>

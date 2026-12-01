@@ -12,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SummaryCard } from "@/components/shared/summary-card";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import {
   formatPeso,
   formatDateTime,
@@ -65,37 +66,6 @@ export function PaymentBadge({ method }: { method: string }) {
     >
       {method}
     </span>
-  );
-}
-
-function SummaryCard({
-  label,
-  value,
-  colorClass,
-}: {
-  label: string;
-  value: string;
-  colorClass?: string;
-}) {
-  return (
-    <div className={cn("rounded-xl border bg-card p-4", colorClass)}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
   );
 }
 
@@ -331,7 +301,7 @@ export function SalesReportScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={8} />
                 ))
               ) : !data?.data?.length ? (
                 <tr>
