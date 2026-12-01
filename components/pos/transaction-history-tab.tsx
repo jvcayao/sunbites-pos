@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { orderApi } from "@/lib/api/orders";
+import {
+  transactionKeys,
+  transactionQueries,
+} from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
 import {
   Table,
@@ -79,16 +83,15 @@ export function TransactionHistoryTab({ className }: Props) {
     student_search: filterStudent || undefined,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["pos-transactions", params],
-    queryFn: () => orderApi.transactions(params),
-  });
+  const { data, isLoading, isError } = useQuery(
+    transactionQueries.list(params),
+  );
 
   const voidMutation = useMutation({
     mutationFn: ({ orderId, reason }: { orderId: number; reason: string }) =>
       orderApi.void(orderId, { void_reason: reason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-transactions"] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       setVoidingOrder(null);
       toast.success("Transaction voided.");
     },

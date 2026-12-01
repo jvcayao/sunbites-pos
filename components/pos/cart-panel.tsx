@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { cn } from "@/lib/utils";
 import { orderApi } from "@/lib/api/orders";
+import { transactionKeys } from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
 import { Button } from "@/components/ui/button";
@@ -115,7 +116,7 @@ export function CartPanel({ onOrderComplete, className }: Props) {
   const checkoutMutation = useMutation({
     mutationFn: orderApi.checkout,
     onSuccess: ({ order }) => {
-      queryClient.invalidateQueries({ queryKey: ["pos-transactions"] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       clearCart();
       setAmountTendered("");
       setReferenceNumber("");
