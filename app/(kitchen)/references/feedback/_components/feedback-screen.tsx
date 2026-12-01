@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { feedbackApi } from "@/lib/api/feedback";
+import { feedbackKeys, feedbackQueries } from "@/lib/queries/feedback";
 import { cn } from "@/lib/utils";
 
 import { FeedbackDetailSheet } from "./feedback-detail-sheet";
@@ -96,26 +97,19 @@ export function FeedbackScreen() {
     }, 300);
   }, []);
 
-  const queryKey = [
-    "feedback",
-    { search: debouncedSearch, is_read: unreadOnly ? false : undefined, page },
-  ];
-
-  const { data, isLoading, isError } = useQuery({
-    queryKey,
-    queryFn: () =>
-      feedbackApi.list({
-        search: debouncedSearch || undefined,
-        is_read: unreadOnly ? false : undefined,
-        page,
-      }),
-  });
+  const { data, isLoading, isError } = useQuery(
+    feedbackQueries.list({
+      search: debouncedSearch,
+      is_read: unreadOnly ? false : undefined,
+      page,
+    }),
+  );
 
   const replyMutation = useMutation({
     mutationFn: ({ id, reply }: { id: number; reply: string }) =>
       feedbackApi.reply(id, reply),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["feedback"] });
+      queryClient.invalidateQueries({ queryKey: feedbackKeys.all });
       toast.success("Reply sent.");
       setSelectedFeedback(null);
     },
@@ -127,7 +121,7 @@ export function FeedbackScreen() {
   const markReadMutation = useMutation({
     mutationFn: (id: number) => feedbackApi.markRead(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["feedback"] });
+      queryClient.invalidateQueries({ queryKey: feedbackKeys.all });
       toast.success("Marked as read.");
       setSelectedFeedback((prev) => (prev ? { ...prev, is_read: true } : null));
     },
