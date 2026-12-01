@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { getDefaultSchoolYear, getDefaultSchoolMonth } from "@/lib/format";
 import { reportApi } from "@/lib/api/reports";
 import { cn } from "@/lib/utils";
@@ -78,18 +78,6 @@ export function PaymentStatusBadge({
     >
       {label}
     </span>
-  );
-}
-
-export function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
   );
 }
 
@@ -277,7 +265,7 @@ export function SubscriptionReportScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={8} />
                 ))
               ) : !rows?.length ? (
                 <tr>

@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { formatDateTime, getDateRange, type DatePreset } from "@/lib/format";
 import { reportApi } from "@/lib/api/reports";
 import { useAuthStore } from "@/lib/store/auth";
@@ -73,18 +73,6 @@ const CATEGORIES = [
   "inventory",
   "users",
 ];
-
-function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -270,7 +258,7 @@ export function ActivityLogScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={6} />
                 ))
               ) : !rows?.length ? (
                 <tr>

@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { preRegistrationApi } from "@/lib/api/pre-registrations";
 import { formatDate, getDateRange, type DatePreset } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -48,22 +48,6 @@ const STATUS_BADGE: Record<Status, string> = {
   rejected: "bg-red-100 text-red-700 border-red-300",
   expired: "bg-muted text-muted-foreground border-border",
 };
-
-// ---------------------------------------------------------------------------
-// Skeleton
-// ---------------------------------------------------------------------------
-
-function TableRowSkeleton() {
-  return (
-    <tr>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <Skeleton className="h-4 w-full" />
-        </td>
-      ))}
-    </tr>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page
@@ -252,7 +236,7 @@ export function PreRegistrationsScreen() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRowSkeleton key={i} />
+                  <TableRowSkeleton key={i} columns={6} />
                 ))
               ) : !data?.data?.length ? (
                 <tr>
