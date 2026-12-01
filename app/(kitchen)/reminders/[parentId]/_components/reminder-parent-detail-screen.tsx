@@ -6,7 +6,7 @@ import { ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { reminderApi } from "@/lib/api/reminders";
+import { reminderQueries } from "@/lib/queries/reminders";
 import { cn } from "@/lib/utils";
 
 import type {
@@ -112,10 +112,7 @@ export function ReminderParentDetailScreen({ parentId }: { parentId: string }) {
     data: parent,
     isLoading,
     isError,
-  } = useQuery({
-    queryKey: ["reminder-parent", parentId],
-    queryFn: () => reminderApi.parentDetail(Number(parentId)),
-  });
+  } = useQuery(reminderQueries.parent(parentId));
 
   if (isLoading) {
     return (

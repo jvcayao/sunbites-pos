@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reminderApi } from "@/lib/api/reminders";
+import { reminderKeys, reminderQueries } from "@/lib/queries/reminders";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -163,8 +164,7 @@ export function RemindersScreen() {
   };
 
   const { data, isLoading } = useQuery({
-    queryKey: ["eligible-parents", activeBranch?.id, queryParams],
-    queryFn: () => reminderApi.eligibleParents(queryParams),
+    ...reminderQueries.eligibleParents(activeBranch?.id, queryParams),
     enabled: !!activeBranch,
   });
 
@@ -206,9 +206,9 @@ export function RemindersScreen() {
       setSelectedIds(new Set());
       setDuplicateDialog(false);
       queryClient.invalidateQueries({
-        queryKey: ["eligible-parents", activeBranch?.id],
+        queryKey: reminderKeys.eligibleParentsByBranch(activeBranch?.id),
       });
-      queryClient.invalidateQueries({ queryKey: ["reminder-bell-count"] });
+      queryClient.invalidateQueries({ queryKey: reminderKeys.bellCountAll });
     },
     onError: () => {
       toast.error("Failed to send reminders. Please try again.");
