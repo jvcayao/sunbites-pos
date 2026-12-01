@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { FormField as SharedFormField } from "@/components/shared/form-field";
+import { SectionHeading } from "@/components/shared/section-heading";
 import { branchApi } from "@/lib/api/branches";
 import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
@@ -81,13 +82,7 @@ export type SetField = <K extends keyof FormData>(
 // Helpers
 // ---------------------------------------------------------------------------
 
-export function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-4 border-b border-border pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
-      {children}
-    </h2>
-  );
-}
+export { SectionHeading };
 
 // This screen never set htmlFor/hint and always showed the error icon.
 export function FormField(

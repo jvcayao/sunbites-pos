@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
+import { InfoRow } from "@/components/shared/info-row";
 import { parentApi } from "@/lib/api/parents";
 import { parsePositiveInt } from "@/lib/format";
 
@@ -35,17 +36,6 @@ function DetailSkeleton() {
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-40 w-full rounded-xl" />
       <Skeleton className="h-64 w-full rounded-xl" />
-    </div>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div className="py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-foreground">
-        {value ?? "—"}
-      </p>
     </div>
   );
 }
@@ -290,8 +280,8 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-x-8 sm:grid-cols-2 divide-y divide-border">
-          <InfoRow label="Phone" value={parent.phone} />
-          <InfoRow label="Address" value={parent.address} />
+          <InfoRow label="Phone" value={parent.phone} preserveEmptyString />
+          <InfoRow label="Address" value={parent.address} preserveEmptyString />
           <InfoRow
             label="Member Since"
             value={new Date(parent.created_at).toLocaleDateString("en-PH", {
@@ -299,6 +289,7 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
               month: "long",
               day: "numeric",
             })}
+            preserveEmptyString
           />
           {parent.deleted_at && (
             <InfoRow
@@ -308,6 +299,7 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
                 month: "long",
                 day: "numeric",
               })}
+              preserveEmptyString
             />
           )}
         </div>

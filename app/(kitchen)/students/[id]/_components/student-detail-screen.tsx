@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InfoRow } from "@/components/shared/info-row";
 import { studentApi } from "@/lib/api/students";
 import { getSchoolYear, parsePositiveInt } from "@/lib/format";
 import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
@@ -41,7 +42,6 @@ import { ChangeTypeDialog } from "./change-type-dialog";
 import { ContactsTab } from "./contacts-tab";
 import { DetailSkeleton } from "./detail-skeleton";
 import { EditProfileForm } from "./edit-profile-form";
-import { InfoRow } from "./info-row";
 import { OrderHistoryTab } from "./order-history-tab";
 import { PaymentTab } from "./payment-tab";
 import { SettleCreditDialog } from "./settle-credit-dialog";

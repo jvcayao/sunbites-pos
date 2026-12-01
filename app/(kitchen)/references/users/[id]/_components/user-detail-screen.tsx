@@ -16,11 +16,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormField as SharedFormField } from "@/components/shared/form-field";
+import { InfoRow } from "@/components/shared/info-row";
+import { SectionHeading } from "@/components/shared/section-heading";
+import { StatusDot } from "@/components/shared/status-dot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/users/role-badge";
 import { branchApi } from "@/lib/api/branches";
 import { userApi } from "@/lib/api/users";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
 
 import { BranchesTab } from "./branches-tab";
@@ -108,13 +110,7 @@ function userToFormData(user: StaffUser): EditFormData {
 // Shared sub-components
 // ---------------------------------------------------------------------------
 
-export function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-4 border-b border-border pb-2 text-xs font-extrabold uppercase tracking-wider text-primary">
-      {children}
-    </h2>
-  );
-}
+export { SectionHeading, StatusDot, InfoRow };
 
 // This screen never set htmlFor/hint/errorIcon -- plain-text FieldError,
 // no icon/role="alert" -- preserved via the shared component's default.
@@ -122,39 +118,6 @@ export function FormField(
   props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
 ) {
   return <SharedFormField {...props} />;
-}
-
-export function StatusDot({ isActive }: { isActive: boolean }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span
-        className={cn(
-          "inline-block h-2 w-2 rounded-full",
-          isActive ? "bg-green-500" : "bg-muted-foreground/40",
-        )}
-      />
-      <span className={cn("text-sm", !isActive && "text-muted-foreground")}>
-        {isActive ? "Active" : "Inactive"}
-      </span>
-    </span>
-  );
-}
-
-export function InfoRow({
-  label,
-  value,
-}: {
-  label: string;
-  value?: string | null;
-}) {
-  return (
-    <div className="py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-foreground">
-        {value || "—"}
-      </p>
-    </div>
-  );
 }
 
 export function DetailSkeleton() {
