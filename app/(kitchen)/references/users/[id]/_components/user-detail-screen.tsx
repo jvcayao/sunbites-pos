@@ -21,7 +21,7 @@ import { SectionHeading } from "@/components/shared/section-heading";
 import { StatusDot } from "@/components/shared/status-dot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/users/role-badge";
-import { branchApi } from "@/lib/api/branches";
+import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
 import { userKeys, userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
@@ -166,10 +166,9 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
     isError,
   } = useQuery(userQueries.detail(userId));
 
-  const { data: branches = [], isError: isBranchError } = useQuery({
-    queryKey: ["branches"],
-    queryFn: branchApi.list,
-  });
+  const { data: branches = [], isError: isBranchError } = useQuery(
+    branchQueries.list(),
+  );
 
   const updateMutation = useMutation({
     mutationFn: (data: Parameters<typeof userApi.update>[1]) =>

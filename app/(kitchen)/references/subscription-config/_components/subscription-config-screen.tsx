@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { studentApi } from "@/lib/api/students";
+import { branchQueries } from "@/lib/queries/branches";
 import { systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
 
@@ -59,8 +59,7 @@ export function SubscriptionConfigScreen() {
   }, [isAdmin, router]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["branch-monthly-amounts", year],
-    queryFn: () => studentApi.getBranchMonthlyAmounts(year),
+    ...branchQueries.monthlyAmounts(year),
     enabled: isAdmin,
   });
 

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { studentApi } from "@/lib/api/students";
+import { branchKeys } from "@/lib/queries/branches";
 
 import type { BranchMonthlyAmountConfig } from "@/types/student";
 
@@ -25,7 +26,7 @@ export function ConfigRow({ row, year, onEdit }: ConfigRowProps) {
     mutationFn: () => studentApi.deleteBranchMonthlyAmount(row.id!),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["branch-monthly-amounts", year],
+        queryKey: branchKeys.monthlyAmounts(year),
       });
     },
   });

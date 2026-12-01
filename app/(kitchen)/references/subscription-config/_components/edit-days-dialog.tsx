@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { studentApi } from "@/lib/api/students";
+import { branchKeys } from "@/lib/queries/branches";
 
 import type { ApiError } from "@/types/auth";
 import type { BranchMonthlyAmountConfig } from "@/types/student";
@@ -82,7 +83,7 @@ export function EditDaysDialog({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["branch-monthly-amounts", year],
+        queryKey: branchKeys.monthlyAmounts(year),
       });
       onClose();
     },

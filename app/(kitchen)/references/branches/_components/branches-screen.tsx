@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { branchApi } from "@/lib/api/branches";
+import { branchKeys, branchQueries } from "@/lib/queries/branches";
 import { useAuthStore } from "@/lib/store/auth";
 
 import type { AdminBranch } from "@/types/branch";
@@ -75,7 +76,7 @@ function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
         address: data.address ?? null,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["branches-admin"] });
+      queryClient.invalidateQueries({ queryKey: branchKeys.admin });
       onClose();
     },
   });
@@ -226,7 +227,7 @@ function BranchCard({ branch, onEdit }: BranchCardProps) {
     mutationFn: () => branchApi.toggle(branch.id),
     onSuccess: () => {
       setToggleError(null);
-      queryClient.invalidateQueries({ queryKey: ["branches-admin"] });
+      queryClient.invalidateQueries({ queryKey: branchKeys.admin });
     },
     onError: (err: ApiError) => {
       setToggleError(err.message ?? "Failed to update branch status.");
@@ -346,8 +347,7 @@ export function BranchesScreen() {
   }, [user, router]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["branches-admin"],
-    queryFn: () => branchApi.listForAdmin(),
+    ...branchQueries.admin(),
     enabled: user?.roles.includes("admin") === true,
   });
 

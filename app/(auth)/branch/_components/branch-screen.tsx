@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { AuthLayout } from "@/components/layouts/auth-layout";
 import { authApi } from "@/lib/api/auth";
-import { branchApi } from "@/lib/api/branches";
+import { branchQueries } from "@/lib/queries/branches";
 import { getHomeRoute } from "@/lib/auth-utils";
 import { useAuthStore } from "@/lib/store/auth";
 
@@ -22,8 +22,7 @@ export function BranchScreen() {
 
   // Admins can work from any branch — fetch the full list instead of relying on assigned branches
   const { data: allBranches } = useQuery({
-    queryKey: ["branches"],
-    queryFn: () => branchApi.list(),
+    ...branchQueries.list(),
     enabled: isAdmin,
   });
 

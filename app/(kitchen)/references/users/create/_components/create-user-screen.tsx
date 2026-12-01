@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { branchApi } from "@/lib/api/branches";
+import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
 
@@ -103,10 +103,9 @@ export function CreateUserScreen() {
   const [values, setValues] = useState<Partial<FormData>>({ branch_ids: [] });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  const { data: branches = [], isError: isBranchError } = useQuery({
-    queryKey: ["branches"],
-    queryFn: branchApi.list,
-  });
+  const { data: branches = [], isError: isBranchError } = useQuery(
+    branchQueries.list(),
+  );
 
   const mutation = useMutation({
     mutationFn: userApi.create,
