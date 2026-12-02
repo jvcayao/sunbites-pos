@@ -10,39 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { inventoryApi } from "@/lib/api/inventory";
 import { inventoryKeys } from "@/lib/queries/inventory";
+import { createItemSchema } from "@/lib/validation/inventory";
 
 import type { ApiError } from "@/types/auth";
 import type { CreateInventoryItemPayload } from "@/types/inventory";
-
-const optionalPositiveNumber = z
-  .string()
-  .optional()
-  .transform((v) => (v === "" ? undefined : v))
-  .refine(
-    (v) => v === undefined || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0),
-    "Must be a valid number",
-  );
-
-const createItemSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  quantity: z
-    .string()
-    .min(1, "Quantity is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0,
-      "Must be a valid number",
-    ),
-  unit: z.string().min(1, "Unit is required"),
-  restock_threshold: z
-    .string()
-    .min(1, "Low alert quantity is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0,
-      "Must be a valid number",
-    ),
-  overstock_threshold: optionalPositiveNumber,
-  cost_per_unit: optionalPositiveNumber,
-});
 
 type CreateItemForm = {
   name: string;
@@ -87,7 +58,7 @@ export function AddItemForm() {
     e.preventDefault();
     const result = createItemSchema.safeParse(form);
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors);
+      setErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
     setErrors({});

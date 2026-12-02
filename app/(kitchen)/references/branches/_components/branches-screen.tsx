@@ -22,21 +22,13 @@ import { branchApi } from "@/lib/api/branches";
 import { branchKeys, branchQueries } from "@/lib/queries/branches";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
+import {
+  editBranchSchema,
+  type EditBranchForm,
+} from "@/lib/validation/branches";
 
 import type { AdminBranch } from "@/types/branch";
 import type { ApiError } from "@/types/auth";
-
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
-
-const editBranchSchema = z.object({
-  name: z.string().min(1, "Branch name is required"),
-  gcash_number: z.string().max(20).nullable().optional(),
-  address: z.string().max(255).nullable().optional(),
-});
-
-type EditBranchForm = z.infer<typeof editBranchSchema>;
 
 // ---------------------------------------------------------------------------
 // Edit Branch Dialog
@@ -86,7 +78,7 @@ function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
     e.preventDefault();
     const result = editBranchSchema.safeParse(values);
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors);
+      setErrors(z.flattenError(result.error).fieldErrors);
       toast.error("Please fix the highlighted fields before continuing.");
       return;
     }

@@ -10,6 +10,10 @@ import { inventoryApi } from "@/lib/api/inventory";
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
 import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
 import { menuKeys } from "@/lib/queries/menu";
+import {
+  adjustStockSchema,
+  type AdjustStockForm,
+} from "@/lib/validation/inventory";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,21 +53,6 @@ const MANUAL_LOG_TYPES: { value: InventoryLogType; label: string }[] = [
   { value: "waste", label: "Waste" },
   { value: "manual", label: "Manual" },
 ];
-
-const adjustStockSchema = z.object({
-  direction: z.enum(["add", "deduct"] as const),
-  type: z.enum(["restock", "waste", "manual"] as const),
-  quantity: z
-    .string()
-    .min(1, "Quantity is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0,
-      "Must be greater than 0",
-    ),
-  reason: z.string().min(1, "Reason is required"),
-});
-
-type AdjustStockForm = z.infer<typeof adjustStockSchema>;
 
 interface StockAdjustmentModalProps {
   item: InventoryItem | null;
@@ -113,7 +102,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     e.preventDefault();
     const result = adjustStockSchema.safeParse(values);
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors);
+      setErrors(z.flattenError(result.error).fieldErrors);
       toast.error("Please fix the highlighted fields before continuing.");
       return;
     }

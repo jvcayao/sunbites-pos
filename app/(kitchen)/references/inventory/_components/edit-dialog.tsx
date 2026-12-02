@@ -17,35 +17,13 @@ import { Label } from "@/components/ui/label";
 import { inventoryApi } from "@/lib/api/inventory";
 import { inventoryKeys } from "@/lib/queries/inventory";
 import { menuKeys } from "@/lib/queries/menu";
+import { editItemSchema } from "@/lib/validation/inventory";
 
 import type { ApiError } from "@/types/auth";
 import type {
   InventoryItem,
   UpdateInventoryItemPayload,
 } from "@/types/inventory";
-
-const optionalPositiveNumber = z
-  .string()
-  .optional()
-  .transform((v) => (v === "" ? undefined : v))
-  .refine(
-    (v) => v === undefined || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0),
-    "Must be a valid number",
-  );
-
-const editItemSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  unit: z.string().min(1, "Unit is required"),
-  restock_threshold: z
-    .string()
-    .min(1, "Low alert quantity is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0,
-      "Must be a valid number",
-    ),
-  overstock_threshold: optionalPositiveNumber,
-  cost_per_unit: optionalPositiveNumber,
-});
 
 type EditItemForm = {
   name: string;
@@ -103,7 +81,7 @@ export function EditDialog({ item, onClose }: EditDialogProps) {
     e.preventDefault();
     const result = editItemSchema.safeParse(values);
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors);
+      setErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
     setErrors({});
