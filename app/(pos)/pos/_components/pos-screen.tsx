@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
+import { can, type Capability } from "@/lib/permissions";
 import { usePosKeyboardShortcuts } from "@/hooks/use-pos-keyboard-shortcuts";
 import { AppHeader } from "@/components/navigation/app-header";
 import { AppNavSheet } from "@/components/navigation/app-nav-sheet";
@@ -27,17 +28,17 @@ type ActiveTab = "pos" | "transactions" | "menu-mgmt" | "inventory";
 interface TabConfig {
   id: ActiveTab;
   label: string;
-  requiresRole?: string[];
+  requiresCapability?: Capability;
 }
 
 const TABS: TabConfig[] = [
   { id: "pos", label: "POS" },
   { id: "transactions", label: "Transactions" },
-  { id: "menu-mgmt", label: "Menu Mgmt", requiresRole: ["admin", "manager"] },
+  { id: "menu-mgmt", label: "Menu Mgmt", requiresCapability: "pos.menu-tab" },
   {
     id: "inventory",
     label: "Inventory",
-    requiresRole: ["admin", "manager", "supervisor"],
+    requiresCapability: "pos.inventory-tab",
   },
 ];
 
@@ -92,8 +93,8 @@ export function PosScreen() {
   }
 
   const visibleTabs = TABS.filter((tab) => {
-    if (!tab.requiresRole) return true;
-    return tab.requiresRole.some((role) => user?.roles.includes(role));
+    if (!tab.requiresCapability) return true;
+    return can(user, tab.requiresCapability);
   });
 
   return (
@@ -151,7 +152,7 @@ export function PosScreen() {
       {/* Menu management tab */}
       {activeTab === "menu-mgmt" && (
         <div className="flex-1 overflow-y-auto p-4">
-          {user?.roles.includes("admin") || user?.roles.includes("manager") ? (
+          {can(user, "pos.menu-tab") ? (
             <MenuMgmtTab />
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -164,9 +165,7 @@ export function PosScreen() {
       {/* Inventory tab */}
       {activeTab === "inventory" && (
         <div className="flex-1 overflow-y-auto p-4">
-          {user?.roles.includes("admin") ||
-          user?.roles.includes("manager") ||
-          user?.roles.includes("supervisor") ? (
+          {can(user, "pos.inventory-tab") ? (
             <InventoryTab />
           ) : (
             <p className="text-sm text-muted-foreground">

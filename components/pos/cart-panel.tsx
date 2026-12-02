@@ -10,6 +10,7 @@ import { orderApi } from "@/lib/api/orders";
 import { transactionKeys } from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
+import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CartItemRow } from "@/components/pos/cart-item-row";
@@ -57,8 +58,7 @@ export function CartPanel({ onOrderComplete, className }: Props) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [useCredit, setUseCredit] = useState(false);
 
-  const canApplyDiscount =
-    user?.roles.includes("admin") || user?.roles.includes("manager");
+  const canApplyDiscount = can(user, "pos.discount");
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,

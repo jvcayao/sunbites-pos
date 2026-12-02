@@ -11,6 +11,7 @@ import {
   transactionQueries,
 } from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import {
   Table,
   TableBody,
@@ -72,10 +73,7 @@ export function TransactionHistoryTab({ className }: Props) {
   const [filterStudent, setFilterStudent] = useState("");
   const [voidingOrder, setVoidingOrder] = useState<Order | null>(null);
 
-  const canVoid =
-    user?.roles.includes("admin") ||
-    user?.roles.includes("manager") ||
-    user?.roles.includes("supervisor");
+  const canVoid = can(user, "pos.void-order");
 
   const params: TransactionListParams = {
     date: filterDate || undefined,

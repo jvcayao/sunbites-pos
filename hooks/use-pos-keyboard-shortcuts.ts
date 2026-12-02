@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
+import { can } from "@/lib/permissions";
 
 import type { OrderPaymentMethod } from "@/types/order";
 
@@ -29,10 +30,7 @@ export function usePosKeyboardShortcuts({
   const user = useAuthStore((s) => s.user);
   const { items, isWalkIn, setPaymentMethod, removeItem } = useCartStore();
 
-  const canDeleteLastItem =
-    user?.roles.includes("admin") ||
-    user?.roles.includes("manager") ||
-    user?.roles.includes("supervisor");
+  const canDeleteLastItem = can(user, "pos.delete-last-item");
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
