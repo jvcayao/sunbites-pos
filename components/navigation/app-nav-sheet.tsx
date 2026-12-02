@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { authApi } from "@/lib/api/auth";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { preRegistrationQueries } from "@/lib/queries/pre-registrations";
 import { mainNav, reportsNav, referencesNav } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";
@@ -85,12 +86,9 @@ export function AppNavSheet({ open, onOpenChange }: AppNavSheetProps) {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
-  const isSupervisor = user?.roles.includes("supervisor") ?? false;
-  const canSeeReminders = isAdmin || isManager || isSupervisor;
-  const canSeeAnnouncements = isAdmin || isManager || isSupervisor;
-  const canSeePreRegistrations = isAdmin || isManager || isSupervisor;
+  const canSeeReminders = can(user, "nav.reminders");
+  const canSeeAnnouncements = can(user, "nav.announcements");
+  const canSeePreRegistrations = can(user, "nav.pre-registrations");
 
   const { data: pendingCountData } = useQuery({
     ...preRegistrationQueries.pendingCount(),
@@ -116,20 +114,21 @@ export function AppNavSheet({ open, onOpenChange }: AppNavSheetProps) {
       return true;
     });
 
-  const reportsNavFiltered =
-    isAdmin || isManager
-      ? reportsNav
-      : reportsNav.filter((item) =>
-          SUPERVISOR_ALLOWED_REPORTS.includes(item.href),
-        );
-
-  const referencesNavFiltered = isAdmin
-    ? referencesNav
-    : referencesNav.filter(
-        (item) =>
-          item.href !== "/references/system-settings" &&
-          item.href !== "/references/users",
+  const reportsNavFiltered = can(user, "nav.reports-all")
+    ? reportsNav
+    : reportsNav.filter((item) =>
+        SUPERVISOR_ALLOWED_REPORTS.includes(item.href),
       );
+
+  const canSeeUsersNav = can(user, "nav.users");
+  const canSeeSystemSettingsNav = can(user, "nav.system-settings");
+
+  const referencesNavFiltered = referencesNav.filter((item) => {
+    if (item.href === "/references/system-settings")
+      return canSeeSystemSettingsNav;
+    if (item.href === "/references/users") return canSeeUsersNav;
+    return true;
+  });
 
   function handleClose() {
     onOpenChange(false);
