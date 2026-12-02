@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import { DowngradeConfirmDialog } from "./downgrade-confirm-dialog";
 
@@ -41,10 +42,14 @@ export function ChangeTypeDialog({
   const mutation = useMutation({
     mutationFn: () => studentApi.updateType(studentId, "subscription"),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
-      queryClient.invalidateQueries({ queryKey: ["students", "subscription"] });
       queryClient.invalidateQueries({
-        queryKey: ["students", "non_subscription"],
+        queryKey: studentKeys.detail(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.listByType("subscription"),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.listByType("non_subscription"),
       });
       toast.success("Student type updated successfully.");
       onClose();

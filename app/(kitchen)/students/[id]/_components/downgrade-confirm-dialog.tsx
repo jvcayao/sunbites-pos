@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys, studentQueries } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 
@@ -35,21 +36,24 @@ export function DowngradeConfirmDialog({
   const queryClient = useQueryClient();
 
   const { data: preview, isLoading: previewLoading } = useQuery({
-    queryKey: ["student-downgrade-preview", studentId],
-    queryFn: () => studentApi.downgradeSubscriptionPreview(studentId),
+    ...studentQueries.downgradePreview(studentId),
     enabled: open,
   });
 
   const mutation = useMutation({
     mutationFn: () => studentApi.downgradeSubscription(studentId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
       queryClient.invalidateQueries({
-        queryKey: ["student-payments", studentId],
+        queryKey: studentKeys.detail(studentId),
       });
-      queryClient.invalidateQueries({ queryKey: ["students", "subscription"] });
       queryClient.invalidateQueries({
-        queryKey: ["students", "non_subscription"],
+        queryKey: studentKeys.payments(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.listByType("subscription"),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.listByType("non_subscription"),
       });
       toast.success("Student switched to non-subscription.");
       onClose();
