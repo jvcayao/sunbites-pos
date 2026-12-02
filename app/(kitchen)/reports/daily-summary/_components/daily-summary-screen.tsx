@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { formatPeso } from "@/lib/format";
 
 // ---------------------------------------------------------------------------
@@ -29,17 +30,16 @@ export function DailySummaryScreen() {
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [date, setDate] = useState(todayString());
 
   const { data, isLoading, isError } = useQuery({
     ...reportQueries.dailySummary(date),
-    enabled: isAdmin || isManager,
+    enabled: canExport,
   });
 
-  if (!isAdmin && !isManager) {
+  if (!canExport) {
     return (
       <div className="p-6">
         <div className="rounded-xl border border-border bg-card p-8 text-center space-y-4">

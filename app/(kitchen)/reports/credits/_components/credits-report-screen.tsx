@@ -24,6 +24,7 @@ import {
 } from "@/lib/format";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { CreditTableRow } from "./credit-row";
@@ -50,8 +51,7 @@ export function CreditsReportScreen() {
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [preset, setPreset] = useState<DatePreset>("today");
   const [customFrom, setCustomFrom] = useState("");
@@ -75,10 +75,10 @@ export function CreditsReportScreen() {
 
   const { data, isLoading, isError } = useQuery({
     ...reportQueries.credits(params),
-    enabled: isAdmin || isManager,
+    enabled: canExport,
   });
 
-  if (!isAdmin && !isManager) {
+  if (!canExport) {
     return (
       <div className="p-6">
         <div className="rounded-xl border border-border bg-card p-8 text-center space-y-4">

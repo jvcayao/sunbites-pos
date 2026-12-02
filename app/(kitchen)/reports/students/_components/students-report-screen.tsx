@@ -18,6 +18,7 @@ import { FilterPillGroup } from "@/components/reports/filter-pill-group";
 import { exportReport } from "@/lib/api/reports";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { formatPeso } from "@/lib/format";
 
@@ -130,8 +131,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function StudentsReportScreen() {
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -230,7 +230,7 @@ export function StudentsReportScreen() {
           <p className="text-xs text-muted-foreground">Reports</p>
           <h1 className="text-xl font-bold text-foreground">Student Report</h1>
         </div>
-        {(isAdmin || isManager) && (
+        {canExport && (
           <Button
             variant="outline"
             size="sm"

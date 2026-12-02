@@ -23,6 +23,7 @@ import {
 import { exportReport } from "@/lib/api/reports";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { SalesRow } from "./sales-row";
@@ -56,8 +57,7 @@ export { PaymentBadge } from "@/components/shared/payment-badge";
 
 export function SalesReportScreen() {
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [preset, setPreset] = useState<DatePreset>("today");
   const [customFrom, setCustomFrom] = useState("");
@@ -97,7 +97,7 @@ export function SalesReportScreen() {
           <p className="text-xs text-muted-foreground">Reports</p>
           <h1 className="text-xl font-bold text-foreground">Sales Report</h1>
         </div>
-        {(isAdmin || isManager) && (
+        {canExport && (
           <Button
             variant="outline"
             size="sm"

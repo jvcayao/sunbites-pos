@@ -23,6 +23,7 @@ import {
 import { exportReport } from "@/lib/api/reports";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { BillingRow } from "./billing-row";
@@ -99,8 +100,7 @@ export function StatusBadge({
 
 export function BillingReportScreen() {
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [year, setYear] = useState(String(getDefaultSchoolYear()));
   const [schoolMonth, setSchoolMonth] = useState(getDefaultSchoolMonth("all"));
@@ -136,7 +136,7 @@ export function BillingReportScreen() {
           <p className="text-xs text-muted-foreground">Reports</p>
           <h1 className="text-xl font-bold text-foreground">Billing Report</h1>
         </div>
-        {(isAdmin || isManager) && (
+        {canExport && (
           <Button
             variant="outline"
             size="sm"

@@ -9,6 +9,7 @@ import { exportReport } from "@/lib/api/reports";
 import { inventoryQueries } from "@/lib/queries/inventory";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { CurrentStockSection } from "./current-stock-section";
@@ -144,8 +145,7 @@ function getPresetDates(preset: DatePreset): { from: string; to: string } {
 
 export function InventoryReportScreen() {
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   // Snapshot filters
   const [statusFilter, setStatusFilter] = useState("");
@@ -212,7 +212,7 @@ export function InventoryReportScreen() {
             Inventory Report
           </h1>
         </div>
-        {(isAdmin || isManager) && (
+        {canExport && (
           <Button
             variant="outline"
             size="sm"

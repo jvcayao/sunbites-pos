@@ -16,6 +16,7 @@ import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { exportReport } from "@/lib/api/reports";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { formatPeso, formatDateOrDash } from "@/lib/format";
 import { WalletHistoryPanel } from "../wallet-history-panel";
@@ -32,8 +33,7 @@ export function WalletReportScreen() {
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
+  const canExport = can(user, "reports.export");
 
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -54,11 +54,11 @@ export function WalletReportScreen() {
 
   const { data, isLoading, isError } = useQuery({
     ...reportQueries.wallet(params),
-    enabled: isAdmin || isManager,
+    enabled: canExport,
   });
 
   // Access guard for supervisor
-  if (!isAdmin && !isManager) {
+  if (!canExport) {
     return (
       <div className="p-6">
         <div className="rounded-xl border border-border bg-card p-8 text-center space-y-4">
@@ -92,7 +92,7 @@ export function WalletReportScreen() {
           <p className="text-xs text-muted-foreground">Reports</p>
           <h1 className="text-xl font-bold text-foreground">Wallet Report</h1>
         </div>
-        {(isAdmin || isManager) && (
+        {canExport && (
           <Button
             variant="outline"
             size="sm"
