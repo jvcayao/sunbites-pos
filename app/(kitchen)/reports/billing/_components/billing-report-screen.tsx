@@ -20,7 +20,8 @@ import {
   getDefaultSchoolYear,
   getDefaultSchoolMonth,
 } from "@/lib/format";
-import { reportApi, exportReport } from "@/lib/api/reports";
+import { exportReport } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -121,10 +122,7 @@ export function BillingReportScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-billing", params],
-    queryFn: () => reportApi.billing(params),
-  });
+  const { data, isLoading, isError } = useQuery(reportQueries.billing(params));
 
   const rows = data?.data;
   const summary = data?.summary;

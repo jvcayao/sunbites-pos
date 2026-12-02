@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { formatDateTime, getDateRange, type DatePreset } from "@/lib/format";
-import { reportApi } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -107,8 +107,7 @@ export function ActivityLogScreen() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-activity", params],
-    queryFn: () => reportApi.activity(params),
+    ...reportQueries.activity(params),
     enabled: isAdmin || isManager,
   });
 

@@ -7,7 +7,7 @@ import { AlertTriangle, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { reportApi } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { formatPeso } from "@/lib/format";
 
@@ -35,8 +35,7 @@ export function DailySummaryScreen() {
   const [date, setDate] = useState(todayString());
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-daily-summary", date],
-    queryFn: () => reportApi.dailySummary(date),
+    ...reportQueries.dailySummary(date),
     enabled: isAdmin || isManager,
   });
 

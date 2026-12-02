@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { FilterPillGroup } from "@/components/reports/filter-pill-group";
-import { exportReport, reportApi } from "@/lib/api/reports";
+import { exportReport } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 import { formatPeso } from "@/lib/format";
@@ -174,10 +175,7 @@ export function StudentsReportScreen() {
       : {}),
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-students", params],
-    queryFn: () => reportApi.students(params),
-  });
+  const { data, isLoading, isError } = useQuery(reportQueries.students(params));
 
   const rows = data?.data;
   const summary = data?.summary;

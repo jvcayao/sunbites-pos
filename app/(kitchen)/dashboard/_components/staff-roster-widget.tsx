@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { reportApi } from "@/lib/api/reports";
+import { reportKeys } from "@/lib/queries/reports";
 
 import { StatusBadge } from "./dashboard-screen";
 
@@ -30,7 +31,7 @@ export function StaffRosterWidget({ roster }: StaffRosterWidgetProps) {
     mutationFn: ({ userId, status }: { userId: number; status: string }) =>
       reportApi.updateStaffStatus(userId, status),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: reportKeys.dashboard });
     },
   });
 

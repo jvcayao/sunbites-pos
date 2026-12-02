@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
 import { getDefaultSchoolYear, getDefaultSchoolMonth } from "@/lib/format";
-import { reportApi } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { cn } from "@/lib/utils";
 
 import { FormerSubscribersSection } from "./former-subscribers-section";
@@ -105,10 +105,9 @@ export function SubscriptionReportScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-subscription", params],
-    queryFn: () => reportApi.subscriptionUsage(params),
-  });
+  const { data, isLoading, isError } = useQuery(
+    reportQueries.subscription(params),
+  );
 
   const rows = data?.data;
   const meta = data?.meta;

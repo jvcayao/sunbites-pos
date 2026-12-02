@@ -18,11 +18,12 @@ import { cn } from "@/lib/utils";
 
 import { historyRowClass, LogTypeBadge } from "./inventory-report-screen";
 
+import type { DatePreset } from "./inventory-report-screen";
 import type {
   InventoryHistoryState,
-  DatePreset,
-} from "./inventory-report-screen";
-import type { InventoryReportLog, PaginatedMeta } from "@/lib/api/reports";
+  InventoryReportLog,
+  PaginatedMeta,
+} from "@/lib/api/reports";
 import type { InventoryItem } from "@/types/inventory";
 
 const LOG_TYPES = [

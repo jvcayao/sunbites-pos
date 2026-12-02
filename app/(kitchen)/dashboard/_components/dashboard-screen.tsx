@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentBadge } from "@/components/shared/payment-badge";
-import { reportApi } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { cn } from "@/lib/utils";
 import { formatPeso, formatTime } from "@/lib/format";
 
@@ -57,8 +57,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function DashboardScreen() {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["dashboard"],
-    queryFn: reportApi.dashboard,
+    ...reportQueries.dashboard(),
     refetchInterval: 60_000,
   });
 

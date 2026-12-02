@@ -29,6 +29,7 @@ export type {
   InventoryReportLog,
   InventoryDiscrepancyRow,
   InventoryReportFilters,
+  InventoryHistoryState,
 } from "./reports/inventory";
 
 export { dailySummary } from "./reports/daily-summary";

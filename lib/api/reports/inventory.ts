@@ -47,6 +47,13 @@ export interface InventoryReportFilters {
   page?: number;
 }
 
+export interface InventoryHistoryState {
+  from: string;
+  to: string;
+  type: string;
+  item_id?: number;
+}
+
 export const inventory = (
   params?: Record<string, string | number | boolean | undefined>,
 ) =>

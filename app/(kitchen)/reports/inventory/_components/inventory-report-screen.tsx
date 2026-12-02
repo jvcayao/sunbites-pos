@@ -5,8 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { reportApi, exportReport } from "@/lib/api/reports";
+import { exportReport } from "@/lib/api/reports";
 import { inventoryQueries } from "@/lib/queries/inventory";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,10 @@ import { CurrentStockSection } from "./current-stock-section";
 import { DiscrepancySummarySection } from "./discrepancy-summary-section";
 import { LogHistorySection } from "./log-history-section";
 
-import type { InventoryReportStatus } from "@/lib/api/reports";
+import type {
+  InventoryHistoryState,
+  InventoryReportStatus,
+} from "@/lib/api/reports";
 
 // ---------------------------------------------------------------------------
 // Status Badge
@@ -160,10 +164,9 @@ export function InventoryReportScreen() {
   const [histPage, setHistPage] = useState(1);
 
   // Snapshot query
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-inventory"],
-    queryFn: () => reportApi.inventory(),
-  });
+  const { data, isLoading, isError } = useQuery(
+    reportQueries.inventorySnapshot(),
+  );
 
   // Inventory items for filter dropdown
   const { data: inventoryItems } = useQuery(inventoryQueries.list());
@@ -173,19 +176,7 @@ export function InventoryReportScreen() {
     data: histData,
     isLoading: histLoading,
     isError: histError,
-  } = useQuery({
-    queryKey: ["reports-inventory-history", appliedHistFilters, histPage],
-    queryFn: () =>
-      reportApi.inventory({
-        from: appliedHistFilters.from || undefined,
-        to: appliedHistFilters.to || undefined,
-        type: appliedHistFilters.type || undefined,
-        item_id: appliedHistFilters.item_id,
-        page: histPage,
-        include_logs: true,
-        include_discrepancy: true,
-      }),
-  });
+  } = useQuery(reportQueries.inventoryHistory(appliedHistFilters, histPage));
 
   const rows = data?.items ?? [];
   const summary = data?.summary;
@@ -265,15 +256,4 @@ export function InventoryReportScreen() {
       />
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Internal type
-// ---------------------------------------------------------------------------
-
-export interface InventoryHistoryState {
-  from: string;
-  to: string;
-  type: string;
-  item_id?: number;
 }

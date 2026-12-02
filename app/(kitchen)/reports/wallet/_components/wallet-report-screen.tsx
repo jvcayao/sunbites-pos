@@ -13,7 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { SummaryCard } from "@/components/shared/summary-card";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
-import { reportApi, exportReport } from "@/lib/api/reports";
+import { exportReport } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 import { formatPeso, formatDateOrDash } from "@/lib/format";
@@ -52,8 +53,7 @@ export function WalletReportScreen() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-wallet", params],
-    queryFn: () => reportApi.wallet(params),
+    ...reportQueries.wallet(params),
     enabled: isAdmin || isManager,
   });
 

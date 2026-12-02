@@ -20,7 +20,8 @@ import {
   getDateRange,
   type DatePreset,
 } from "@/lib/format";
-import { reportApi, exportReport } from "@/lib/api/reports";
+import { exportReport } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -79,13 +80,11 @@ export function SalesReportScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-sales", params],
-    queryFn: () =>
-      reportApi.sales(
-        params as Record<string, string | number | boolean | undefined>,
-      ),
-  });
+  const { data, isLoading, isError } = useQuery(
+    reportQueries.sales(
+      params as Record<string, string | number | boolean | undefined>,
+    ),
+  );
 
   const summary = data?.summary;
   const meta = data?.meta;

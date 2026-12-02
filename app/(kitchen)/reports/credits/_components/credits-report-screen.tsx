@@ -22,7 +22,7 @@ import {
   getDateRange,
   type DatePreset,
 } from "@/lib/format";
-import { reportApi } from "@/lib/api/reports";
+import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -74,8 +74,7 @@ export function CreditsReportScreen() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["reports-credits", params],
-    queryFn: () => reportApi.credits(params),
+    ...reportQueries.credits(params),
     enabled: isAdmin || isManager,
   });
 
