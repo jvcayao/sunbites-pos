@@ -154,6 +154,7 @@ export function CameraModal({ open, onClose, onCapture }: CameraModalProps) {
                   className="h-full w-full object-cover"
                 />
               ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- data: URL from canvas.toDataURL(); next/image does not accept data URLs
                 <img
                   src={captured}
                   alt="Captured"

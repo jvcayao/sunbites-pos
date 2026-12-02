@@ -112,6 +112,7 @@ function PrintCard({ student }: { student: Student }) {
         }}
       >
         {photoSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
           <img
             src={photoSrc}
             alt={student.full_name}
@@ -303,6 +304,7 @@ function QrCard({ student }: { student: Student }) {
         }}
       >
         {photoSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
           <img
             src={photoSrc}
             alt={student.full_name}

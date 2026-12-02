@@ -71,6 +71,7 @@ export function StudentRow({
       </div>
 
       {photoSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
         <img
           src={photoSrc}
           alt={student.full_name}

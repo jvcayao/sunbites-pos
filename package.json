@@ -15,7 +15,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:contract": "CONTRACT_CAPTURE=1 jest --silent && node scripts/contract-check.mjs",
-    "quality:validate": "npm run type-check && npm run lint"
+    "quality:validate": "npm run type-check && eslint --max-warnings 0"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

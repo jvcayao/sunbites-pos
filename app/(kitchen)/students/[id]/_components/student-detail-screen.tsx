@@ -306,6 +306,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
             }}
           >
             {photoObjectUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
               <img
                 src={photoObjectUrl}
                 alt={student.full_name}
@@ -491,6 +492,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
           <div className="flex items-start gap-4">
             <div className="relative shrink-0">
               {photoObjectUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
                 <img
                   src={photoObjectUrl}
                   alt={student.full_name}

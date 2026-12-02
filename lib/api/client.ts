@@ -53,6 +53,7 @@ async function request<T>(
       error.message.includes("No active branch")
     ) {
       useAuthStore.getState().setActiveBranch(null);
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload on purpose: clears the query cache and cart when the API rejects the branch
       if (typeof window !== "undefined") window.location.href = "/branch";
     }
     throw error as ApiError;
