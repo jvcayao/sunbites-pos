@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 import type { SchoolMonth, SubscriptionPeriodPayload } from "@/types/student";
@@ -72,7 +73,7 @@ export function AddSubscriptionPeriodDialog({
       studentApi.addSubscriptionRange(studentId, payload),
     onSuccess: (result) => {
       queryClient.invalidateQueries({
-        queryKey: ["student-payments", studentId],
+        queryKey: studentKeys.payments(studentId),
       });
       const skippedNote =
         result.skipped.length > 0

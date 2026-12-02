@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 import type { MonthlyPayment } from "@/types/student";
@@ -56,7 +57,7 @@ export function EditAmountDialog({
       studentApi.updatePaymentAmount(studentId, payment.id, parseFloat(amount)),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["student-payments", studentId],
+        queryKey: studentKeys.payments(studentId),
       });
       setSavedIndicator(true);
       setTimeout(() => {

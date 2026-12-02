@@ -17,6 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 import type { MonthlyPayment } from "@/types/student";
@@ -45,9 +46,11 @@ export function VoidPaymentDialog({
     mutationFn: () => studentApi.voidPayment(studentId, payment!.id, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["student-payments", studentId],
+        queryKey: studentKeys.payments(studentId),
       });
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.detail(studentId),
+      });
       toast.success("Payment voided.");
       setReason("");
       onClose();

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { cn } from "@/lib/utils";
 
 import { AddSubscriptionPeriodDialog } from "./add-subscription-period-dialog";
@@ -40,17 +41,16 @@ export function PaymentTab({
     null,
   );
 
-  const { data: payments, isLoading } = useQuery({
-    queryKey: ["student-payments", studentId],
-    queryFn: () => studentApi.payments(studentId),
-  });
+  const { data: payments, isLoading } = useQuery(
+    studentQueries.payments(studentId),
+  );
 
   const toggleMutation = useMutation({
     mutationFn: (paymentId: number) =>
       studentApi.togglePayment(studentId, paymentId),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["student-payments", studentId],
+        queryKey: studentKeys.payments(studentId),
       });
     },
   });
