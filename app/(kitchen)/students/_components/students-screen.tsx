@@ -17,6 +17,7 @@ import {
 
 import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import type { EnrollmentStatus, SchoolMonth, Student } from "@/types/student";
@@ -55,8 +56,7 @@ type ActiveTab = "all" | "subscription" | "non_subscription";
 export function StudentsScreen() {
   const user = useAuthStore((s) => s.user);
 
-  const canTogglePayment =
-    !!user && (user.roles.includes("admin") || user.roles.includes("manager"));
+  const canTogglePayment = can(user, "students.toggle-payment");
 
   const [showDeleted, setShowDeleted] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");

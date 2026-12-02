@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { reminderApi } from "@/lib/api/reminders";
 import { reminderKeys, reminderQueries } from "@/lib/queries/reminders";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { isAllSent } from "./reminder-helpers";
@@ -144,9 +145,7 @@ export function RemindersScreen() {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
-  const canSend = isAdmin || isManager;
+  const canSend = can(user, "reminders.send");
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReminderStatus>("all");

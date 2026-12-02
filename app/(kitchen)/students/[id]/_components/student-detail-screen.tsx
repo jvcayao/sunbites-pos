@@ -49,6 +49,7 @@ import { SettleCreditDialog } from "./settle-credit-dialog";
 import { WaiveCreditDialog } from "./waive-credit-dialog";
 import { WalletTab } from "./wallet-tab";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 import { cn } from "@/lib/utils";
 import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
@@ -91,24 +92,17 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
-  const canTogglePayment =
-    user?.roles.includes("admin") === true ||
-    user?.roles.includes("manager") === true;
+  const canTogglePayment = can(user, "students.toggle-payment");
 
-  const canManageStatus =
-    user?.roles.includes("admin") === true ||
-    user?.roles.includes("manager") === true;
+  const canManageStatus = can(user, "students.manage-status");
 
   // Waiving destroys a receivable rather than collecting it — admin only, matching the
   // `role:admin` middleware on POST /students/{student}/credit/waive.
-  const canWaiveCredit = user?.roles.includes("admin") === true;
+  const canWaiveCredit = can(user, "students.waive-credit");
 
-  const canChangeType =
-    user?.roles.includes("admin") === true ||
-    user?.roles.includes("manager") === true ||
-    user?.roles.includes("supervisor") === true;
+  const canChangeType = can(user, "students.change-type");
 
-  const canDeleteStudent = user?.roles.includes("admin") === true;
+  const canDeleteStudent = can(user, "students.delete");
 
   const [showTopUp, setShowTopUp] = useState(false);
   const [showSettleCredit, setShowSettleCredit] = useState(false);
@@ -741,15 +735,8 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
           <div className="mt-4 rounded-xl border border-border bg-card p-5">
             <ContactsTab
               studentId={student.id}
-              canManageContacts={
-                user?.roles.includes("admin") === true ||
-                user?.roles.includes("manager") === true ||
-                user?.roles.includes("supervisor") === true
-              }
-              canResendActivation={
-                user?.roles.includes("admin") === true ||
-                user?.roles.includes("manager") === true
-              }
+              canManageContacts={can(user, "students.manage-contacts")}
+              canResendActivation={can(user, "students.resend-activation")}
             />
           </div>
         </TabsContent>

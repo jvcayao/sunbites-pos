@@ -21,6 +21,7 @@ import {
 } from "@/lib/queries/pre-registrations";
 import { formatDateOrDash } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { ActionsSection } from "./actions-section";
@@ -132,11 +133,8 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
   const id = Number(rawId);
 
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const isManager = user?.roles.includes("manager") ?? false;
-  const isSupervisor = user?.roles.includes("supervisor") ?? false;
-  const canEdit = isAdmin || isManager || isSupervisor;
-  const canActOnPending = isAdmin || isManager;
+  const canEdit = can(user, "pre-registrations.edit");
+  const canActOnPending = can(user, "pre-registrations.act");
 
   const [fields, setFields] = useState<EditableFields | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
