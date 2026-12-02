@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { contactApi } from "@/lib/api/contacts";
+import { studentKeys, studentQueries } from "@/lib/queries/students";
 
 import { ContactFormModal } from "./contact-form-modal";
 import { PortalStatusBadge } from "./portal-status-badge";
@@ -55,16 +56,17 @@ export function ContactsTab({
     Record<string, string[]>
   >({});
 
-  const { data: contacts, isLoading } = useQuery({
-    queryKey: ["contacts", studentId],
-    queryFn: () => contactApi.list(studentId),
-  });
+  const { data: contacts, isLoading } = useQuery(
+    studentQueries.contacts(studentId),
+  );
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateContactPayload) =>
       contactApi.create(studentId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contacts", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.contacts(studentId),
+      });
       setShowAddModal(false);
       setMutationErrors({});
       toast.success("Contact added.");
@@ -83,7 +85,9 @@ export function ContactsTab({
       payload: UpdateContactPayload;
     }) => contactApi.update(studentId, contactId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contacts", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.contacts(studentId),
+      });
       setEditingContact(null);
       setMutationErrors({});
       toast.success("Contact updated.");
@@ -96,7 +100,9 @@ export function ContactsTab({
   const deleteMutation = useMutation({
     mutationFn: (contactId: number) => contactApi.remove(studentId, contactId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contacts", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.contacts(studentId),
+      });
       setDeletingContactId(null);
       import("sonner").then(({ toast }) => toast.success("Contact removed."));
     },

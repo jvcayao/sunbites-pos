@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { studentApi } from "@/lib/api/students";
+import { studentQueries } from "@/lib/queries/students";
 import { cn } from "@/lib/utils";
 
 import type { Order } from "@/types/order";
@@ -22,10 +22,9 @@ interface OrderHistoryTabProps {
 export function OrderHistoryTab({ studentId }: OrderHistoryTabProps) {
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["student-orders", studentId, page],
-    queryFn: () => studentApi.orders(studentId, page),
-  });
+  const { data, isLoading, error } = useQuery(
+    studentQueries.orders(studentId, page),
+  );
 
   if (isLoading) {
     return (
