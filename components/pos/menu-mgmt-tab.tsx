@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { posMenuItemApi } from "@/lib/api/pos-menu-items";
 import { inventoryQueries } from "@/lib/queries/inventory";
 import { menuKeys, menuQueries } from "@/lib/queries/menu";
+import { menuItemSchema, type MenuItemForm } from "@/lib/validation/menu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,22 +68,6 @@ export function CategoryBadge({ category }: { category: MenuCategory }) {
     </span>
   );
 }
-
-const menuItemSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  price: z
-    .string()
-    .min(1, "Price is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0,
-      "Must be a valid price",
-    ),
-  category: z.enum(["meal", "snack", "drink", "extra"] as const, {
-    error: "Category is required",
-  }),
-});
-
-type MenuItemForm = z.infer<typeof menuItemSchema>;
 
 // ---------------------------------------------------------------------------
 // MenuMgmtTab
@@ -182,7 +167,7 @@ export function MenuMgmtTab() {
     e.preventDefault();
     const result = menuItemSchema.safeParse(form);
     if (!result.success) {
-      setFormErrors(result.error.flatten().fieldErrors);
+      setFormErrors(z.flattenError(result.error).fieldErrors);
       toast.error("Please fix the highlighted fields before continuing.");
       return;
     }
@@ -209,7 +194,7 @@ export function MenuMgmtTab() {
     if (!editingItem) return;
     const result = menuItemSchema.safeParse(editForm);
     if (!result.success) {
-      setEditErrors(result.error.flatten().fieldErrors);
+      setEditErrors(z.flattenError(result.error).fieldErrors);
       toast.error("Please fix the highlighted fields before continuing.");
       return;
     }
