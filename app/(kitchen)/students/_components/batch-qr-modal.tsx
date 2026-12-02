@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { getSchoolYear } from "@/lib/format";
 import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
@@ -431,24 +431,11 @@ const GRID_COLS_CLASS: Record<1 | 2 | 3 | 4, string> = {
 
 export function BatchQrModal({ open, onClose, students }: BatchQrModalProps) {
   const [cols, setCols] = useState<1 | 2 | 3 | 4>(4);
-  const [printRoot, setPrintRoot] = useState<HTMLDivElement | null>(null);
 
-  // Mount a dedicated print container directly on <body> so window.print()
-  // only shows the cards — not the dialog chrome.
-  useEffect(() => {
-    if (!open) return;
-    const el = document.createElement("div");
-    el.id = "qr-print-root";
-    document.body.appendChild(el);
-    startTransition(() => setPrintRoot(el));
-    return () => {
-      document.body.removeChild(el);
-      startTransition(() => setPrintRoot(null));
-    };
-  }, [open]);
-
+  // Rendered directly on <body> (via portal below) so window.print() only
+  // shows the cards -- not the dialog chrome.
   const cardGrid = (
-    <>
+    <div id="qr-print-root">
       <style>{`
         @media screen { #qr-print-root { display: none !important; } }
         @media print {
@@ -470,7 +457,7 @@ export function BatchQrModal({ open, onClose, students }: BatchQrModalProps) {
           <PrintCard key={s.id} student={s} />
         ))}
       </div>
-    </>
+    </div>
   );
 
   return (
@@ -533,7 +520,7 @@ export function BatchQrModal({ open, onClose, students }: BatchQrModalProps) {
       </Dialog>
 
       {/* Print portal — rendered outside the dialog, at actual ID card mm dimensions */}
-      {printRoot && createPortal(cardGrid, printRoot)}
+      {open && createPortal(cardGrid, document.body)}
     </>
   );
 }
