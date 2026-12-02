@@ -26,6 +26,10 @@ import { userApi } from "@/lib/api/users";
 import { userKeys, userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
+import {
+  updateUserSchema,
+  type EditUserFormData as EditFormData,
+} from "@/lib/validation/users";
 
 import { BranchesTab } from "./branches-tab";
 import { DeactivateUserDialog } from "./deactivate-user-dialog";
@@ -37,44 +41,7 @@ import { PersonalInfoTab } from "./personal-info-tab";
 import type { ApiError } from "@/types/auth";
 import type { StaffUser } from "@/types/user";
 
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
-
-const updateUserSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().min(1, "Last name is required"),
-  middle_name: z.string().optional(),
-  nickname: z.string().optional(),
-  birthday: z.string().optional(),
-  gender: z.enum(["male", "female", "other", ""]).optional(),
-  civil_status: z
-    .enum(["single", "married", "widowed", "separated", ""])
-    .optional(),
-  phone: z.string().optional(),
-  emergency_contact_name: z.string().optional(),
-  emergency_contact_phone: z.string().optional(),
-  emergency_contact_relationship: z.string().optional(),
-  address_line: z.string().optional(),
-  city: z.string().optional(),
-  province: z.string().optional(),
-  zip_code: z.string().optional(),
-  position: z.string().optional(),
-  employment_type: z
-    .enum(["full_time", "part_time", "contractual", ""])
-    .optional(),
-  date_hired: z.string().optional(),
-  daily_rate: z.string().optional(),
-  email: z.string().email("Enter a valid email address"),
-  role: z.string().min(1, "Role is required"),
-  branch_ids: z.array(z.number()).optional(),
-  sss_number: z.string().optional(),
-  pagibig_number: z.string().optional(),
-  philhealth_number: z.string().optional(),
-  tin_number: z.string().optional(),
-});
-
-export type EditFormData = z.infer<typeof updateUserSchema>;
+export type { EditFormData };
 
 function userToFormData(user: StaffUser): EditFormData {
   return {
@@ -243,7 +210,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
     const result = updateUserSchema.safeParse(normalized);
     if (!result.success) {
       setFieldErrors(
-        result.error.flatten().fieldErrors as Record<string, string[]>,
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
       );
       return;
     }

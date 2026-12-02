@@ -13,6 +13,10 @@ import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
+import {
+  createUserSchema,
+  type CreateUserFormData as FormData,
+} from "@/lib/validation/users";
 
 import { AccountSection } from "./account-section";
 import { AddressSection } from "@/components/users/address-section";
@@ -24,55 +28,7 @@ import { PersonalInfoSection } from "@/components/users/personal-info-section";
 
 import type { ApiError } from "@/types/auth";
 
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
-
-const createUserSchema = z
-  .object({
-    first_name: z.string().min(1, "First name is required"),
-    last_name: z.string().min(1, "Last name is required"),
-    middle_name: z.string().optional(),
-    nickname: z.string().optional(),
-    birthday: z.string().optional(),
-    gender: z.enum(["male", "female", "other", ""]).optional(),
-    civil_status: z
-      .enum(["single", "married", "widowed", "separated", ""])
-      .optional(),
-    phone: z.string().optional(),
-    emergency_contact_name: z.string().optional(),
-    emergency_contact_phone: z.string().optional(),
-    emergency_contact_relationship: z.string().optional(),
-    address_line: z.string().optional(),
-    city: z.string().optional(),
-    province: z.string().optional(),
-    zip_code: z.string().optional(),
-    position: z.string().optional(),
-    employment_type: z
-      .enum(["full_time", "part_time", "contractual", ""])
-      .optional(),
-    date_hired: z.string().optional(),
-    daily_rate: z.string().optional(),
-    email: z.string().email("Enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Minimum 8 characters")
-      .regex(/[A-Z]/, "Must contain an uppercase letter")
-      .regex(/[0-9]/, "Must contain a number"),
-    password_confirmation: z.string().min(1, "Please confirm the password"),
-    role: z.string().min(1, "Role is required"),
-    branch_ids: z.array(z.number()).optional(),
-    sss_number: z.string().optional(),
-    pagibig_number: z.string().optional(),
-    philhealth_number: z.string().optional(),
-    tin_number: z.string().optional(),
-  })
-  .refine((d) => d.password === d.password_confirmation, {
-    message: "Passwords do not match",
-    path: ["password_confirmation"],
-  });
-
-export type FormData = z.infer<typeof createUserSchema>;
+export type { FormData };
 
 export type SetField = <K extends keyof FormData>(
   key: K,
@@ -149,7 +105,7 @@ export function CreateUserScreen() {
     const result = createUserSchema.safeParse(normalized);
     if (!result.success) {
       setFieldErrors(
-        result.error.flatten().fieldErrors as Record<string, string[]>,
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
       );
       toast.error("Please fix the highlighted fields before continuing.");
       return;
