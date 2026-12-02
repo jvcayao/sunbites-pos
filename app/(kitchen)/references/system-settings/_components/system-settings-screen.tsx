@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { systemConfigApi } from "@/lib/api/system-configurations";
 import { systemKeys, systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import type { ApiError } from "@/types/auth";
@@ -249,7 +250,7 @@ function TableSkeleton() {
 export function SystemSettingsScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") === true;
+  const isAdmin = can(user, "nav.system-settings");
   const [editingConfig, setEditingConfig] =
     useState<SystemConfiguration | null>(null);
 

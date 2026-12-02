@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { branchQueries } from "@/lib/queries/branches";
 import { systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import { ConfigRow } from "./config-row";
 import { DailyLimitsCard } from "./daily-limits-card";
@@ -45,7 +46,7 @@ function TableSkeleton() {
 export function SubscriptionConfigScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") === true;
+  const isAdmin = can(user, "references.subscription-config");
 
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState<number>(currentYear);

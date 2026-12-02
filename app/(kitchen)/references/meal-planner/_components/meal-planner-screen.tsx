@@ -14,6 +14,7 @@ import {
 } from "@/lib/queries/meal-planner";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import { ResetMealPlanDialog } from "./reset-meal-plan-dialog";
 import { WeekVisibilityDialog } from "./week-visibility-dialog";
@@ -83,8 +84,7 @@ export function MealPlannerScreen() {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
-  const canEdit =
-    user?.roles.includes("admin") || user?.roles.includes("manager");
+  const canEdit = can(user, "references.meal-planner-edit");
 
   const [activeMonth, setActiveMonth] = useState<SchoolMonthKey>("June");
   const [activeWeek, setActiveWeek] = useState(1);

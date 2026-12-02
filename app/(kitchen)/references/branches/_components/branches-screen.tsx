@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { branchApi } from "@/lib/api/branches";
 import { branchKeys, branchQueries } from "@/lib/queries/branches";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import type { AdminBranch } from "@/types/branch";
 import type { ApiError } from "@/types/auth";
@@ -340,18 +341,20 @@ export function BranchesScreen() {
   const user = useAuthStore((state) => state.user);
   const [editingBranch, setEditingBranch] = useState<AdminBranch | null>(null);
 
+  const canAccess = can(user, "references.branches");
+
   useEffect(() => {
-    if (!user?.roles.includes("admin")) {
+    if (!canAccess) {
       router.replace("/dashboard");
     }
-  }, [user, router]);
+  }, [canAccess, router]);
 
   const { data, isLoading, isError } = useQuery({
     ...branchQueries.admin(),
-    enabled: user?.roles.includes("admin") === true,
+    enabled: canAccess,
   });
 
-  if (!user?.roles.includes("admin")) {
+  if (!canAccess) {
     return null;
   }
 

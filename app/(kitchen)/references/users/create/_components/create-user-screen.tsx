@@ -12,6 +12,7 @@ import { SectionHeading } from "@/components/shared/section-heading";
 import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import { AccountSection } from "./account-section";
 import { AddressSection } from "@/components/users/address-section";
@@ -97,7 +98,7 @@ export function FormField(
 
 export function CreateUserScreen() {
   const viewer = useAuthStore((s) => s.user);
-  const isAdmin = viewer?.roles.includes("admin") ?? false;
+  const isAdmin = can(viewer, "users.edit");
 
   const router = useRouter();
   const [values, setValues] = useState<Partial<FormData>>({ branch_ids: [] });

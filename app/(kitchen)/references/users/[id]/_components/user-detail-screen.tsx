@@ -25,6 +25,7 @@ import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
 import { userKeys, userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import { BranchesTab } from "./branches-tab";
 import { DeactivateUserDialog } from "./deactivate-user-dialog";
@@ -148,7 +149,7 @@ export function DetailSkeleton() {
 
 export function UserDetailScreen({ rawId }: { rawId: string }) {
   const viewer = useAuthStore((s) => s.user);
-  const isAdmin = viewer?.roles.includes("admin") ?? false;
+  const isAdmin = can(viewer, "users.edit");
 
   const router = useRouter();
   const queryClient = useQueryClient();
