@@ -18,19 +18,10 @@ import { Label } from "@/components/ui/label";
 
 import { studentApi } from "@/lib/api/students";
 import { cn } from "@/lib/utils";
+import { walletTopUpSchema as topUpSchema } from "@/lib/validation/students";
 
 import type { ApiError } from "@/types/auth";
 import type { WalletPaymentMethod } from "@/types/student";
-
-const topUpSchema = z.object({
-  amount: z
-    .number({ error: "Amount is required" })
-    .min(1, "Amount must be at least ₱1")
-    .max(100_000, "Amount cannot exceed ₱100,000"),
-  payment_method: z.enum(["cash", "gcash", "bank_transfer"]),
-  reference_number: z.string().optional(),
-  note: z.string().max(255, "Note must be 255 characters or fewer").optional(),
-});
 
 interface WalletTopUpModalProps {
   open: boolean;
@@ -101,7 +92,9 @@ export function WalletTopUpModal({
       note: note || undefined,
     });
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors as Record<string, string[]>);
+      setErrors(
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
+      );
       return;
     }
     setErrors({});

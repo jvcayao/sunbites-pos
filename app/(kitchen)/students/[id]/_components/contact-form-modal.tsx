@@ -24,31 +24,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-
-// ---------------------------------------------------------------------------
-// Contact validation schema
-// ---------------------------------------------------------------------------
-
-const PH_PHONE_RE = /^(\+639|09)\d{9}$/;
-
-const contactFormSchema = z.object({
-  full_name: z.string().min(1, "Full name is required").max(255),
-  relationship: z.string().min(1, "Relationship is required"),
-  phone: z
-    .string()
-    .min(1, "Phone is required")
-    .regex(PH_PHONE_RE, "Enter a valid PH mobile number (e.g. 09171234567)"),
-  address: z.string().min(1, "Address is required").max(500),
-  email: z
-    .string()
-    .email("Valid email required")
-    .max(255)
-    .optional()
-    .or(z.literal("")),
-  is_primary: z.boolean().optional(),
-});
-
-type ContactFormData = z.infer<typeof contactFormSchema>;
+import {
+  studentContactFormSchema as contactFormSchema,
+  type StudentContactFormData as ContactFormData,
+} from "@/lib/validation/students";
 
 // ---------------------------------------------------------------------------
 // ContactFormModal
@@ -105,7 +84,7 @@ export function ContactFormModal({
     const result = contactFormSchema.safeParse(raw);
     if (!result.success) {
       setLocalErrors(
-        result.error.flatten().fieldErrors as Record<string, string[]>,
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
       );
       return;
     }

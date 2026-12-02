@@ -19,24 +19,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
 import { studentKeys } from "@/lib/queries/students";
+import { waiveCreditSchema as waiveSchema } from "@/lib/validation/students";
 
 import type { ApiError } from "@/types/auth";
-
-function waiveSchema(outstanding: number) {
-  return z.object({
-    amount: z
-      .number({ error: "Amount is required" })
-      .min(0.01, "Amount must be greater than ₱0")
-      .max(
-        outstanding,
-        `Amount exceeds outstanding credit of ₱${outstanding.toFixed(2)}`,
-      ),
-    reason: z
-      .string()
-      .min(5, "The reason must explain the write-off in at least 5 characters")
-      .max(1000, "Reason must be 1000 characters or fewer"),
-  });
-}
 
 interface Props {
   open: boolean;
@@ -92,7 +77,9 @@ export function WaiveCreditDialog({
     });
 
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors as Record<string, string[]>);
+      setErrors(
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
+      );
 
       return;
     }
