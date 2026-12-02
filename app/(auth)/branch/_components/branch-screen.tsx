@@ -9,6 +9,7 @@ import { authApi } from "@/lib/api/auth";
 import { branchQueries } from "@/lib/queries/branches";
 import { getHomeRoute } from "@/lib/auth-utils";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import type { Branch } from "@/types/auth";
 
@@ -18,7 +19,7 @@ export function BranchScreen() {
   const activeBranch = useAuthStore((s) => s.activeBranch);
   const setActiveBranch = useAuthStore((s) => s.setActiveBranch);
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
+  const isAdmin = can(user, "branch.list-all");
 
   // Admins can work from any branch — fetch the full list instead of relying on assigned branches
   const { data: allBranches } = useQuery({

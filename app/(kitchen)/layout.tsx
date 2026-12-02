@@ -7,6 +7,7 @@ import { EchoProvider } from "@/components/providers/echo-provider";
 import { KitchenLayout } from "@/components/layouts/kitchen-layout";
 import { useAuthStore } from "@/lib/store/auth";
 import { useAuthHydrated } from "@/lib/store/use-auth-hydrated";
+import { can } from "@/lib/permissions";
 
 export default function KitchenGroupLayout({
   children,
@@ -29,12 +30,12 @@ export default function KitchenGroupLayout({
       router.replace("/branch");
       return;
     }
-    if (user?.roles.includes("cashier")) {
+    if (can(user, "pos.cashier-only")) {
       router.replace("/pos");
     }
   }, [hydrated, token, activeBranch, user, router]);
 
-  const isCashier = user?.roles.includes("cashier");
+  const isCashier = can(user, "pos.cashier-only");
   if (!hydrated || !token || !activeBranch || isCashier) return null;
 
   return (

@@ -14,6 +14,7 @@ import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { studentApi } from "@/lib/api/students";
 import { enrollmentQueries } from "@/lib/queries/enrollment";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 
 import { BranchSection } from "./branch-section";
@@ -183,7 +184,7 @@ export function EnrollmentScreen() {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
+  const isAdmin = can(user, "enrollment.pick-branch");
 
   const [branchId, setBranchId] = useState<number | null>(
     activeBranch?.id ?? null,
