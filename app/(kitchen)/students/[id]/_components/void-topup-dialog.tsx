@@ -17,6 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 
@@ -57,9 +58,11 @@ export function VoidTopUpDialog({
         reason: reason.trim(),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
       queryClient.invalidateQueries({
-        queryKey: ["student-ledger", studentId],
+        queryKey: studentKeys.detail(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.ledgerByStudent(studentId),
       });
       handleClose();
     },
@@ -119,8 +122,8 @@ export function VoidTopUpDialog({
               ₱{shortfall.toFixed(2)} of this top-up has already been spent.
             </p>
             <p className="mt-0.5 text-muted-foreground">
-              That amount will be added to the student&apos;s outstanding
-              credit instead of refunded from the wallet.
+              That amount will be added to the student&apos;s outstanding credit
+              instead of refunded from the wallet.
             </p>
           </div>
         )}

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { ApiError } from "@/types/auth";
 
@@ -65,9 +66,11 @@ export function WaiveCreditDialog({
         reason: reason.trim(),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
       queryClient.invalidateQueries({
-        queryKey: ["student-ledger", studentId],
+        queryKey: studentKeys.detail(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.ledgerByStudent(studentId),
       });
       handleClose();
     },
