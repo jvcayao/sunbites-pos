@@ -13,20 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authApi } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
+import {
+  resetPasswordSchema as schema,
+  type ResetPasswordFormData as FormData,
+} from "@/lib/validation/auth";
 
 import type { ApiError } from "@/types/auth";
-
-const schema = z
-  .object({
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    password_confirmation: z.string().min(1, "Please confirm your password"),
-  })
-  .refine((data) => data.password === data.password_confirmation, {
-    message: "Passwords do not match",
-    path: ["password_confirmation"],
-  });
-
-type FormData = z.infer<typeof schema>;
 
 export function ResetPasswordScreen() {
   return (
@@ -85,7 +77,7 @@ function ResetPasswordForm() {
 
     const result = schema.safeParse(values);
     if (!result.success) {
-      setFieldErrors(result.error.flatten().fieldErrors);
+      setFieldErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
 

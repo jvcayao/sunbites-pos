@@ -9,14 +9,13 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-
 import {
-  FormField,
   SCHOOL_MONTH_VALUES,
-  SectionCard,
   YEAR_MAX,
   YEAR_MIN,
-} from "./enrollment-screen";
+} from "@/lib/validation/enrollment";
+
+import { FormField, SectionCard } from "./enrollment-screen";
 
 import type { SchoolMonth } from "@/types/student";
 

@@ -14,15 +14,9 @@ import { authApi } from "@/lib/api/auth";
 import { getHomeRoute } from "@/lib/auth-utils";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
+import { loginSchema, type LoginFormData } from "@/lib/validation/auth";
 
 import type { ApiError } from "@/types/auth";
-
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginScreen() {
   const router = useRouter();
@@ -64,7 +58,7 @@ export function LoginScreen() {
 
     const result = loginSchema.safeParse(values);
     if (!result.success) {
-      setFieldErrors(result.error.flatten().fieldErrors);
+      setFieldErrors(z.flattenError(result.error).fieldErrors);
       return;
     }
 
