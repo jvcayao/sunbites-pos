@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 import { cn } from "@/lib/utils";
 
 import type { MonthlyPayment, SchoolMonth } from "@/types/student";
@@ -41,7 +42,7 @@ export function MonthBadges({
     mutationFn: (paymentId: number) =>
       studentApi.togglePayment(studentId, paymentId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: studentKeys.listAll });
     },
   });
 

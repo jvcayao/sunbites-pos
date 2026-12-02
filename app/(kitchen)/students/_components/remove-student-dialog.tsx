@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { Student } from "@/types/student";
 
@@ -35,7 +36,7 @@ export function RemoveStudentDialog({
   const mutation = useMutation({
     mutationFn: () => studentApi.destroy(student!.id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: studentKeys.listAll });
       onClose();
     },
   });

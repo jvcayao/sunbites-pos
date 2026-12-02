@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InfoRow } from "@/components/shared/info-row";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { getSchoolYear, parsePositiveInt } from "@/lib/format";
 import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 
@@ -124,8 +125,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["student", studentId],
-    queryFn: () => studentApi.show(studentId!),
+    ...studentQueries.detail(studentId),
     enabled: studentId !== null,
   });
 
@@ -136,7 +136,9 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
     mutationFn: () => studentApi.regenerateQr(studentId!),
     onSuccess: (result) => {
       setQrCode(result.qr_code);
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.detail(studentId),
+      });
     },
   });
 
@@ -151,7 +153,9 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
     mutationFn: (payload: UpdateStudentPayload) =>
       studentApi.update(studentId!, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.detail(studentId),
+      });
       setIsEditing(false);
       setEditErrors({});
     },
@@ -163,7 +167,9 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
   const uploadPhotoMutation = useMutation({
     mutationFn: (file: File) => studentApi.uploadPhoto(studentId!, file),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.detail(studentId),
+      });
       toast.success("Photo updated.");
     },
     onError: () => {
@@ -845,7 +851,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         onSettleCredit={() => setShowSettleCredit(true)}
         idPrefix="detail-topup"
         resetOnSuccess={false}
-        invalidateKeys={[["student", studentId!]]}
+        invalidateKeys={[[...studentKeys.detail(studentId!)]]}
       />
 
       <StatusPickerDialog
@@ -854,7 +860,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         studentId={student.id}
         currentStatus={student.enrollment_status}
         idPrefix="detail-status"
-        invalidateKeys={[["student", student.id]]}
+        invalidateKeys={[[...studentKeys.detail(student.id)]]}
       />
 
       <ChangeTypeDialog

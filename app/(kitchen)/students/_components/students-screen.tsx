@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { studentApi } from "@/lib/api/students";
+import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { useAuthStore } from "@/lib/store/auth";
 import { cn } from "@/lib/utils";
 
@@ -84,63 +84,30 @@ export function StudentsScreen() {
   }, []);
 
   const subQuery = useQuery({
-    queryKey: [
-      "students",
-      "subscription",
-      {
-        subPage,
-        search,
-        gradeFilter,
-        statusFilter,
-        monthFilter,
-        yearFilter,
-        paymentStatusFilter,
-      },
-    ],
-    queryFn: () =>
-      studentApi.list({
-        type: "subscription",
-        page: subPage,
-        search: search || undefined,
-        grade: gradeFilter || undefined,
-        status: statusFilter || undefined,
-        month: monthFilter ? (monthFilter as SchoolMonth) : undefined,
-        year: yearFilter ? Number(yearFilter) : undefined,
-        payment_status: paymentStatusFilter || undefined,
-      }),
+    ...studentQueries.listSubscription({
+      subPage,
+      search,
+      gradeFilter,
+      statusFilter,
+      monthFilter,
+      yearFilter,
+      paymentStatusFilter,
+    }),
     enabled: !showDeleted,
   });
 
   const nonSubQuery = useQuery({
-    queryKey: [
-      "students",
-      "non_subscription",
-      {
-        nonSubPage,
-        search,
-        gradeFilter,
-        statusFilter,
-      },
-    ],
-    queryFn: () =>
-      studentApi.list({
-        type: "non_subscription",
-        page: nonSubPage,
-        search: search || undefined,
-        grade: gradeFilter || undefined,
-        status: statusFilter || undefined,
-      }),
+    ...studentQueries.listNonSubscription({
+      nonSubPage,
+      search,
+      gradeFilter,
+      statusFilter,
+    }),
     enabled: !showDeleted,
   });
 
   const deletedQuery = useQuery({
-    queryKey: ["students", "deleted", { search, gradeFilter }],
-    queryFn: () =>
-      studentApi.list({
-        deleted: 1,
-        search: search || undefined,
-        grade: gradeFilter || undefined,
-      }),
+    ...studentQueries.listDeleted({ search, gradeFilter }),
     enabled: showDeleted,
   });
 
@@ -549,7 +516,10 @@ export function StudentsScreen() {
           currentBalance={topUpStudent.wallet_balance ?? 0}
           idPrefix="topup"
           resetOnSuccess
-          invalidateKeys={[["students"], ["student", topUpStudent.id]]}
+          invalidateKeys={[
+            [...studentKeys.listAll],
+            [...studentKeys.detail(topUpStudent.id)],
+          ]}
         />
       )}
 
@@ -561,8 +531,8 @@ export function StudentsScreen() {
           currentStatus={statusPickerState.current}
           idPrefix="status"
           invalidateKeys={[
-            ["students"],
-            ["student", statusPickerState.studentId],
+            [...studentKeys.listAll],
+            [...studentKeys.detail(statusPickerState.studentId)],
           ]}
         />
       )}

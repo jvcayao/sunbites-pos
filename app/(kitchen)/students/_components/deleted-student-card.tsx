@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { Student } from "@/types/student";
 
@@ -22,7 +23,7 @@ export function DeletedStudentCard({ student }: DeletedStudentCardProps) {
   const restoreMutation = useMutation({
     mutationFn: () => studentApi.restore(student.id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: studentKeys.listAll });
       toast.success("Student restored.");
     },
   });
