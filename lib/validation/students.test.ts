@@ -47,6 +47,15 @@ describe("studentContactFormSchema", () => {
         .error?.issues[0].message,
     ).toBe("Valid email required");
   });
+
+  it("bounds a well-formed email at 255 characters with its own message", () => {
+    const longEmail = `${"a".repeat(250)}@b.com`;
+    expect(longEmail).toHaveLength(256);
+    expect(
+      studentContactFormSchema.safeParse({ ...base, email: longEmail }).error
+        ?.issues[0].message,
+    ).toBe("Too big: expected string to have <=255 characters");
+  });
 });
 
 describe("voidTopUpSchema", () => {

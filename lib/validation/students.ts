@@ -13,7 +13,12 @@ export const studentContactFormSchema = z.object({
     .min(1, "Phone is required")
     .regex(PH_PHONE_RE, "Enter a valid PH mobile number (e.g. 09171234567)"),
   address: z.string().min(1, "Address is required").max(500),
-  email: z.email("Valid email required").max(255).optional().or(z.literal("")),
+  email: z
+    .string()
+    .email("Valid email required")
+    .max(255)
+    .optional()
+    .or(z.literal("")),
   is_primary: z.boolean().optional(),
 });
 
