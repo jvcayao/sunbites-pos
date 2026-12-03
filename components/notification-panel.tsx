@@ -4,7 +4,6 @@ import { Bell, CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { groupByDate } from "@/components/notification-bell";
 import { NotificationItem } from "@/components/notification-item";
 import { staffNotificationApi } from "@/lib/api/staff-notifications";
 import { useDeleteNotification } from "@/hooks/use-delete-notification";
@@ -13,6 +12,7 @@ import {
   notificationKeys,
   notificationQueries,
 } from "@/lib/queries/notifications";
+import { groupByDate } from "@/lib/relative-time";
 
 import type { StaffNotification } from "@/types/staff-notification";
 

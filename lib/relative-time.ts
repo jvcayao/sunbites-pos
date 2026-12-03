@@ -1,3 +1,33 @@
+export function groupByDate<T extends { created_at: string }>(
+  items: T[],
+): { label: string; items: T[] }[] {
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  );
+  const startOfYesterday = new Date(startOfToday.getTime() - 86_400_000);
+  return [
+    {
+      label: "Today",
+      items: items.filter((n) => new Date(n.created_at) >= startOfToday),
+    },
+    {
+      label: "Yesterday",
+      items: items.filter(
+        (n) =>
+          new Date(n.created_at) >= startOfYesterday &&
+          new Date(n.created_at) < startOfToday,
+      ),
+    },
+    {
+      label: "Earlier",
+      items: items.filter((n) => new Date(n.created_at) < startOfYesterday),
+    },
+  ].filter((g) => g.items.length > 0);
+}
+
 export function relativeTime(isoString: string): string {
   const date = new Date(isoString);
   const now = new Date();
