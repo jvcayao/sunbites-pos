@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 
 import { cn } from "@/lib/utils";
@@ -46,8 +46,12 @@ export function KioskScreen() {
   const { state, student, handleScan, reset } = useKioskLookup();
   const [cameraBlocked, setCameraBlocked] = useState(false);
 
-  const handleCameraError = useCallback(() => setCameraBlocked(true), []);
-  const handleCameraRetry = useCallback(() => setCameraBlocked(false), []);
+  function handleCameraError() {
+    setCameraBlocked(true);
+  }
+  function handleCameraRetry() {
+    setCameraBlocked(false);
+  }
 
   const isScanningState = state === "scanning" || state === "loading";
 

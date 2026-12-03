@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useState } from "react";
+import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -88,13 +88,13 @@ export function PreRegistrationsScreen() {
     preRegistrationQueries.list(params),
   );
 
-  const handleSearchChange = useCallback((value: string) => {
+  function handleSearchChange(value: string) {
     setSearchInput(value);
     startTransition(() => {
       setSearch(value);
       setPage(1);
     });
-  }, []);
+  }
 
   const meta = data?.meta;
 

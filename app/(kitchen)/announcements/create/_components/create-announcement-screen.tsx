@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -66,23 +66,18 @@ export function CreateAnnouncementScreen() {
     enabled: recipientType === "staff",
   });
 
-  const allRecipients: { id: number; name: string }[] = useMemo(() => {
-    if (recipientType === "parents") {
-      return (parentsData?.data ?? []).map((p) => ({
-        id: p.id,
-        name: p.full_name,
-      }));
-    }
-    return (usersData?.data ?? [])
-      .filter((u) => u.id !== currentUser?.id)
-      .map((u) => ({ id: u.id, name: u.full_name }));
-  }, [recipientType, parentsData, usersData, currentUser?.id]);
+  const allRecipients: { id: number; name: string }[] =
+    recipientType === "parents"
+      ? (parentsData?.data ?? []).map((p) => ({ id: p.id, name: p.full_name }))
+      : (usersData?.data ?? [])
+          .filter((u) => u.id !== currentUser?.id)
+          .map((u) => ({ id: u.id, name: u.full_name }));
 
-  const filteredRecipients = useMemo(() => {
-    if (!search.trim()) return allRecipients;
-    const q = search.toLowerCase();
-    return allRecipients.filter((r) => r.name.toLowerCase().includes(q));
-  }, [allRecipients, search]);
+  const filteredRecipients = search.trim()
+    ? allRecipients.filter((r) =>
+        r.name.toLowerCase().includes(search.toLowerCase()),
+      )
+    : allRecipients;
 
   const isLoading = recipientType === "parents" ? parentsLoading : usersLoading;
 

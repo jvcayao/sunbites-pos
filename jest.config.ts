@@ -57,4 +57,48 @@ const config: Config = {
     : {}),
 };
 
-export default createJestConfig(config);
+/**
+ * COMPILED_TESTS=1 runs the same tests through the React Compiler, because next/jest (SWC) never applies it.
+ */
+const resolveConfig = async () => {
+  const resolved = await createJestConfig(config)();
+  if (process.env.COMPILED_TESTS !== "1") {
+    return resolved;
+  }
+  const others = Object.fromEntries(
+    Object.entries(resolved.transform ?? {}).filter(
+      ([, value]) => !JSON.stringify(value).includes("swc"),
+    ),
+  );
+  return {
+    ...resolved,
+    transform: {
+      "^.+\\.(js|jsx|ts|tsx|mjs)$": [
+        "babel-jest",
+        {
+          babelrc: false,
+          configFile: false,
+          presets: ["next/babel"],
+          overrides: [
+            {
+              exclude: ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"],
+              plugins: [
+                [
+                  "babel-plugin-react-compiler",
+                  {
+                    environment: {
+                      enablePreserveExistingMemoizationGuarantees: true,
+                    },
+                  },
+                ],
+              ],
+            },
+          ],
+        },
+      ],
+      ...others,
+    },
+  };
+};
+
+export default resolveConfig;

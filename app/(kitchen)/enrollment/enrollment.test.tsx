@@ -42,20 +42,20 @@ jest.mock("@/components/ui/select", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
 
-  type TriggerMeta = {
+  type MockTriggerMeta = {
     id?: string;
     ariaLabel?: string;
     ariaLabelledBy?: string;
   };
 
-  type CtxValue = {
+  type MockCtxValue = {
     value?: string;
     onValueChange?: (v: string) => void;
-    registerTrigger?: (meta: TriggerMeta) => void;
-    triggerMeta?: TriggerMeta;
+    registerTrigger?: (meta: MockTriggerMeta) => void;
+    triggerMeta?: MockTriggerMeta;
   };
 
-  const SelectCtx = React.createContext({} as CtxValue);
+  const SelectCtx = React.createContext({} as MockCtxValue);
 
   function Select({
     children,
@@ -66,8 +66,8 @@ jest.mock("@/components/ui/select", () => {
     value?: string;
     onValueChange?: (v: string | null) => void;
   }) {
-    const [triggerMeta, setTriggerMeta] = React.useState({} as TriggerMeta);
-    const registerTrigger = React.useCallback((meta: TriggerMeta) => {
+    const [triggerMeta, setTriggerMeta] = React.useState({} as MockTriggerMeta);
+    const registerTrigger = React.useCallback((meta: MockTriggerMeta) => {
       setTriggerMeta(meta);
     }, []);
 

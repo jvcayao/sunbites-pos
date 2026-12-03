@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -122,14 +122,14 @@ export function UsersScreen() {
     };
   }, []);
 
-  const handleSearchChange = useCallback((value: string) => {
+  function handleSearchChange(value: string) {
     setSearch(value);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout(() => {
       setDebouncedSearch(value);
       setPage(1);
     }, 300);
-  }, []);
+  }
 
   const { data, isLoading, isError } = useQuery(
     userQueries.list({ search: debouncedSearch, role, status, page }),

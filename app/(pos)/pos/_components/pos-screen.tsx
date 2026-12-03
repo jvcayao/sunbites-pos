@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
@@ -50,35 +50,32 @@ export function PosScreen() {
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const handleStudentSelected = useCallback(
-    (selected: PosStudent | null) => {
-      setStudent(selected);
-    },
-    [setStudent],
-  );
+  function handleStudentSelected(selected: PosStudent | null) {
+    setStudent(selected);
+  }
 
-  const handleWalkIn = useCallback(() => {
+  function handleWalkIn() {
     setWalkIn(true);
-  }, [setWalkIn]);
+  }
 
-  const handleStudentMode = useCallback(() => {
+  function handleStudentMode() {
     setWalkIn(false);
     setStudent(null);
-  }, [setWalkIn, setStudent]);
+  }
 
-  const handleClearStudent = useCallback(() => {
+  function handleClearStudent() {
     setStudent(null);
     setWalkIn(false);
-  }, [setStudent, setWalkIn]);
+  }
 
-  const handleCheckout = useCallback(() => {
+  function handleCheckout() {
     // Keyboard shortcut delegates to the CartPanel's internal submit.
     // Dispatch a synthetic click on the confirm button.
     const btn = document.querySelector<HTMLButtonElement>(
       "[data-pos-checkout]",
     );
     btn?.click();
-  }, []);
+  }
 
   usePosKeyboardShortcuts({
     onCheckout: handleCheckout,

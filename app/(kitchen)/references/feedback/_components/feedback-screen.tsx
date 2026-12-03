@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
@@ -88,14 +88,14 @@ export function FeedbackScreen() {
     };
   }, []);
 
-  const handleSearchChange = useCallback((value: string) => {
+  function handleSearchChange(value: string) {
     setSearch(value);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout(() => {
       setDebouncedSearch(value);
       setPage(1);
     }, 300);
-  }, []);
+  }
 
   const { data, isLoading, isError } = useQuery(
     feedbackQueries.list({

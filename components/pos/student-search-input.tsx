@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import { cn } from "@/lib/utils";
@@ -197,21 +197,18 @@ export function StudentSearchInput({
     fullStudentMutation.mutate(student.id);
   }
 
-  const fireDebouncedLookup = useCallback(
-    (value: string) => {
-      const trimmed = value.trim();
-      if (!trimmed) return;
+  function fireDebouncedLookup(value: string) {
+    const trimmed = value.trim();
+    if (!trimmed) return;
 
-      // Scanners that type slower than the burst threshold and send no Enter
-      // terminator deliver the code here as ordinary input. Route by the shape
-      // of the value, not by how it arrived, or a scan becomes a name search.
-      lookupMutation.mutate({
-        type: QR_PATTERN.test(trimmed) ? "qr" : "search",
-        value: trimmed,
-      });
-    },
-    [lookupMutation],
-  );
+    // Scanners that type slower than the burst threshold and send no Enter
+    // terminator deliver the code here as ordinary input. Route by the shape
+    // of the value, not by how it arrived, or a scan becomes a name search.
+    lookupMutation.mutate({
+      type: QR_PATTERN.test(trimmed) ? "qr" : "search",
+      value: trimmed,
+    });
+  }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     const now = Date.now();

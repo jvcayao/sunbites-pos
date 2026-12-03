@@ -27,51 +27,56 @@ jest.mock("next/navigation", () => ({
 // .test.tsx already does, because there are two Selects on this page.
 // ---------------------------------------------------------------------------
 
-jest.mock("@/components/ui/select", () => ({
-  Select: ({
-    value,
-    onValueChange,
-    children,
-  }: {
-    value: string;
-    onValueChange: (v: string) => void;
-    children: React.ReactNode;
-  }) => {
-    const kids = Array.isArray(children) ? children : [children];
-    const trigger = kids.find(
-      (c: unknown) =>
-        React.isValidElement(c) &&
-        (c as React.ReactElement<{ "aria-label"?: string }>).props[
-          "aria-label"
-        ],
-    ) as React.ReactElement<{ "aria-label"?: string }> | undefined;
-    const content = kids.find((c) => c !== trigger) as
-      React.ReactElement<{ children: React.ReactNode }> | undefined;
-    return (
-      <select
-        aria-label={trigger?.props["aria-label"]}
-        value={value}
-        onChange={(e) => onValueChange(e.target.value)}
-      >
-        {content?.props.children}
-      </select>
-    );
-  },
-  SelectTrigger: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-  SelectValue: () => null,
-  SelectContent: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-  SelectItem: ({
-    value,
-    children,
-  }: {
-    value: string;
-    children: React.ReactNode;
-  }) => <option value={value}>{children}</option>,
-}));
+jest.mock("@/components/ui/select", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require("react");
+
+  return {
+    Select: ({
+      value,
+      onValueChange,
+      children,
+    }: {
+      value: string;
+      onValueChange: (v: string) => void;
+      children: React.ReactNode;
+    }) => {
+      const kids = Array.isArray(children) ? children : [children];
+      const trigger = kids.find(
+        (c: unknown) =>
+          React.isValidElement(c) &&
+          (c as React.ReactElement<{ "aria-label"?: string }>).props[
+            "aria-label"
+          ],
+      ) as React.ReactElement<{ "aria-label"?: string }> | undefined;
+      const content = kids.find((c) => c !== trigger) as
+        React.ReactElement<{ children: React.ReactNode }> | undefined;
+      return (
+        <select
+          aria-label={trigger?.props["aria-label"]}
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+        >
+          {content?.props.children}
+        </select>
+      );
+    },
+    SelectTrigger: ({ children }: { children: React.ReactNode }) => (
+      <>{children}</>
+    ),
+    SelectValue: () => null,
+    SelectContent: ({ children }: { children: React.ReactNode }) => (
+      <>{children}</>
+    ),
+    SelectItem: ({
+      value,
+      children,
+    }: {
+      value: string;
+      children: React.ReactNode;
+    }) => <option value={value}>{children}</option>,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Mock useAuthStore

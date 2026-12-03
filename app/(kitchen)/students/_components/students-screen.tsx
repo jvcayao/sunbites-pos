@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Printer, X } from "lucide-react";
@@ -79,9 +79,9 @@ export function StudentsScreen() {
   } | null>(null);
   const [removeStudent, setRemoveStudent] = useState<Student | null>(null);
 
-  const handleStatusClick = useCallback((st: Student) => {
+  function handleStatusClick(st: Student) {
     setStatusPickerState({ studentId: st.id, current: st.enrollment_status });
-  }, []);
+  }
 
   const subQuery = useQuery({
     ...studentQueries.listSubscription({

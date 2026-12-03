@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useState } from "react";
+import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -120,13 +120,13 @@ export function ParentsScreen() {
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
 
-  const handleSearchChange = useCallback((value: string) => {
+  function handleSearchChange(value: string) {
     setSearchInput(value);
     startTransition(() => {
       setSearch(value);
       setPage(1);
     });
-  }, []);
+  }
 
   const params = {
     search: search || undefined,
