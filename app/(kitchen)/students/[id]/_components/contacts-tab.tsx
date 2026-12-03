@@ -104,7 +104,7 @@ export function ContactsTab({
         queryKey: studentKeys.contacts(studentId),
       });
       setDeletingContactId(null);
-      import("sonner").then(({ toast }) => toast.success("Contact removed."));
+      toast.success("Contact removed.");
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to remove contact.");

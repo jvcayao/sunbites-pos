@@ -43,11 +43,12 @@ export function CameraModal({ open, onClose, onCapture }: CameraModalProps) {
     const startStream = async () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+      const videoConstraint = selectedDeviceId
+        ? { deviceId: { exact: selectedDeviceId } }
+        : true;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: selectedDeviceId
-            ? { deviceId: { exact: selectedDeviceId } }
-            : true,
+          video: videoConstraint,
         });
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());

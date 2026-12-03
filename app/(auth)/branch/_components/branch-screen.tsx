@@ -38,8 +38,9 @@ export function BranchScreen() {
   }, [user, router]);
 
   async function handleSelectBranch(branch: Branch) {
+    const previousBranchId = activeBranch?.id ?? null;
     try {
-      await authApi.setBranch(branch.id, activeBranch?.id ?? null);
+      await authApi.setBranch(branch.id, previousBranchId);
     } catch {
       // Log silently — branch switch logging failure must not block UX
     }
