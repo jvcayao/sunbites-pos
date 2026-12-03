@@ -78,7 +78,9 @@ const resolveConfig = async () => {
         {
           babelrc: false,
           configFile: false,
-          presets: ["next/babel"],
+          presets: [
+            ["next/babel", { "preset-react": { runtime: "automatic" } }],
+          ],
           overrides: [
             {
               exclude: ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"],
