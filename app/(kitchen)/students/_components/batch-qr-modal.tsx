@@ -5,9 +5,7 @@ import { createPortal } from "react-dom";
 import { getSchoolYear } from "@/lib/format";
 import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import { cn } from "@/lib/utils";
-import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 import { Printer } from "lucide-react";
-import { QRCode } from "react-qr-code";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CanteenIdCard } from "@/components/students/canteen-id-card";
 
 import type { Student } from "@/types/student";
 
@@ -30,13 +29,13 @@ interface BatchQrModalProps {
   students: Student[];
 }
 
-function PrintCard({ student }: { student: Student }) {
+function usePhotoSrc(photoUrl: string | null | undefined): string | null {
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!student.photo_url) return;
+    if (!photoUrl) return;
     let objectUrl: string | null = null;
-    fetchAuthorizedImageUrl(student.photo_url)
+    fetchAuthorizedImageUrl(photoUrl)
       .then((url) => {
         objectUrl = url;
         setPhotoSrc(url);
@@ -45,375 +44,58 @@ function PrintCard({ student }: { student: Student }) {
     return () => {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [student.photo_url]);
+  }, [photoUrl]);
 
-  const colors = getCardAccentColors(student.student_type);
+  return photoSrc;
+}
+
+function PrintCard({ student }: { student: Student }) {
+  const photoSrc = usePhotoSrc(student.photo_url);
 
   const parts = student.enrollment_date?.split("-") ?? [];
   const enrolledFormatted =
     parts.length === 3 ? `${parts[1]}/${parts[2]}/${parts[0]}` : null;
 
   return (
-    <div
-      data-qr-card
-      style={{
-        width: "53.98mm",
-        height: "85.6mm",
-        display: "flex",
-        flexDirection: "column",
-        border: `1.5px solid ${colors.borderColor}`,
-        borderRadius: "3mm",
-        overflow: "hidden",
-        backgroundColor: "white",
-        fontFamily: "sans-serif",
-        boxSizing: "border-box",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          backgroundColor: colors.headerBg,
-          padding: "2mm 3mm",
-          flexShrink: 0,
-          textAlign: "center",
-        }}
-      >
-        <div
-          style={{
-            color: colors.headerText,
-            fontWeight: 800,
-            fontSize: "8px",
-            letterSpacing: "0.3px",
-          }}
-        >
-          🍽 SUNBITES KITCHEN
-        </div>
-        <div
-          style={{
-            color: colors.headerSubText,
-            fontSize: "7px",
-            marginTop: "0.5mm",
-          }}
-        >
-          Student Canteen ID
-        </div>
-      </div>
-
-      {/* Body */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          padding: "3mm 3mm 2mm",
-          gap: "1.5mm",
-          overflow: "hidden",
-        }}
-      >
-        {photoSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
-          <img
-            src={photoSrc}
-            alt={student.full_name}
-            style={{
-              width: "18mm",
-              height: "18mm",
-              objectFit: "cover",
-              borderRadius: "2mm",
-              border: `1px solid ${colors.accentColor}`,
-              flexShrink: 0,
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: "18mm",
-              height: "18mm",
-              borderRadius: "2mm",
-              border: `1px solid ${colors.accentColor}`,
-              backgroundColor: colors.avatarBg,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "8mm",
-              fontWeight: 800,
-              color: colors.accentColor,
-              flexShrink: 0,
-            }}
-          >
-            {student.first_name.charAt(0).toUpperCase()}
-          </div>
-        )}
-        <p
-          style={{
-            fontWeight: 700,
-            fontSize: "9px",
-            textAlign: "center",
-            margin: 0,
-            color: "#111",
-          }}
-        >
-          {student.full_name}
-        </p>
-        <p
-          style={{
-            color: colors.accentColor,
-            fontSize: "8px",
-            margin: 0,
-            fontWeight: 600,
-          }}
-        >
-          {student.grade_level}
-        </p>
-        <p style={{ color: "#555", fontSize: "7px", margin: 0 }}>
-          🍽 {student.student_type_label}
-        </p>
-        {enrolledFormatted && (
-          <p style={{ fontSize: "6.5px", color: "#444", margin: 0 }}>
-            Enrolled: {enrolledFormatted}
-          </p>
-        )}
-        <div
-          style={{
-            border: "1px solid #e0e0e0",
-            borderRadius: "2mm",
-            padding: "1.5mm",
-            marginTop: "1mm",
-          }}
-        >
-          <QRCode
-            value={student.qr_code}
-            size={85}
-            style={{ width: "22mm", height: "22mm" }}
-          />
-        </div>
-        <p
-          style={{
-            fontFamily: "monospace",
-            fontSize: "5px",
-            color: "#888",
-            margin: 0,
-            textAlign: "center",
-          }}
-        >
-          {student.qr_code}
-        </p>
-      </div>
-
-      {/* Footer */}
-      <div
-        style={{
-          flexShrink: 0,
-          backgroundColor: colors.footerBg,
-          borderTop: `1px solid ${colors.footerBorder}`,
-          padding: "1.5mm 3mm",
-          textAlign: "center",
-        }}
-      >
-        <p style={{ fontSize: "5.5px", color: "#666", margin: 0 }}>
-          Scan QR to view wallet balance
-          {student.enrollment_date
-            ? ` • Valid S.Y. ${getSchoolYear(student.enrollment_date)}`
-            : ""}
-        </p>
-      </div>
-    </div>
+    <CanteenIdCard
+      variant="print"
+      photoSrc={photoSrc}
+      fullName={student.full_name}
+      initial={student.first_name.charAt(0).toUpperCase()}
+      gradeLevel={student.grade_level}
+      studentType={student.student_type}
+      studentTypeLabel={student.student_type_label}
+      enrolledFormatted={enrolledFormatted}
+      schoolYearLabel={
+        student.enrollment_date ? getSchoolYear(student.enrollment_date) : null
+      }
+      qrValue={student.qr_code}
+    />
   );
 }
 
 function QrCard({ student }: { student: Student }) {
-  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!student.photo_url) return;
-    let objectUrl: string | null = null;
-    fetchAuthorizedImageUrl(student.photo_url)
-      .then((url) => {
-        objectUrl = url;
-        setPhotoSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [student.photo_url]);
-
-  const colors = getCardAccentColors(student.student_type);
+  const photoSrc = usePhotoSrc(student.photo_url);
 
   const parts = student.enrollment_date?.split("-") ?? [];
   const enrolledFormatted =
     parts.length === 3 ? `${parts[1]}/${parts[2]}/${parts[0]}` : null;
 
   return (
-    <div
-      data-qr-preview-card
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        width: "100%",
-        height: "100%",
-        borderRadius: "6px",
-        border: `2px solid ${colors.borderColor}`,
-        overflow: "hidden",
-        backgroundColor: "white",
-        fontFamily: "sans-serif",
-        textAlign: "center",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          flexShrink: 0,
-          backgroundColor: colors.headerBg,
-          padding: "4px 6px",
-        }}
-      >
-        <p
-          style={{
-            color: colors.headerText,
-            fontWeight: 800,
-            fontSize: "8px",
-            letterSpacing: "0.3px",
-            margin: 0,
-          }}
-        >
-          🍽 Sunbites Kitchen
-        </p>
-        <p
-          style={{
-            color: colors.headerSubText,
-            fontSize: "6.5px",
-            margin: "1px 0 0",
-          }}
-        >
-          Student Canteen ID
-        </p>
-      </div>
-
-      {/* Body */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          padding: "6px",
-          gap: "3px",
-          overflow: "hidden",
-        }}
-      >
-        {photoSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
-          <img
-            src={photoSrc}
-            alt={student.full_name}
-            style={{
-              width: "44px",
-              height: "44px",
-              objectFit: "cover",
-              borderRadius: "5px",
-              border: `2px solid ${colors.borderColor}`,
-              flexShrink: 0,
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: "44px",
-              height: "44px",
-              borderRadius: "5px",
-              border: `2px solid ${colors.borderColor}`,
-              backgroundColor: colors.avatarBg,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 800,
-              fontSize: "16px",
-              color: colors.accentColor,
-              flexShrink: 0,
-            }}
-          >
-            {student.first_name.charAt(0).toUpperCase()}
-          </div>
-        )}
-        <p
-          style={{
-            fontWeight: 700,
-            fontSize: "9px",
-            margin: 0,
-            lineHeight: 1.2,
-          }}
-        >
-          {student.full_name}
-        </p>
-        <p
-          style={{
-            color: colors.accentColor,
-            fontSize: "8px",
-            margin: 0,
-            fontWeight: 700,
-          }}
-        >
-          {student.grade_level}
-        </p>
-        <p style={{ color: "#555", fontSize: "7px", margin: 0 }}>
-          🍽 {student.student_type_label}
-        </p>
-        {enrolledFormatted && (
-          <p style={{ fontSize: "6.5px", color: "#444", margin: 0 }}>
-            Enrolled: {enrolledFormatted}
-          </p>
-        )}
-        <div
-          style={{
-            border: "1px solid #e0e0e0",
-            borderRadius: "5px",
-            padding: "3px",
-            marginTop: "2px",
-          }}
-        >
-          <QRCode
-            value={student.qr_code}
-            style={{ width: "58px", height: "58px", display: "block" }}
-          />
-        </div>
-        <p
-          style={{
-            fontFamily: "monospace",
-            fontSize: "5.5px",
-            color: "#888",
-            margin: 0,
-          }}
-        >
-          {student.qr_code}
-        </p>
-      </div>
-
-      {/* Footer */}
-      <div
-        style={{
-          flexShrink: 0,
-          backgroundColor: colors.footerBg,
-          borderTop: `1px solid ${colors.footerBorder}`,
-          padding: "3px 4px",
-        }}
-      >
-        <p
-          style={{
-            fontSize: "5px",
-            color: "#666",
-            margin: 0,
-            textAlign: "center",
-          }}
-        >
-          Scan QR to view wallet balance
-          {student.enrollment_date
-            ? ` • Valid S.Y. ${getSchoolYear(student.enrollment_date)}`
-            : ""}
-        </p>
-      </div>
-    </div>
+    <CanteenIdCard
+      variant="preview"
+      photoSrc={photoSrc}
+      fullName={student.full_name}
+      initial={student.first_name.charAt(0).toUpperCase()}
+      gradeLevel={student.grade_level}
+      studentType={student.student_type}
+      studentTypeLabel={student.student_type_label}
+      enrolledFormatted={enrolledFormatted}
+      schoolYearLabel={
+        student.enrollment_date ? getSchoolYear(student.enrollment_date) : null
+      }
+      qrValue={student.qr_code}
+    />
   );
 }
 

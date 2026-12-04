@@ -261,7 +261,13 @@ export function EnrollmentScreen() {
 
     return (
       <>
-        {/* Print-only canteen ID card — hidden on screen, shown when window.print() fires */}
+        {/* Print-only canteen ID card — hidden on screen, shown when window.print() fires.
+            NOTE (H29-style attribute-order quirk): this intentionally stays inline rather than
+            using <CanteenIdCard>. The card's box styles and the show/hide-on-print styles
+            (display/position/top/left) live on the SAME div here, unlike the other two callers;
+            merging them through the shared component would either reorder the serialized style
+            attribute or require an extra wrapper div, and both break byte-identical render
+            fixtures for this screen (verified empirically). */}
         <div
           data-qr-card
           className="enrollment-print-card"

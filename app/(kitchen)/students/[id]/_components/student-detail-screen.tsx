@@ -50,8 +50,8 @@ import { WaiveCreditDialog } from "./waive-credit-dialog";
 import { WalletTab } from "./wallet-tab";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
-import { getCardAccentColors } from "@/lib/utils/card-accent-colors";
 import { cn } from "@/lib/utils";
+import { CanteenIdCard } from "@/components/students/canteen-id-card";
 import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
 import {
   StatusPickerDialog,
@@ -220,7 +220,6 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
   }
 
   const statusConfig = ENROLLMENT_STATUS_CONFIG[student.enrollment_status];
-  const printColors = getCardAccentColors(student.student_type);
 
   return (
     <div className="p-6 space-y-6">
@@ -248,175 +247,30 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
 
       {/* Print-only canteen ID card */}
       <div className="print-only">
-        <div
-          data-qr-card
-          style={{
-            width: "53.98mm",
-            height: "85.6mm",
-            display: "flex",
-            flexDirection: "column",
-            border: `1.5px solid ${printColors.borderColor}`,
-            borderRadius: "3mm",
-            overflow: "hidden",
-            backgroundColor: "white",
-            fontFamily: "sans-serif",
-            boxSizing: "border-box",
-          }}
-        >
-          {/* Header */}
-          <div
-            style={{
-              backgroundColor: printColors.headerBg,
-              padding: "2mm 3mm",
-              flexShrink: 0,
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                color: printColors.headerText,
-                fontWeight: 800,
-                fontSize: "8px",
-                letterSpacing: "0.3px",
-              }}
-            >
-              🍽 SUNBITES KITCHEN
-            </div>
-            <div
-              style={{
-                color: printColors.headerSubText,
-                fontSize: "7px",
-                marginTop: "0.5mm",
-              }}
-            >
-              Student Canteen ID
-            </div>
-          </div>
-
-          {/* Body */}
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              padding: "3mm 3mm 2mm",
-              gap: "1.5mm",
-              overflow: "hidden",
-            }}
-          >
-            {photoObjectUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
-              <img
-                src={photoObjectUrl}
-                alt={student.full_name}
-                style={{
-                  width: "18mm",
-                  height: "18mm",
-                  objectFit: "cover",
-                  borderRadius: "2mm",
-                  border: `1px solid ${printColors.accentColor}`,
-                  flexShrink: 0,
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: "18mm",
-                  height: "18mm",
-                  borderRadius: "2mm",
-                  border: `1px solid ${printColors.accentColor}`,
-                  backgroundColor: printColors.avatarBg,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "8mm",
-                  fontWeight: 800,
-                  color: printColors.accentColor,
-                  flexShrink: 0,
-                }}
-              >
-                {student.first_name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <p
-              style={{
-                fontWeight: 700,
-                fontSize: "9px",
-                textAlign: "center",
-                margin: 0,
-                color: "#111",
-              }}
-            >
-              {student.full_name}
-            </p>
-            <p
-              style={{
-                color: printColors.accentColor,
-                fontSize: "8px",
-                margin: 0,
-                fontWeight: 600,
-              }}
-            >
-              {student.grade_level}
-            </p>
-            <p style={{ color: "#555", fontSize: "7px", margin: 0 }}>
-              🍽 {student.student_type_label}
-            </p>
-            {student.enrollment_date && (
-              <p style={{ fontSize: "6.5px", color: "#444", margin: 0 }}>
-                Enrolled:{" "}
-                {(() => {
+        <CanteenIdCard
+          variant="print"
+          photoSrc={photoObjectUrl}
+          fullName={student.full_name}
+          initial={student.first_name.charAt(0).toUpperCase()}
+          gradeLevel={student.grade_level}
+          studentType={student.student_type}
+          studentTypeLabel={student.student_type_label}
+          enrolledFormatted={
+            student.enrollment_date
+              ? (() => {
                   const p = student.enrollment_date.split("-");
                   return `${p[1]}/${p[2]}/${p[0]}`;
-                })()}
-              </p>
-            )}
-            <div
-              style={{
-                border: "1px solid #e0e0e0",
-                borderRadius: "2mm",
-                padding: "1.5mm",
-                marginTop: "1mm",
-              }}
-            >
-              <QRCode
-                value={displayQr || "placeholder"}
-                size={85}
-                style={{ width: "22mm", height: "22mm" }}
-              />
-            </div>
-            <p
-              style={{
-                fontFamily: "monospace",
-                fontSize: "5px",
-                color: "#888",
-                margin: 0,
-                textAlign: "center",
-              }}
-            >
-              {displayQr}
-            </p>
-          </div>
-
-          {/* Footer */}
-          <div
-            style={{
-              flexShrink: 0,
-              backgroundColor: printColors.footerBg,
-              borderTop: `1px solid ${printColors.footerBorder}`,
-              padding: "1.5mm 3mm",
-              textAlign: "center",
-            }}
-          >
-            <p style={{ fontSize: "5.5px", color: "#666", margin: 0 }}>
-              Scan QR to view wallet balance
-              {student.enrollment_date
-                ? ` • Valid S.Y. ${getSchoolYear(student.enrollment_date)}`
-                : ""}
-            </p>
-          </div>
-        </div>
+                })()
+              : null
+          }
+          schoolYearLabel={
+            student.enrollment_date
+              ? getSchoolYear(student.enrollment_date)
+              : null
+          }
+          qrValue={displayQr || "placeholder"}
+          qrDisplayText={displayQr}
+        />
       </div>
 
       <CameraModal
