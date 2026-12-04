@@ -4,35 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Camera,
-  ChevronLeft,
-  MoreHorizontal,
-  Pencil,
-  Printer,
-  RefreshCw,
-} from "lucide-react";
-import { QRCode } from "react-qr-code";
+import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InfoRow } from "@/components/shared/info-row";
 import { studentApi } from "@/lib/api/students";
 import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { getSchoolYear, parsePositiveInt } from "@/lib/format";
@@ -40,17 +15,15 @@ import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 
 import { CameraModal } from "./camera-modal";
 import { ChangeTypeDialog } from "./change-type-dialog";
-import { ContactsTab } from "./contacts-tab";
+import { DeleteStudentDialog } from "./delete-student-dialog";
 import { DetailSkeleton } from "./detail-skeleton";
-import { EditProfileForm } from "./edit-profile-form";
-import { OrderHistoryTab } from "./order-history-tab";
-import { PaymentTab } from "./payment-tab";
 import { SettleCreditDialog } from "./settle-credit-dialog";
+import { StudentActionsMenu } from "./student-actions-menu";
+import { StudentDetailTabs } from "./student-detail-tabs";
+import { StudentHeaderCard } from "./student-header-card";
 import { WaiveCreditDialog } from "./waive-credit-dialog";
-import { WalletTab } from "./wallet-tab";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
 import { CanteenIdCard } from "@/components/students/canteen-id-card";
 import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
 import {
@@ -268,384 +241,56 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
           Students
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Student actions"
-              />
-            }
-          >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {canManageStatus && (
-              <DropdownMenuItem onClick={() => setShowStatusPicker(true)}>
-                Change Enrollment Status
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={() => setShowTopUp(true)}>
-              Top Up Wallet
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.print()}>
-              Print QR Code
-            </DropdownMenuItem>
-            {canWaiveCredit && Number(student.credit_balance ?? 0) > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => setShowWaiveCredit(true)}
-                >
-                  Waive Credit
-                </DropdownMenuItem>
-              </>
-            )}
-            {canDeleteStudent && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => setShowDeleteConfirm(true)}
-                >
-                  Remove Student
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <StudentActionsMenu
+          canManageStatus={canManageStatus}
+          canWaiveCredit={canWaiveCredit}
+          canDeleteStudent={canDeleteStudent}
+          hasCreditBalance={Number(student.credit_balance ?? 0) > 0}
+          onStatusPicker={() => setShowStatusPicker(true)}
+          onTopUp={() => setShowTopUp(true)}
+          onPrint={() => window.print()}
+          onWaiveCredit={() => setShowWaiveCredit(true)}
+          onDeleteConfirm={() => setShowDeleteConfirm(true)}
+        />
       </div>
 
       {/* Header card */}
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="relative shrink-0">
-              {photoObjectUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- blob: object URL; next/image does not accept blob URLs
-                <img
-                  src={photoObjectUrl}
-                  alt={student.full_name}
-                  className="h-24 w-24 rounded-full object-cover border-2 border-border"
-                />
-              ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-3xl font-bold text-primary">
-                  {student.first_name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              {uploadPhotoMutation.isPending ? (
-                <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center">
-                  <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setCameraModalOpen(true)}
-                    className="no-print absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
-                    aria-label="Take photo with camera"
-                    title="Camera"
-                  >
-                    <Camera className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="no-print absolute bottom-0 left-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-muted text-muted-foreground shadow-sm hover:bg-muted/80 transition-colors"
-                    aria-label="Upload photo from file"
-                    title="Upload file"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                </>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) uploadPhotoMutation.mutate(file);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-xl font-bold text-foreground">
-                {student.full_name}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {student.grade_level}
-                {student.section ? ` · ${student.section}` : ""}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={statusConfig.className}>
-                  {statusConfig.label}
-                </span>
-                <span
-                  className={cn(
-                    "text-[11px] font-bold px-3 py-1 rounded-full border",
-                    student.student_type === "subscription"
-                      ? "bg-orange-100 text-orange-700 border-orange-300"
-                      : "bg-purple-100 text-purple-700 border-purple-300",
-                  )}
-                >
-                  {student.student_type_label}
-                </span>
-                {canChangeType && (
-                  <button
-                    type="button"
-                    onClick={() => setShowChangeType(true)}
-                    className="text-[11px] font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
-                    aria-label="Change student type"
-                  >
-                    Change
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2 no-print">
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
-              <span className="text-xs text-muted-foreground block">
-                Wallet
-              </span>
-              <span className="font-bold">
-                ₱{Number(student.wallet_balance ?? 0).toFixed(2)}
-              </span>
-            </div>
-            {Number(student.credit_balance ?? 0) > 0 && (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
-                <span className="text-xs text-destructive block">
-                  Credit Owed
-                </span>
-                <span className="font-bold text-destructive">
-                  ₱{Number(student.credit_balance).toFixed(2)}
-                </span>
-              </div>
-            )}
-            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
-              <span className="text-xs text-muted-foreground block">QR ID</span>
-              <span className="font-mono text-xs">
-                {student.qr_code.slice(0, 12)}
-              </span>
-            </div>
-            <Button type="button" size="sm" onClick={() => setShowTopUp(true)}>
-              + Top Up
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => window.print()}
-              aria-label="Print QR Code"
-            >
-              <Printer className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <StudentHeaderCard
+        student={student}
+        photoObjectUrl={photoObjectUrl}
+        isUploadingPhoto={uploadPhotoMutation.isPending}
+        onCameraClick={() => setCameraModalOpen(true)}
+        fileInputRef={fileInputRef}
+        onFileChange={(file) => uploadPhotoMutation.mutate(file)}
+        statusConfig={statusConfig}
+        canChangeType={canChangeType}
+        onChangeTypeClick={() => setShowChangeType(true)}
+        onTopUpClick={() => setShowTopUp(true)}
+        onPrintClick={() => window.print()}
+      />
 
       {/* Tabs */}
-      <Tabs defaultValue="profile" className="flex-col">
-        <TabsList className="no-print w-full justify-start h-auto">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="contacts">Contacts</TabsTrigger>
-          <TabsTrigger value="wallet">Wallet</TabsTrigger>
-          <TabsTrigger value="orders">Order History</TabsTrigger>
-          <TabsTrigger value="payment">Payment</TabsTrigger>
-          <TabsTrigger value="logs">Logs</TabsTrigger>
-        </TabsList>
-
-        {/* Profile Tab */}
-        <TabsContent value="profile">
-          <div className="mt-4 space-y-4">
-            <div className="rounded-xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-border">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-                  Personal Information
-                </h2>
-                {!isEditing ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    Edit Profile
-                  </Button>
-                ) : null}
-              </div>
-
-              {isEditing ? (
-                <EditProfileForm
-                  student={student}
-                  onSubmit={(payload) => updateMutation.mutate(payload)}
-                  onCancel={() => {
-                    setIsEditing(false);
-                    setEditErrors({});
-                  }}
-                  isPending={updateMutation.isPending}
-                  errors={editErrors}
-                />
-              ) : (
-                <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                  <div className="divide-y divide-border">
-                    <InfoRow label="First Name" value={student.first_name} />
-                    <InfoRow label="Last Name" value={student.last_name} />
-                    <InfoRow label="Grade Level" value={student.grade_level} />
-                    <InfoRow label="Section" value={student.section} />
-                    <InfoRow label="Birthday" value={student.birthday} />
-                  </div>
-                  <div className="divide-y divide-border">
-                    <InfoRow
-                      label="Student Number"
-                      value={student.student_number ?? "—"}
-                    />
-                    <InfoRow
-                      label="Student Type"
-                      value={student.student_type_label}
-                    />
-                    <InfoRow label="Allergies" value={student.allergies} />
-                    <InfoRow label="Notes" value={student.notes} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* QR Code */}
-            <div className="rounded-xl border border-border bg-card p-5 flex flex-col items-center gap-4">
-              <h2 className="self-start text-xs font-extrabold uppercase tracking-wider text-muted-foreground pb-2 border-b border-border w-full">
-                QR Code
-              </h2>
-              <QRCode value={displayQr || "placeholder"} size={180} />
-              <p className="text-xs font-mono text-muted-foreground">
-                QR ID: {displayQr}
-              </p>
-              <div className="flex gap-2 flex-wrap justify-center no-print">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.print()}
-                  aria-label="Print QR Code"
-                >
-                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Print QR Code
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.print()}
-                  aria-label="Download QR Code"
-                >
-                  Download PNG
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => regenerateQrMutation.mutate()}
-                  disabled={regenerateQrMutation.isPending}
-                  aria-label="Regenerate QR Code"
-                >
-                  <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {regenerateQrMutation.isPending
-                    ? "Regenerating…"
-                    : "Regenerate QR Code"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* Contacts Tab */}
-        <TabsContent value="contacts">
-          <div className="mt-4 rounded-xl border border-border bg-card p-5">
-            <ContactsTab
-              studentId={student.id}
-              canManageContacts={can(user, "students.manage-contacts")}
-              canResendActivation={can(user, "students.resend-activation")}
-            />
-          </div>
-        </TabsContent>
-
-        {/* Wallet Tab — unified ledger (wallet + credit), Spec 14 */}
-        <TabsContent value="wallet">
-          <WalletTab
-            studentId={student.id}
-            walletBalance={Number(student.wallet_balance ?? 0)}
-            creditBalance={Number(student.credit_balance ?? 0)}
-            onTopUp={() => setShowTopUp(true)}
-          />
-        </TabsContent>
-
-        {/* Order History Tab */}
-        <TabsContent value="orders">
-          <OrderHistoryTab studentId={studentId} />
-        </TabsContent>
-
-        {/* Payment Tab */}
-        <TabsContent value="payment">
-          <div className="mt-4 rounded-xl border border-border bg-card p-5">
-            <PaymentTab
-              studentId={student.id}
-              canToggle={canTogglePayment}
-              studentType={student.student_type}
-            />
-          </div>
-        </TabsContent>
-
-        {/* Logs Tab */}
-        <TabsContent value="logs">
-          <div className="mt-4 rounded-xl border border-border bg-card p-5">
-            {data?.activity_logs && data.activity_logs.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/40">
-                      <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground">
-                        Date
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground">
-                        Actor
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground">
-                        Event
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.activity_logs.map((log) => (
-                      <tr
-                        key={log.id}
-                        className="border-b border-border hover:bg-muted/20"
-                      >
-                        <td className="px-3 py-2 text-xs text-muted-foreground">
-                          {new Date(log.created_at).toLocaleDateString()}
-                        </td>
-                        <td className="px-3 py-2">
-                          {log.causer_name ?? "System"}
-                        </td>
-                        <td className="px-3 py-2">{log.description}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No activity logs yet.
-              </p>
-            )}
-          </div>
-        </TabsContent>
-      </Tabs>
+      <StudentDetailTabs
+        student={student}
+        studentId={studentId}
+        isEditing={isEditing}
+        onEditClick={() => setIsEditing(true)}
+        onEditSubmit={(payload) => updateMutation.mutate(payload)}
+        onEditCancel={() => {
+          setIsEditing(false);
+          setEditErrors({});
+        }}
+        isSavingEdit={updateMutation.isPending}
+        editErrors={editErrors}
+        onTopUp={() => setShowTopUp(true)}
+        displayQr={displayQr}
+        onRegenerateQr={() => regenerateQrMutation.mutate()}
+        isRegeneratingQr={regenerateQrMutation.isPending}
+        canTogglePayment={canTogglePayment}
+        canManageContacts={can(user, "students.manage-contacts")}
+        canResendActivation={can(user, "students.resend-activation")}
+        activityLogs={data?.activity_logs}
+      />
 
       {/* Modals */}
       <SettleCreditDialog
@@ -691,35 +336,14 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         currentType={student.student_type}
       />
 
-      <Dialog
+      <DeleteStudentDialog
         open={showDeleteConfirm}
         onOpenChange={(o) => !o && setShowDeleteConfirm(false)}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Remove {student.full_name}?</DialogTitle>
-            <DialogDescription>
-              This action cannot be undone. The student record will be
-              permanently deleted.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDeleteConfirm(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteMutation.mutate()}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? "Removing…" : "Remove Student"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        studentFullName={student.full_name}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        isPending={deleteMutation.isPending}
+      />
     </div>
   );
 }
