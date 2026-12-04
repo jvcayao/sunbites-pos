@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
@@ -44,20 +44,21 @@ export function EditDaysDialog({
   onClose,
 }: EditDaysDialogProps) {
   const queryClient = useQueryClient();
-  const [days, setDays] = useState<number>(row?.days ?? 0);
+  // `null` means untouched, so the field shows the selected row's current days
+  // without an effect writing state on open — the project forbids setState
+  // inside useEffect.
+  const [draftDays, setDraftDays] = useState<number | null>(null);
   const [amountOverride, setAmountOverride] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  // Sync days input when a new row is selected (dialog re-opens for a different month)
-  useEffect(() => {
-    if (row) {
-      startTransition(() => {
-        setDays(row.days);
-        setAmountOverride("");
-        setError(null);
-      });
-    }
-  }, [row]);
+  const days = draftDays ?? row?.days ?? 0;
+
+  function handleClose() {
+    setDraftDays(null);
+    setAmountOverride("");
+    setError(null);
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -85,7 +86,7 @@ export function EditDaysDialog({
       queryClient.invalidateQueries({
         queryKey: branchKeys.monthlyAmounts(year),
       });
-      onClose();
+      handleClose();
     },
     onError: (err: ApiError) => {
       setError(err.message ?? "An error occurred. Please try again.");
@@ -115,9 +116,7 @@ export function EditDaysDialog({
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      setError(null);
-      setAmountOverride("");
-      onClose();
+      handleClose();
     }
   }
 
@@ -126,7 +125,7 @@ export function EditDaysDialog({
 
   function handleDaysChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = Number(e.target.value);
-    setDays(value);
+    setDraftDays(value);
     if (value === 0) {
       setAmountOverride("");
     }
@@ -206,7 +205,7 @@ export function EditDaysDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>

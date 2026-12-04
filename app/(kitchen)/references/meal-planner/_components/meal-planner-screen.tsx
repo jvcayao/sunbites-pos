@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -88,8 +88,6 @@ export function MealPlannerScreen() {
 
   const [activeMonth, setActiveMonth] = useState<SchoolMonthKey>("June");
   const [activeWeek, setActiveWeek] = useState(1);
-  const [rows, setRows] = useState<MealRow[]>(DEFAULT_ROWS);
-  const [visibleToParents, setVisibleToParents] = useState<boolean>(true);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showWeekVisibilityDialog, setShowWeekVisibilityDialog] =
     useState(false);
@@ -98,34 +96,52 @@ export function MealPlannerScreen() {
     mealPlannerQueries.week(activeMonth, activeWeek),
   );
 
-  useEffect(() => {
-    startTransition(() => {
-      if (data?.days?.length) {
-        setRows(
-          DAYS.map((day) => {
-            const found = data.days.find((r) => r.day === day);
-            return (
-              found ?? {
-                day,
-                day_label: day.charAt(0).toUpperCase() + day.slice(1),
-                ulam: "",
-                vegetables: "",
-                fruit: "",
-                soup: "",
-                snacks: "",
-              }
-            );
-          }),
-        );
-      } else if (!isLoading) {
-        setRows(DEFAULT_ROWS);
-      }
+  // Local edits/overrides are scoped to the active (month, week) pair, so
+  // switching tabs — or a mutation re-fetching this pair — naturally falls
+  // back to the server data without an effect writing state on open, which
+  // the project forbids.
+  const [rowsDraft, setRowsDraft] = useState<{
+    month: SchoolMonthKey;
+    week: number;
+    rows: MealRow[];
+  } | null>(null);
+  const [visibleOverride, setVisibleOverride] = useState<{
+    month: SchoolMonthKey;
+    week: number;
+    value: boolean;
+  } | null>(null);
 
-      if (data?.visible_to_parents !== undefined) {
-        setVisibleToParents(data.visible_to_parents);
-      }
-    });
-  }, [data, isLoading]);
+  const serverRows: MealRow[] = data?.days?.length
+    ? DAYS.map((day) => {
+        const found = data.days.find((r) => r.day === day);
+        return (
+          found ?? {
+            day,
+            day_label: day.charAt(0).toUpperCase() + day.slice(1),
+            ulam: "",
+            vegetables: "",
+            fruit: "",
+            soup: "",
+            snacks: "",
+          }
+        );
+      })
+    : DEFAULT_ROWS;
+
+  const rows =
+    rowsDraft?.month === activeMonth && rowsDraft?.week === activeWeek
+      ? rowsDraft.rows
+      : serverRows;
+
+  const visibleToParents =
+    visibleOverride?.month === activeMonth &&
+    visibleOverride?.week === activeWeek
+      ? visibleOverride.value
+      : (data?.visible_to_parents ?? true);
+
+  function setVisible(value: boolean) {
+    setVisibleOverride({ month: activeMonth, week: activeWeek, value });
+  }
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -145,6 +161,7 @@ export function MealPlannerScreen() {
       queryClient.invalidateQueries({
         queryKey: mealPlannerKeys.week(activeMonth, activeWeek),
       });
+      setRowsDraft(null);
       toast.success(`Week ${activeWeek} of ${activeMonth} menu saved.`);
     },
     onError: (err: ApiError) =>
@@ -157,6 +174,7 @@ export function MealPlannerScreen() {
       queryClient.invalidateQueries({
         queryKey: mealPlannerKeys.week(activeMonth, activeWeek),
       });
+      setRowsDraft(null);
       setShowResetConfirm(false);
       toast.success("Week reset to default pattern.");
     },
@@ -168,23 +186,25 @@ export function MealPlannerScreen() {
     mutationFn: (newValue: boolean) =>
       mealPlannerApi.updateWeekVisibility(activeMonth, activeWeek, newValue),
     onMutate: (newValue) => {
-      setVisibleToParents(newValue);
+      setVisible(newValue);
     },
     onSuccess: (response) => {
-      setVisibleToParents(response.visible_to_parents);
+      setVisible(response.visible_to_parents);
       setShowWeekVisibilityDialog(false);
     },
-    onError: () => {
-      setVisibleToParents((prev) => !prev);
+    onError: (_err, newValue) => {
+      setVisible(!newValue);
       setShowWeekVisibilityDialog(false);
       toast.error("Failed to update week visibility.");
     },
   });
 
   function updateCell(dayKey: DayOfWeekKey, field: CategoryKey, value: string) {
-    setRows((prev) =>
-      prev.map((r) => (r.day === dayKey ? { ...r, [field]: value } : r)),
-    );
+    setRowsDraft({
+      month: activeMonth,
+      week: activeWeek,
+      rows: rows.map((r) => (r.day === dayKey ? { ...r, [field]: value } : r)),
+    });
   }
 
   const activeMonthLabel =

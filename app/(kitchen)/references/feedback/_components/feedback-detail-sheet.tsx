@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,17 +37,28 @@ export function FeedbackDetailSheet({
   isReplying,
   isMarkingRead,
 }: FeedbackDetailSheetProps) {
-  const [reply, setReply] = useState("");
-  const [replyError, setReplyError] = useState("");
+  // Keyed by feedback id so the draft survives an in-place prop update (e.g.
+  // marking read) but resets when a different feedback item is shown —
+  // without an effect writing state on open, which the project forbids.
+  const [draft, setDraft] = useState<{
+    id: number;
+    reply: string;
+    error: string;
+  } | null>(null);
 
-  useEffect(() => {
-    if (feedback) {
-      startTransition(() => {
-        setReply(feedback.admin_reply ?? "");
-        setReplyError("");
-      });
-    }
-  }, [feedback]);
+  const current = feedback && draft?.id === feedback.id ? draft : null;
+  const reply = current?.reply ?? feedback?.admin_reply ?? "";
+  const replyError = current?.error ?? "";
+
+  function updateDraft(patch: Partial<{ reply: string; error: string }>) {
+    if (!feedback) return;
+    setDraft({ id: feedback.id, reply, error: replyError, ...patch });
+  }
+
+  function handleClose() {
+    setDraft(null);
+    onClose();
+  }
 
   /** Mirrors the API rules on `reply`: required, min 5, max 2000. */
   function validateReply(value: string): string {
@@ -65,13 +76,13 @@ export function FeedbackDetailSheet({
     e.preventDefault();
     const trimmed = reply.trim();
     const error = validateReply(trimmed);
-    setReplyError(error);
+    updateDraft({ error });
     if (error) return;
     if (feedback) onReply(feedback.id, trimmed);
   }
 
   return (
-    <Sheet open={feedback !== null} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={feedback !== null} onOpenChange={(o) => !o && handleClose()}>
       <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
         {feedback && (
           <div className="px-2 pb-6">
@@ -166,7 +177,7 @@ export function FeedbackDetailSheet({
                     id="feedback-reply"
                     rows={4}
                     value={reply}
-                    onChange={(e) => setReply(e.target.value)}
+                    onChange={(e) => updateDraft({ reply: e.target.value })}
                     placeholder="Write your response to this feedback…"
                     aria-invalid={!!replyError}
                     className={cn(replyError && "border-destructive")}

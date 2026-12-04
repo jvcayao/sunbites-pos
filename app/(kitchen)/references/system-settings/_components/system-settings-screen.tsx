@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -59,19 +59,20 @@ interface EditConfigDialogProps {
 
 function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
   const queryClient = useQueryClient();
-  const [value, setValue] = useState(config?.value ?? "");
+  // `null` means untouched, so the field shows the config's current value without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draftValue, setDraftValue] = useState<string | null>(null);
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (config) {
-      startTransition(() => {
-        setValue(config.value);
-        setError(null);
-        setSavedIndicator(false);
-      });
-    }
-  }, [config]);
+  const value = draftValue ?? config?.value ?? "";
+
+  function handleClose() {
+    setDraftValue(null);
+    setError(null);
+    setSavedIndicator(false);
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -82,8 +83,7 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
       queryClient.invalidateQueries({ queryKey: systemKeys.all });
       setSavedIndicator(true);
       setTimeout(() => {
-        setSavedIndicator(false);
-        onClose();
+        handleClose();
       }, 1500);
     },
     onError: (err: ApiError) => {
@@ -117,9 +117,7 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      setError(null);
-      setSavedIndicator(false);
-      onClose();
+      handleClose();
     }
   }
 
@@ -156,7 +154,7 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
               step={inputStep}
               min={inputType === "number" ? "0" : undefined}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => setDraftValue(e.target.value)}
               aria-invalid={!!error}
               aria-describedby={error ? "edit-config-error" : undefined}
             />
@@ -178,7 +176,7 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button

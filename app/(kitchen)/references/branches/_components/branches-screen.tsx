@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -41,25 +41,30 @@ interface EditBranchDialogProps {
 
 function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<EditBranchForm>({
-    name: "",
-    gcash_number: null,
-    address: null,
-  });
+  // `null` means untouched, so the form shows the branch's current fields without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draft, setDraft] = useState<EditBranchForm | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
 
-  useEffect(() => {
-    if (branch) {
-      startTransition(() => {
-        setValues({
+  const values: EditBranchForm =
+    draft ??
+    (branch
+      ? {
           name: branch.name,
           gcash_number: branch.gcash_number ?? null,
           address: branch.address ?? null,
-        });
-        setErrors({});
-      });
-    }
-  }, [branch]);
+        }
+      : { name: "", gcash_number: null, address: null });
+
+  function setValues(update: (prev: EditBranchForm) => EditBranchForm) {
+    setDraft(update(values));
+  }
+
+  function handleClose() {
+    setDraft(null);
+    setErrors({});
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: (data: EditBranchForm) =>
@@ -70,7 +75,7 @@ function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: branchKeys.admin });
-      onClose();
+      handleClose();
     },
   });
 
@@ -90,7 +95,7 @@ function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
     <Dialog
       open={branch !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) handleClose();
       }}
     >
       <DialogContent>
@@ -190,7 +195,7 @@ function EditBranchDialog({ branch, onClose }: EditBranchDialogProps) {
           )}
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>

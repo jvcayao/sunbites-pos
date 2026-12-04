@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -38,31 +38,42 @@ interface EditDialogProps {
   onClose: () => void;
 }
 
+const EMPTY_FORM: EditItemForm = {
+  name: "",
+  unit: "",
+  restock_threshold: "",
+  overstock_threshold: "",
+  cost_per_unit: "",
+};
+
 export function EditDialog({ item, onClose }: EditDialogProps) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<EditItemForm>({
-    name: "",
-    unit: "",
-    restock_threshold: "",
-    overstock_threshold: "",
-    cost_per_unit: "",
-  });
+  // `null` means untouched, so the form shows the item's current fields without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draft, setDraft] = useState<EditItemForm | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
 
-  useEffect(() => {
-    if (item) {
-      startTransition(() => {
-        setValues({
+  const values: EditItemForm =
+    draft ??
+    (item
+      ? {
           name: item.name,
           unit: item.unit,
           restock_threshold: item.restock_threshold,
           overstock_threshold: item.overstock_threshold ?? "",
           cost_per_unit: item.cost_per_unit ?? "",
-        });
-        setErrors({});
-      });
-    }
-  }, [item]);
+        }
+      : EMPTY_FORM);
+
+  function setValues(update: (prev: EditItemForm) => EditItemForm) {
+    setDraft(update(values));
+  }
+
+  function handleClose() {
+    setDraft(null);
+    setErrors({});
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: (data: UpdateInventoryItemPayload) =>
@@ -71,7 +82,7 @@ export function EditDialog({ item, onClose }: EditDialogProps) {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Item updated.");
-      onClose();
+      handleClose();
     },
     onError: (err: ApiError) =>
       toast.error(err.message ?? "Failed to update item."),
@@ -105,7 +116,7 @@ export function EditDialog({ item, onClose }: EditDialogProps) {
     <Dialog
       open={item !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) handleClose();
       }}
     >
       <DialogContent>
@@ -201,7 +212,7 @@ export function EditDialog({ item, onClose }: EditDialogProps) {
             </div>
           </div>
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>

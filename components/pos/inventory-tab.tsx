@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -61,27 +61,27 @@ interface StockAdjustmentModalProps {
 
 function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<AdjustStockForm>({
+  // `null` means untouched, so the form shows the default values without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draft, setDraft] = useState<AdjustStockForm | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
+
+  const values: AdjustStockForm = draft ?? {
     direction: "add",
     type: "restock",
     quantity: "",
     reason: "",
-  });
-  const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
+  };
 
-  useEffect(() => {
-    if (item) {
-      startTransition(() => {
-        setValues({
-          direction: "add",
-          type: "restock",
-          quantity: "",
-          reason: "",
-        });
-        setErrors({});
-      });
-    }
-  }, [item]);
+  function setValues(update: (prev: AdjustStockForm) => AdjustStockForm) {
+    setDraft(update(values));
+  }
+
+  function handleClose() {
+    setDraft(null);
+    setErrors({});
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: (payload: AdjustStockPayload) =>
@@ -91,7 +91,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
       queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
       queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Stock adjusted successfully.");
-      onClose();
+      handleClose();
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to adjust stock.");
@@ -121,7 +121,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     <Dialog
       open={item !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) handleClose();
       }}
     >
       <DialogContent>
@@ -239,7 +239,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>

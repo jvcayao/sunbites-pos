@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -38,19 +38,20 @@ export function EditAmountDialog({
   payment,
 }: EditAmountDialogProps) {
   const queryClient = useQueryClient();
-  const [amount, setAmount] = useState(payment.amount);
+  // `null` means untouched, so the field shows the payment's current amount without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draftAmount, setDraftAmount] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedIndicator, setSavedIndicator] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      startTransition(() => {
-        setAmount(payment.amount);
-        setError(null);
-        setSavedIndicator(false);
-      });
-    }
-  }, [open, payment.amount]);
+  const amount = draftAmount ?? payment.amount;
+
+  function handleClose() {
+    setDraftAmount(null);
+    setError(null);
+    setSavedIndicator(false);
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -61,8 +62,7 @@ export function EditAmountDialog({
       });
       setSavedIndicator(true);
       setTimeout(() => {
-        setSavedIndicator(false);
-        onClose();
+        handleClose();
       }, 1200);
     },
     onError: (err: ApiError) => {
@@ -83,9 +83,7 @@ export function EditAmountDialog({
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      setError(null);
-      setSavedIndicator(false);
-      onClose();
+      handleClose();
     }
   }
 
@@ -109,7 +107,7 @@ export function EditAmountDialog({
               step="0.01"
               min="0.01"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => setDraftAmount(e.target.value)}
               aria-invalid={!!error}
               aria-describedby={error ? "edit-payment-amount-error" : undefined}
             />
@@ -131,7 +129,7 @@ export function EditAmountDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button
