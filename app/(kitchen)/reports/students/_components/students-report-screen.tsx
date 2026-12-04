@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 
+import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -101,7 +102,6 @@ export function StudentsReportScreen() {
   const canExport = can(user, "reports.export");
 
   const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
   const [enrollmentStatus, setEnrollmentStatus] = useState("");
   const [gradeLevel, setGradeLevel] = useState("");
   const [studentType, setStudentType] = useState("");
@@ -112,13 +112,10 @@ export function StudentsReportScreen() {
   const [paymentFrom, setPaymentFrom] = useState<string>("june");
   const [paymentTo, setPaymentTo] = useState<string>("march");
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setSearch(searchInput);
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [searchInput]);
+  const debouncedSearch = useDebounce(searchInput, 300);
+  // Snap to "" the instant the input is cleared -- by the Clear filters button or by
+  // backspacing -- instead of waiting out the debounce with a stale search term.
+  const search = searchInput === "" ? "" : debouncedSearch;
 
   const hasActiveFilters =
     searchInput !== "" ||
@@ -162,7 +159,6 @@ export function StudentsReportScreen() {
 
   function clearAllFilters() {
     setSearchInput("");
-    setSearch("");
     setEnrollmentStatus("");
     setGradeLevel("");
     setStudentType("");
@@ -235,7 +231,10 @@ export function StudentsReportScreen() {
               className="h-9 pl-9 text-sm"
               placeholder="Search by name, student number, or section..."
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setPage(1);
+              }}
               aria-label="Search students"
             />
           </div>

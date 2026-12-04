@@ -670,6 +670,46 @@ describe("StudentsReportPage", () => {
     });
   });
 
+  it("clears the search query param instantly when Clear filters is clicked, without waiting out the debounce", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(`${API}/reports/students`, ({ request }) => {
+        requestedUrls.push(request.url);
+        return HttpResponse.json(baseReportResponse);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StudentsReportPage />);
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search students" }),
+      "maria",
+    );
+    await waitFor(() => {
+      expect(
+        requestedUrls.some(
+          (url) => new URL(url).searchParams.get("search") === "maria",
+        ),
+      ).toBe(true);
+    });
+
+    requestedUrls.length = 0;
+    await user.click(screen.getByRole("button", { name: /clear filters/i }));
+
+    // A debounce-delayed clear would still be carrying "maria" this soon;
+    // well under the 300ms debounce confirms the input itself drove the clear.
+    await waitFor(
+      () => {
+        expect(
+          requestedUrls.some(
+            (url) => new URL(url).searchParams.get("search") === null,
+          ),
+        ).toBe(true);
+      },
+      { timeout: 150 },
+    );
+  });
+
   it("sends status, grade, and type as query params when their pills are clicked", async () => {
     const requestedUrls: string[] = [];
     server.use(

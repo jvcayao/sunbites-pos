@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
+import { useDebounce } from "@/hooks/use-debounce";
 import { RoleBadge } from "@/components/users/role-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -110,25 +111,14 @@ function UserRow({ user }: { user: StaffUser }) {
 
 export function UsersScreen() {
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    };
-  }, []);
+  const debouncedSearch = useDebounce(search, 300);
 
   function handleSearchChange(value: string) {
     setSearch(value);
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => {
-      setDebouncedSearch(value);
-      setPage(1);
-    }, 300);
+    setPage(1);
   }
 
   const { data, isLoading, isError } = useQuery(
