@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { StatusDot } from "@/components/shared/status-dot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -32,6 +31,7 @@ import {
 
 import { BranchesTab } from "./branches-tab";
 import { DeactivateUserDialog } from "./deactivate-user-dialog";
+import { DetailSkeleton } from "./detail-skeleton";
 import { EditUserForm } from "./edit-user-form";
 import { EmploymentTab } from "./employment-tab";
 import { FormField } from "./form-field";
@@ -71,31 +71,6 @@ function userToFormData(user: StaffUser): EditFormData {
     philhealth_number: user.philhealth_number ?? "",
     tin_number: user.tin_number ?? "",
   };
-}
-
-// ---------------------------------------------------------------------------
-// Shared sub-components
-// ---------------------------------------------------------------------------
-
-export function DetailSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-4 rounded-xl border border-border bg-card p-6">
-        <Skeleton className="h-16 w-16 rounded-full" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-32" />
-        </div>
-      </div>
-      <Skeleton className="h-8 w-full" />
-      <div className="space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
