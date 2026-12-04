@@ -44,9 +44,16 @@ interface Props {
 export function CartPanel({ onOrderComplete, className }: Props) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const { items, student, isWalkIn, paymentMethod, notes } = useCartStore();
-  const { updateQuantity, removeItem, clearCart, setPaymentMethod, setNotes } =
-    useCartStore();
+  const items = useCartStore((s) => s.items);
+  const student = useCartStore((s) => s.student);
+  const isWalkIn = useCartStore((s) => s.isWalkIn);
+  const paymentMethod = useCartStore((s) => s.paymentMethod);
+  const notes = useCartStore((s) => s.notes);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const clearCart = useCartStore((s) => s.clearCart);
+  const setPaymentMethod = useCartStore((s) => s.setPaymentMethod);
+  const setNotes = useCartStore((s) => s.setNotes);
 
   const [amountTendered, setAmountTendered] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");

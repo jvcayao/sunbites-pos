@@ -28,7 +28,10 @@ export function usePosKeyboardShortcuts({
   onStudentMode,
 }: Options): void {
   const user = useAuthStore((s) => s.user);
-  const { items, isWalkIn, setPaymentMethod, removeItem } = useCartStore();
+  const items = useCartStore((s) => s.items);
+  const isWalkIn = useCartStore((s) => s.isWalkIn);
+  const setPaymentMethod = useCartStore((s) => s.setPaymentMethod);
+  const removeItem = useCartStore((s) => s.removeItem);
 
   const canDeleteLastItem = can(user, "pos.delete-last-item");
 

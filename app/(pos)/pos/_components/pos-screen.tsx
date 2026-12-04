@@ -44,8 +44,11 @@ const TABS: TabConfig[] = [
 
 export function PosScreen() {
   const user = useAuthStore((s) => s.user);
-  const { student, isWalkIn, setStudent, setWalkIn, clearCart } =
-    useCartStore();
+  const student = useCartStore((s) => s.student);
+  const isWalkIn = useCartStore((s) => s.isWalkIn);
+  const setStudent = useCartStore((s) => s.setStudent);
+  const setWalkIn = useCartStore((s) => s.setWalkIn);
+  const clearCart = useCartStore((s) => s.clearCart);
   const [activeTab, setActiveTab] = useState<ActiveTab>("pos");
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
