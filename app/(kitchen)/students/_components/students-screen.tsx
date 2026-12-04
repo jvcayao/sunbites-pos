@@ -6,14 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Printer, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { useAuthStore } from "@/lib/store/auth";
@@ -25,8 +17,8 @@ import type { EnrollmentStatus, SchoolMonth, Student } from "@/types/student";
 import { BatchQrModal } from "./batch-qr-modal";
 import { DeletedStudentCard } from "./deleted-student-card";
 import { RemoveStudentDialog } from "./remove-student-dialog";
-import { StudentRow } from "./student-row";
-import { Pagination } from "./pagination";
+import { StudentFilters } from "./student-filters";
+import { StudentSection } from "./student-section";
 import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
 import { StatusPickerDialog } from "@/components/students/status-picker-dialog";
 
@@ -51,7 +43,7 @@ const SCHOOL_MONTHS: { value: SchoolMonth; label: string; short: string }[] = [
 // Page
 // ---------------------------------------------------------------------------
 
-type ActiveTab = "all" | "subscription" | "non_subscription";
+export type ActiveTab = "all" | "subscription" | "non_subscription";
 
 export function StudentsScreen() {
   const user = useAuthStore((s) => s.user);
@@ -142,70 +134,6 @@ export function StudentsScreen() {
     setSelectedStudents(new Map());
   }
 
-  function renderStudentSection(
-    students: Student[],
-    meta:
-      | {
-          current_page: number;
-          last_page: number;
-          from: number | null;
-          to: number | null;
-          total: number;
-        }
-      | undefined,
-    loading: boolean,
-    accentColor: string,
-    onPageChange: (p: number) => void,
-    skeletonRows = 3,
-    emptyMessage = "No students found.",
-  ) {
-    if (loading) {
-      return (
-        <div className="space-y-2">
-          {Array.from({ length: skeletonRows }, (_, k) => (
-            <div key={k} className="h-14 animate-pulse rounded-lg bg-muted" />
-          ))}
-        </div>
-      );
-    }
-    if (students.length === 0) {
-      return (
-        <p className="text-sm text-muted-foreground py-6 text-center">
-          {emptyMessage}
-        </p>
-      );
-    }
-    return (
-      <>
-        <div className="space-y-2">
-          {students.map((s) => (
-            <StudentRow
-              key={s.id}
-              student={s}
-              selected={selectedStudents.has(s.id)}
-              onSelect={toggleSelect}
-              onTopUp={setTopUpStudent}
-              onStatusClick={handleStatusClick}
-              onRemove={setRemoveStudent}
-              canTogglePayment={canTogglePayment}
-              accentColor={accentColor}
-            />
-          ))}
-        </div>
-        {meta && (
-          <Pagination
-            currentPage={meta.current_page}
-            lastPage={meta.last_page}
-            from={meta.from}
-            to={meta.to}
-            total={meta.total}
-            onPageChange={onPageChange}
-          />
-        )}
-      </>
-    );
-  }
-
   return (
     <div className="p-6 space-y-4">
       <style>{`@media print { .no-print { display: none !important; } }`}</style>
@@ -225,145 +153,24 @@ export function StudentsScreen() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col gap-2 sm:flex-row no-print">
-        <Input
-          placeholder="Search students…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="sm:max-w-xs"
-          aria-label="Search students"
-        />
-        <Select
-          value={gradeFilter}
-          onValueChange={(v) => setGradeFilter(v === "all" ? "" : (v ?? ""))}
-        >
-          <SelectTrigger
-            className="w-full sm:w-40"
-            aria-label="Filter by grade"
-          >
-            <SelectValue placeholder="Grade" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Grades</SelectItem>
-            {[
-              "Nursery",
-              "Kinder 1",
-              "Kinder 2",
-              "Grade 1",
-              "Grade 2",
-              "Grade 3",
-              "Grade 4",
-              "Grade 5",
-              "Grade 6",
-            ].map((g) => (
-              <SelectItem key={g} value={g}>
-                {g}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {!showDeleted && (
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v === "all" ? "" : (v ?? ""))}
-          >
-            <SelectTrigger
-              className="w-full sm:w-44"
-              aria-label="Filter by status"
-            >
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="enrolled">Enrolled</SelectItem>
-              <SelectItem value="paused">Paused</SelectItem>
-              <SelectItem value="unenrolled">Unenrolled</SelectItem>
-              <SelectItem value="banned">Banned</SelectItem>
-              <SelectItem value="graduated">Graduated</SelectItem>
-            </SelectContent>
-          </Select>
-        )}
-
-        {!showDeleted && activeTab === "subscription" && (
-          <>
-            <Select
-              value={monthFilter}
-              onValueChange={(v) =>
-                setMonthFilter(v === "all" ? "" : (v ?? ""))
-              }
-            >
-              <SelectTrigger
-                className="w-full sm:w-40"
-                aria-label="Filter by month"
-              >
-                <SelectValue placeholder="Month" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Months</SelectItem>
-                {SCHOOL_MONTHS.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={yearFilter}
-              onValueChange={(v) => setYearFilter(v === "all" ? "" : (v ?? ""))}
-            >
-              <SelectTrigger
-                className="w-full sm:w-32"
-                aria-label="Filter by year"
-              >
-                <SelectValue placeholder="Year" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Years</SelectItem>
-                {Array.from(
-                  { length: 5 },
-                  (_, i) => new Date().getFullYear() - 2 + i,
-                ).map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={paymentStatusFilter}
-              onValueChange={(v) =>
-                setPaymentStatusFilter(v === "all" ? "" : (v ?? ""))
-              }
-            >
-              <SelectTrigger
-                className="w-full sm:w-40"
-                aria-label="Filter by payment status"
-              >
-                <SelectValue placeholder="Payment" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Payments</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-                <SelectItem value="unpaid">Unpaid</SelectItem>
-              </SelectContent>
-            </Select>
-          </>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setShowDeleted((prev) => !prev)}
-          className={cn(
-            "rounded-lg border px-4 py-2 text-sm font-medium transition-colors sm:ml-auto",
-            showDeleted
-              ? "border-destructive bg-destructive text-destructive-foreground"
-              : "border-border hover:bg-muted/40 text-muted-foreground",
-          )}
-        >
-          {showDeleted ? "Hide Deleted" : "Show Deleted"}
-        </button>
-      </div>
+      <StudentFilters
+        search={search}
+        setSearch={setSearch}
+        gradeFilter={gradeFilter}
+        setGradeFilter={setGradeFilter}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        monthFilter={monthFilter}
+        setMonthFilter={setMonthFilter}
+        yearFilter={yearFilter}
+        setYearFilter={setYearFilter}
+        paymentStatusFilter={paymentStatusFilter}
+        setPaymentStatusFilter={setPaymentStatusFilter}
+        showDeleted={showDeleted}
+        setShowDeleted={setShowDeleted}
+        activeTab={activeTab}
+        schoolMonths={SCHOOL_MONTHS}
+      />
 
       {/* Type tabs — hidden in deleted mode */}
       {!showDeleted && (
@@ -427,51 +234,75 @@ export function StudentsScreen() {
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-amber-600">
               Subscription Students ({subMeta?.total ?? 0})
             </h2>
-            {renderStudentSection(
-              subStudents,
-              subMeta,
-              subQuery.isLoading,
-              "#F59E0B",
-              setSubPage,
-              2,
-              "No subscription students found.",
-            )}
+            <StudentSection
+              students={subStudents}
+              meta={subMeta}
+              loading={subQuery.isLoading}
+              accentColor="#F59E0B"
+              onPageChange={setSubPage}
+              skeletonRows={2}
+              emptyMessage="No subscription students found."
+              selectedStudents={selectedStudents}
+              onSelect={toggleSelect}
+              onTopUp={setTopUpStudent}
+              onStatusClick={handleStatusClick}
+              onRemove={setRemoveStudent}
+              canTogglePayment={canTogglePayment}
+            />
           </div>
 
           <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-violet-600">
               Non-Subscription Students ({nonSubMeta?.total ?? 0})
             </h2>
-            {renderStudentSection(
-              nonSubStudents,
-              nonSubMeta,
-              nonSubQuery.isLoading,
-              "#8B5CF6",
-              setNonSubPage,
-              2,
-              "No non-subscription students found.",
-            )}
+            <StudentSection
+              students={nonSubStudents}
+              meta={nonSubMeta}
+              loading={nonSubQuery.isLoading}
+              accentColor="#8B5CF6"
+              onPageChange={setNonSubPage}
+              skeletonRows={2}
+              emptyMessage="No non-subscription students found."
+              selectedStudents={selectedStudents}
+              onSelect={toggleSelect}
+              onTopUp={setTopUpStudent}
+              onStatusClick={handleStatusClick}
+              onRemove={setRemoveStudent}
+              canTogglePayment={canTogglePayment}
+            />
           </div>
         </div>
       ) : activeTab === "subscription" ? (
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-          {renderStudentSection(
-            subStudents,
-            subMeta,
-            subQuery.isLoading,
-            "#F59E0B",
-            setSubPage,
-          )}
+          <StudentSection
+            students={subStudents}
+            meta={subMeta}
+            loading={subQuery.isLoading}
+            accentColor="#F59E0B"
+            onPageChange={setSubPage}
+            selectedStudents={selectedStudents}
+            onSelect={toggleSelect}
+            onTopUp={setTopUpStudent}
+            onStatusClick={handleStatusClick}
+            onRemove={setRemoveStudent}
+            canTogglePayment={canTogglePayment}
+          />
         </div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-          {renderStudentSection(
-            nonSubStudents,
-            nonSubMeta,
-            nonSubQuery.isLoading,
-            "#8B5CF6",
-            setNonSubPage,
-          )}
+          <StudentSection
+            students={nonSubStudents}
+            meta={nonSubMeta}
+            loading={nonSubQuery.isLoading}
+            accentColor="#8B5CF6"
+            onPageChange={setNonSubPage}
+            selectedStudents={selectedStudents}
+            onSelect={toggleSelect}
+            onTopUp={setTopUpStudent}
+            onStatusClick={handleStatusClick}
+            onRemove={setRemoveStudent}
+            canTogglePayment={canTogglePayment}
+          />
         </div>
       )}
 
