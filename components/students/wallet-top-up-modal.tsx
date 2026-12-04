@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -33,7 +37,7 @@ interface WalletTopUpModalProps {
   onSettleCredit?: () => void;
   idPrefix: string;
   resetOnSuccess: boolean;
-  invalidateKeys: (string | number)[][];
+  invalidateKeys: QueryKey[];
 }
 
 export function WalletTopUpModal({

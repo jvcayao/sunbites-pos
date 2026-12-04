@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -62,7 +66,7 @@ interface StatusPickerDialogProps {
   studentId: number;
   currentStatus: EnrollmentStatus;
   idPrefix: string;
-  invalidateKeys: (string | number)[][];
+  invalidateKeys: QueryKey[];
 }
 
 export function StatusPickerDialog({

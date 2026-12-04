@@ -673,7 +673,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         onSettleCredit={() => setShowSettleCredit(true)}
         idPrefix="detail-topup"
         resetOnSuccess={false}
-        invalidateKeys={[[...studentKeys.detail(studentId!)]]}
+        invalidateKeys={[studentKeys.detail(studentId!)]}
       />
 
       <StatusPickerDialog
@@ -682,7 +682,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         studentId={student.id}
         currentStatus={student.enrollment_status}
         idPrefix="detail-status"
-        invalidateKeys={[[...studentKeys.detail(student.id)]]}
+        invalidateKeys={[studentKeys.detail(student.id)]}
       />
 
       <ChangeTypeDialog

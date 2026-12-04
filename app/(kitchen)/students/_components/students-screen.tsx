@@ -517,8 +517,8 @@ export function StudentsScreen() {
           idPrefix="topup"
           resetOnSuccess
           invalidateKeys={[
-            [...studentKeys.listAll],
-            [...studentKeys.detail(topUpStudent.id)],
+            studentKeys.listAll,
+            studentKeys.detail(topUpStudent.id),
           ]}
         />
       )}
@@ -531,8 +531,8 @@ export function StudentsScreen() {
           currentStatus={statusPickerState.current}
           idPrefix="status"
           invalidateKeys={[
-            [...studentKeys.listAll],
-            [...studentKeys.detail(statusPickerState.studentId)],
+            studentKeys.listAll,
+            studentKeys.detail(statusPickerState.studentId),
           ]}
         />
       )}
