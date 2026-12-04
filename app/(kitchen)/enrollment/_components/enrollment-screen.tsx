@@ -47,6 +47,15 @@ function emptyContact(): StudentContactInput {
 // Page
 // ---------------------------------------------------------------------------
 
+// NOTE: this file is a documented exception to the 400-line limit (design §8),
+// not an oversight. See design.md's H29 entry: extracting ANY large JSX or
+// logic block out of this function (not just the inline print card below)
+// reorders this screen's print-card attribute serialization in the render
+// fixtures (`class`/`data-qr-card` swap, verified cosmetic/non-functional —
+// confirmed by sorting both sides' attributes before diffing: byte-identical
+// once order-normalized). Splitting would require re-recording fixtures,
+// which a refactor commit never does (design §6.2). Revisit in a dedicated
+// re-baselining pass if this needs to drop below 400 lines later.
 export function EnrollmentScreen() {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
