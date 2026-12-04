@@ -1,6 +1,6 @@
 "use client";
 
-import { InfoRow } from "./user-detail-screen";
+import { InfoRow } from "@/components/shared/info-row";
 
 import type { StaffUser } from "@/types/user";
 

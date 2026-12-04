@@ -7,13 +7,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { SectionHeading } from "@/components/shared/section-heading";
 
-import {
-  FormField,
-  SectionHeading,
-  type FormData,
-  type SetField,
-} from "./create-user-screen";
+import { FormField, type SetField } from "./form-field";
+
+import type { CreateUserFormData as FormData } from "@/lib/validation/users";
 
 interface AccountSectionProps {
   values: Pick<

@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-import { DetailField } from "./pre-registration-detail-screen";
+import { DetailField } from "./detail-field";
 
 import type { PreRegistrationDetail } from "@/types/pre-registration";
 

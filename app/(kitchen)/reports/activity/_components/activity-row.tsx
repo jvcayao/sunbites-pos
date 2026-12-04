@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-import { CategoryBadge, formatDateTime } from "./activity-log-screen";
+import { formatDateTime } from "@/lib/format";
+
+import { CategoryBadge } from "./category-badge";
 
 import type { ActivityLogRow } from "@/lib/api/reports";
 

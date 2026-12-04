@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -15,8 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FormField as SharedFormField } from "@/components/shared/form-field";
-import { InfoRow } from "@/components/shared/info-row";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { StatusDot } from "@/components/shared/status-dot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,13 +33,12 @@ import { BranchesTab } from "./branches-tab";
 import { DeactivateUserDialog } from "./deactivate-user-dialog";
 import { EditUserForm } from "./edit-user-form";
 import { EmploymentTab } from "./employment-tab";
+import { FormField } from "./form-field";
 import { GovtIdsTab } from "./govt-ids-tab";
 import { PersonalInfoTab } from "./personal-info-tab";
 
 import type { ApiError } from "@/types/auth";
 import type { StaffUser } from "@/types/user";
-
-export type { EditFormData };
 
 function userToFormData(user: StaffUser): EditFormData {
   return {
@@ -78,16 +75,6 @@ function userToFormData(user: StaffUser): EditFormData {
 // ---------------------------------------------------------------------------
 // Shared sub-components
 // ---------------------------------------------------------------------------
-
-export { SectionHeading, StatusDot, InfoRow };
-
-// This screen never set htmlFor/hint/errorIcon -- plain-text FieldError,
-// no icon/role="alert" -- preserved via the shared component's default.
-export function FormField(
-  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
-) {
-  return <SharedFormField {...props} />;
-}
 
 export function DetailSkeleton() {
   return (

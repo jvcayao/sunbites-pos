@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-import { PaymentStatusBadge } from "./subscription-report-screen";
+import { PaymentStatusBadge } from "./payment-status-badge";
 
 import type { SubscriptionReportRow } from "@/lib/api/reports";
 

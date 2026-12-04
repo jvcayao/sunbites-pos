@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,34 +33,6 @@ import { LogsDialog } from "./logs-dialog";
 
 import type { ApiError } from "@/types/auth";
 import type { InventoryItem } from "@/types/inventory";
-
-// ---------------------------------------------------------------------------
-// Log Type Badge (for history)
-// ---------------------------------------------------------------------------
-
-const LOG_TYPE_STYLES: Record<string, string> = {
-  restock: "bg-green-100 text-green-700 border-green-300",
-  sale: "bg-red-100 text-red-700 border-red-300",
-  waste: "bg-red-100 text-red-700 border-red-300",
-  manual: "bg-muted text-muted-foreground border-border",
-};
-
-export function LogTypeBadge({
-  type,
-  label,
-}: {
-  type: string;
-  label?: string;
-}) {
-  return (
-    <Badge
-      variant="outline"
-      className={`text-xs font-medium capitalize ${LOG_TYPE_STYLES[type] ?? "bg-muted text-muted-foreground"}`}
-    >
-      {label ?? type}
-    </Badge>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Page

@@ -1,6 +1,8 @@
-import type { BillingPayment } from "@/lib/api/reports";
+import { formatPeso, formatDateOrDash as formatDate } from "@/lib/format";
 
-import { formatPeso, formatDate, StatusBadge } from "./billing-report-screen";
+import { StatusBadge } from "./status-badge";
+
+import type { BillingPayment } from "@/lib/api/reports";
 
 interface BillingRowProps {
   row: BillingPayment;

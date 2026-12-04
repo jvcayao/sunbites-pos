@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
-
-import { formatDateTime, formatPeso } from "./credits-report-screen";
+import { formatDateTime, formatPeso } from "@/lib/format";
 
 import type { CreditRow } from "@/lib/api/reports";
 

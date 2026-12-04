@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { formatPeso } from "./dashboard-screen";
+import { formatPeso } from "@/lib/format";
 
 import type { DashboardData } from "@/lib/api/reports";
 

@@ -1,8 +1,11 @@
 import { ChevronRight } from "lucide-react";
 
-import { formatPeso, StatusBadge } from "./students-report-screen";
-import type { StudentReportRow } from "@/lib/api/reports";
+import { formatPeso } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+import { StatusBadge } from "./status-badge";
+
+import type { StudentReportRow } from "@/lib/api/reports";
 
 interface StudentReportRowItemProps {
   row: StudentReportRow;

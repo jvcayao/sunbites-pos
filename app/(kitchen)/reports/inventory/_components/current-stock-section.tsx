@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { SummaryCard, StatusBadge } from "./inventory-report-screen";
+import { SummaryCard } from "./summary-card";
+import { StatusBadge } from "./status-badge";
 
 import type { InventoryReportRow } from "@/lib/api/reports";
 

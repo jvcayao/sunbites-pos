@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-import { FieldError, FormField, SectionCard } from "./enrollment-screen";
+import { SectionCard } from "@/components/shared/section-card";
+import { FieldError } from "./field-error";
+import { FormField } from "./form-field";
 
 // ---------------------------------------------------------------------------
 // Permissions & acknowledgement section

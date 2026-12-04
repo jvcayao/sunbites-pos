@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { branchQueries } from "@/lib/queries/branches";
 import { userApi } from "@/lib/api/users";
@@ -19,6 +18,7 @@ import {
 } from "@/lib/validation/users";
 
 import { AccountSection } from "./account-section";
+import { FormField } from "./form-field";
 import { AddressSection } from "@/components/users/address-section";
 import { BranchAssignmentSection } from "@/components/users/branch-assignment-section";
 import { ContactInfoSection } from "@/components/users/contact-info-section";
@@ -27,26 +27,6 @@ import { GovtIdsSection } from "@/components/users/govt-ids-section";
 import { PersonalInfoSection } from "@/components/users/personal-info-section";
 
 import type { ApiError } from "@/types/auth";
-
-export type { FormData };
-
-export type SetField = <K extends keyof FormData>(
-  key: K,
-  value: FormData[K],
-) => void;
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-export { SectionHeading };
-
-// This screen never set htmlFor/hint and always showed the error icon.
-export function FormField(
-  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
-) {
-  return <SharedFormField {...props} errorIcon />;
-}
 
 // ---------------------------------------------------------------------------
 // Page

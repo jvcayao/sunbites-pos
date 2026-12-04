@@ -12,7 +12,7 @@ import { EmploymentSection } from "@/components/users/employment-section";
 import { GovtIdsSection } from "@/components/users/govt-ids-section";
 import { PersonalInfoSection } from "@/components/users/personal-info-section";
 
-import type { EditFormData } from "./user-detail-screen";
+import type { EditUserFormData as EditFormData } from "@/lib/validation/users";
 import type { Branch } from "@/types/auth";
 import type { StaffUser } from "@/types/user";
 

@@ -11,7 +11,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-import { FormField, SectionCard } from "./enrollment-screen";
+import { SectionCard } from "@/components/shared/section-card";
+import { FormField } from "./form-field";
 
 // ---------------------------------------------------------------------------
 // Student information section

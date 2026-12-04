@@ -10,134 +10,14 @@ import { inventoryQueries } from "@/lib/queries/inventory";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
 
 import { CurrentStockSection } from "./current-stock-section";
+import { getPresetDates } from "./date-preset";
 import { DiscrepancySummarySection } from "./discrepancy-summary-section";
 import { LogHistorySection } from "./log-history-section";
 
-import type {
-  InventoryHistoryState,
-  InventoryReportStatus,
-} from "@/lib/api/reports";
-
-// ---------------------------------------------------------------------------
-// Status Badge
-// ---------------------------------------------------------------------------
-
-const STATUS_BADGE_MAP: Record<InventoryReportStatus, string> = {
-  OUT: "bg-red-100 text-red-700 border-red-300",
-  LOW: "bg-yellow-100 text-amber-700 border-yellow-300",
-  OK: "bg-green-100 text-green-700 border-green-300",
-  OVER: "bg-orange-100 text-orange-700 border-orange-300",
-};
-
-const STATUS_LABEL_MAP: Record<InventoryReportStatus, string> = {
-  OK: "OK ✓",
-  LOW: "LOW ⚠",
-  OUT: "OUT ✕",
-  OVER: "OVER ▲",
-};
-
-export function StatusBadge({ status }: { status: InventoryReportStatus }) {
-  return (
-    <span
-      className={cn(
-        "text-[11px] font-bold px-2 py-0.5 rounded-full border uppercase",
-        STATUS_BADGE_MAP[status],
-      )}
-    >
-      {STATUS_LABEL_MAP[status]}
-    </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Log Type Badge
-// ---------------------------------------------------------------------------
-
-const LOG_TYPE_STYLES: Record<string, string> = {
-  restock: "bg-green-100 text-green-700 border-green-300",
-  sale: "bg-red-100 text-red-700 border-red-300",
-  waste: "bg-red-100 text-red-700 border-red-300",
-  manual: "bg-muted text-muted-foreground border-border",
-};
-
-export function LogTypeBadge({
-  type,
-  label,
-}: {
-  type: string;
-  label?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "text-[11px] font-semibold px-2 py-0.5 rounded-full border capitalize",
-        LOG_TYPE_STYLES[type] ?? "bg-muted text-muted-foreground border-border",
-      )}
-    >
-      {label ?? type}
-    </span>
-  );
-}
-
-export function historyRowClass(type: string): string {
-  if (type === "restock") return "bg-green-50";
-  if (type === "sale" || type === "waste") return "bg-red-50";
-  return "bg-muted/30";
-}
-
-// ---------------------------------------------------------------------------
-// Summary Card
-// ---------------------------------------------------------------------------
-
-export function SummaryCard({
-  label,
-  value,
-  colorClass,
-}: {
-  label: string;
-  value: number;
-  colorClass?: string;
-}) {
-  return (
-    <div className={cn("rounded-xl border bg-card p-4", colorClass)}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-3xl font-extrabold text-foreground">{value}</p>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Date preset tabs
-// ---------------------------------------------------------------------------
-
-export type DatePreset = "today" | "week" | "month" | "custom";
-
-function getPresetDates(preset: DatePreset): { from: string; to: string } {
-  const today = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-  if (preset === "today") {
-    const t = fmt(today);
-    return { from: t, to: t };
-  }
-  if (preset === "week") {
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - today.getDay() + 1);
-    return { from: fmt(monday), to: fmt(today) };
-  }
-  if (preset === "month") {
-    const first = new Date(today.getFullYear(), today.getMonth(), 1);
-    return { from: fmt(first), to: fmt(today) };
-  }
-  return { from: "", to: "" };
-}
+import type { InventoryHistoryState } from "@/lib/api/reports";
+import type { DatePreset } from "./date-preset";
 
 // ---------------------------------------------------------------------------
 // Page

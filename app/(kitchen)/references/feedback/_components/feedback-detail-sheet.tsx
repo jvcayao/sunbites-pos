@@ -12,7 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-import { CATEGORY_CONFIG, CategoryBadge } from "./feedback-screen";
+import { CATEGORY_CONFIG, CategoryBadge } from "./category-badge";
 
 import type { Feedback } from "@/types/feedback";
 

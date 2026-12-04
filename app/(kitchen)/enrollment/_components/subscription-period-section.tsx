@@ -15,7 +15,8 @@ import {
   YEAR_MIN,
 } from "@/lib/validation/enrollment";
 
-import { FormField, SectionCard } from "./enrollment-screen";
+import { SectionCard } from "@/components/shared/section-card";
+import { FormField } from "./form-field";
 
 import type { SchoolMonth } from "@/types/student";
 

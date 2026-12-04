@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { isAllSent, uniqueStudentNames } from "./reminder-helpers";
-import { ReminderSendStatusBadge } from "./reminders-screen";
+import { ReminderSendStatusBadge } from "./reminder-send-status-badge";
 
 import type { EligibleParent } from "@/types/reminder";
 

@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils";
 
-import { FieldError, SectionCard } from "./enrollment-screen";
+import { SectionCard } from "@/components/shared/section-card";
+import { FieldError } from "./field-error";
 
 // ---------------------------------------------------------------------------
 // Enrollment type section

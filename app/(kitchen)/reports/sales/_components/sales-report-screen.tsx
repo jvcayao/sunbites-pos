@@ -14,12 +14,7 @@ import {
 } from "@/components/ui/select";
 import { SummaryCard } from "@/components/shared/summary-card";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
-import {
-  formatPeso,
-  formatDateTime,
-  getDateRange,
-  type DatePreset,
-} from "@/lib/format";
+import { formatPeso, getDateRange, type DatePreset } from "@/lib/format";
 import { exportReport } from "@/lib/api/reports";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
@@ -29,13 +24,6 @@ import { cn } from "@/lib/utils";
 import { SalesRow } from "./sales-row";
 
 import type { SalesOrder } from "@/lib/api/reports";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-// Re-exported for sales-row.tsx, which imports these from this module.
-export { formatPeso, formatDateTime };
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -48,8 +36,6 @@ const PRESETS: { value: DatePreset; label: string }[] = [
   { value: "last_month", label: "Last Month" },
   { value: "custom", label: "Custom Range" },
 ];
-
-export { PaymentBadge } from "@/components/shared/payment-badge";
 
 // ---------------------------------------------------------------------------
 // Page

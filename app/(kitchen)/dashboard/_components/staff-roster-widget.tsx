@@ -12,7 +12,7 @@ import {
 import { reportApi } from "@/lib/api/reports";
 import { reportKeys } from "@/lib/queries/reports";
 
-import { StatusBadge } from "./dashboard-screen";
+import { StatusBadge } from "./status-badge";
 
 import type { DashboardData } from "@/lib/api/reports";
 

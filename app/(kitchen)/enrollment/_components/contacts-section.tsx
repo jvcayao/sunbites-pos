@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-import { FormField, SectionCard } from "./enrollment-screen";
+import { SectionCard } from "@/components/shared/section-card";
+import { FormField } from "./form-field";
 
 import type { StudentContactInput } from "@/types/student";
 

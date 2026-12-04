@@ -16,12 +16,7 @@ import {
 } from "@/components/ui/select";
 import { SummaryCard } from "@/components/shared/summary-card";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
-import {
-  formatPeso,
-  formatDateTime,
-  getDateRange,
-  type DatePreset,
-} from "@/lib/format";
+import { formatPeso, getDateRange, type DatePreset } from "@/lib/format";
 import { reportQueries } from "@/lib/queries/reports";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
@@ -32,9 +27,6 @@ import { CreditTableRow } from "./credit-row";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-// Re-exported for credit-row.tsx, which imports these from this module.
-export { formatPeso, formatDateTime, getDateRange };
 
 const PRESETS: { value: DatePreset; label: string }[] = [
   { value: "today", label: "Today" },

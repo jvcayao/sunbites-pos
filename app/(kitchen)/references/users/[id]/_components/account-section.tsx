@@ -9,10 +9,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { SectionHeading } from "@/components/shared/section-heading";
 
-import { FormField, SectionHeading } from "./user-detail-screen";
+import { FormField } from "./form-field";
 
-import type { EditFormData } from "./user-detail-screen";
+import type { EditUserFormData as EditFormData } from "@/lib/validation/users";
 
 // ---------------------------------------------------------------------------
 // Account section (edit form)

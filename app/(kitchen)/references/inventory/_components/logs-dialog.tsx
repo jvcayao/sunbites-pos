@@ -21,7 +21,7 @@ import {
 import { historyRowClass } from "@/lib/format";
 import { inventoryQueries } from "@/lib/queries/inventory";
 
-import { LogTypeBadge } from "./references-inventory-screen";
+import { LogTypeBadge } from "./log-type-badge";
 
 import type { InventoryItem, InventoryLog } from "@/types/inventory";
 

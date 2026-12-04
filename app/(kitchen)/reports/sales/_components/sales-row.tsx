@@ -1,8 +1,5 @@
-import {
-  formatPeso,
-  formatDateTime,
-  PaymentBadge,
-} from "./sales-report-screen";
+import { formatPeso, formatDateTime } from "@/lib/format";
+import { PaymentBadge } from "@/components/shared/payment-badge";
 
 import type { SalesOrder } from "@/lib/api/reports";
 

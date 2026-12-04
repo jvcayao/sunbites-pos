@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Printer, UserPlus } from "lucide-react";
 import { QRCode } from "react-qr-code";
@@ -8,8 +8,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FieldError as SharedFieldError } from "@/components/shared/field-error";
-import { FormField as SharedFormField } from "@/components/shared/form-field";
 import { studentApi } from "@/lib/api/students";
 import { enrollmentQueries } from "@/lib/queries/enrollment";
 import { useAuthStore } from "@/lib/store/auth";
@@ -43,26 +41,6 @@ function emptyContact(): StudentContactInput {
     address: "",
     email: "",
   };
-}
-
-// ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-
-export { SectionCard } from "@/components/shared/section-card";
-
-// This screen always showed the error icon and always wired htmlFor --
-// preserved exactly via the shared components' flags.
-export function FieldError(
-  props: Omit<ComponentProps<typeof SharedFieldError>, "icon">,
-) {
-  return <SharedFieldError {...props} icon />;
-}
-
-export function FormField(
-  props: Omit<ComponentProps<typeof SharedFormField>, "errorIcon">,
-) {
-  return <SharedFormField {...props} errorIcon />;
 }
 
 // ---------------------------------------------------------------------------

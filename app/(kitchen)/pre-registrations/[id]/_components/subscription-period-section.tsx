@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { DetailField } from "./pre-registration-detail-screen";
+import { DetailField } from "./detail-field";
 
 const SCHOOL_MONTHS = [
   { value: "june", label: "June" },

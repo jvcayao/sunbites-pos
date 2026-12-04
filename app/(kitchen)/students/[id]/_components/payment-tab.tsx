@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { AddSubscriptionPeriodDialog } from "./add-subscription-period-dialog";
 import { EditAmountDialog } from "./edit-amount-dialog";
-import { monthToNumber } from "./student-detail-screen";
+import { monthToNumber } from "./month-to-number";
 import { VoidPaymentDialog } from "./void-payment-dialog";
 
 import type { MonthlyPayment } from "@/types/student";

@@ -13,12 +13,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDateTimeWithYear } from "@/lib/format";
+import { formatDateTimeWithYear, historyRowClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { historyRowClass, LogTypeBadge } from "./inventory-report-screen";
+import { LogTypeBadge } from "./log-type-badge";
 
-import type { DatePreset } from "./inventory-report-screen";
+import type { DatePreset } from "./date-preset";
 import type {
   InventoryHistoryState,
   InventoryReportLog,
