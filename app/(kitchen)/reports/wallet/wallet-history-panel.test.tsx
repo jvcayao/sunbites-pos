@@ -126,7 +126,12 @@ describe("WalletHistoryPanel", () => {
     serveHistory({
       purchases: () =>
         page([
-          { id: 1, date: "2026-07-22", description: "Rice Meal", amount: 85 },
+          {
+            id: 1,
+            date: "2026-07-22T00:00:00+08:00",
+            description: "Rice Meal",
+            amount: 85,
+          },
         ]),
       topups: () => page([]),
     });
@@ -143,7 +148,14 @@ describe("WalletHistoryPanel", () => {
   it("renders a purchase row with an empty description as —", async () => {
     serveHistory({
       purchases: () =>
-        page([{ id: 1, date: "2026-07-22", description: "", amount: 85 }]),
+        page([
+          {
+            id: 1,
+            date: "2026-07-22T00:00:00+08:00",
+            description: "",
+            amount: 85,
+          },
+        ]),
       topups: () => page([]),
     });
     render(<WalletHistoryPanel studentId={STUDENT_ID} />);
@@ -159,7 +171,7 @@ describe("WalletHistoryPanel", () => {
         page([
           {
             id: 1,
-            date: "2026-07-20",
+            date: "2026-07-20T00:00:00+08:00",
             description: "",
             amount: 300,
             added_by: "Maris Cayao",
@@ -178,7 +190,14 @@ describe("WalletHistoryPanel", () => {
     serveHistory({
       purchases: () => page([]),
       topups: () =>
-        page([{ id: 1, date: "2026-07-20", description: "", amount: 300 }]),
+        page([
+          {
+            id: 1,
+            date: "2026-07-20T00:00:00+08:00",
+            description: "",
+            amount: 300,
+          },
+        ]),
     });
     render(<WalletHistoryPanel studentId={STUDENT_ID} />);
 
@@ -190,13 +209,18 @@ describe("WalletHistoryPanel", () => {
     serveHistory({
       purchases: () =>
         page([
-          { id: 1, date: "2026-07-22", description: "Rice Meal", amount: 85 },
+          {
+            id: 1,
+            date: "2026-07-22T00:00:00+08:00",
+            description: "Rice Meal",
+            amount: 85,
+          },
         ]),
       topups: () =>
         page([
           {
             id: 1,
-            date: "2026-07-20",
+            date: "2026-07-20T00:00:00+08:00",
             description: "",
             amount: 300,
             added_by: "Maris Cayao",
@@ -301,7 +325,7 @@ describe("WalletHistoryPanel", () => {
             [
               {
                 id: 1,
-                date: "2026-07-22",
+                date: "2026-07-22T00:00:00+08:00",
                 description: "Rice Meal",
                 amount: 85,
               },
@@ -310,7 +334,14 @@ describe("WalletHistoryPanel", () => {
           );
         }
         return page(
-          [{ id: 2, date: "2026-07-21", description: "Juice", amount: 35 }],
+          [
+            {
+              id: 2,
+              date: "2026-07-21T00:00:00+08:00",
+              description: "Juice",
+              amount: 35,
+            },
+          ],
           { current_page: 2, last_page: 2, per_page: 1, total: 2 },
         );
       },
@@ -341,7 +372,7 @@ describe("WalletHistoryPanel", () => {
             [
               {
                 id: 1,
-                date: "2026-07-20",
+                date: "2026-07-20T00:00:00+08:00",
                 description: "",
                 amount: 300,
                 added_by: "Maris Cayao",
@@ -354,7 +385,7 @@ describe("WalletHistoryPanel", () => {
           [
             {
               id: 2,
-              date: "2026-07-18",
+              date: "2026-07-18T00:00:00+08:00",
               description: "",
               amount: 200,
               added_by: "Gang Cayao",
@@ -382,7 +413,7 @@ describe("WalletHistoryPanel", () => {
             [
               {
                 id: 1,
-                date: "2026-07-22",
+                date: "2026-07-22T00:00:00+08:00",
                 description: "Rice Meal",
                 amount: 85,
               },
@@ -397,7 +428,7 @@ describe("WalletHistoryPanel", () => {
                 [
                   {
                     id: 2,
-                    date: "2026-07-21",
+                    date: "2026-07-21T00:00:00+08:00",
                     description: "Juice",
                     amount: 35,
                   },

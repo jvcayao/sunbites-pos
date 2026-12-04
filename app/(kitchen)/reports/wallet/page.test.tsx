@@ -69,7 +69,7 @@ const rows: WalletReportRow[] = [
     outstanding_credit: 0,
     total_credited: 500,
     total_debited: 250,
-    last_transaction: "2026-07-20T10:00:00Z",
+    last_transaction: "2026-07-20 10:00:00",
   },
   {
     id: 2,
@@ -126,12 +126,17 @@ function serveWalletHistory() {
         type === "topups"
           ? {
               id: 1,
-              date: "2026-07-20",
+              date: "2026-07-20T00:00:00+08:00",
               description: "",
               amount: 300,
               added_by: "Maris Cayao",
             }
-          : { id: 1, date: "2026-07-22", description: "Rice Meal", amount: 85 };
+          : {
+              id: 1,
+              date: "2026-07-22T00:00:00+08:00",
+              description: "Rice Meal",
+              amount: 85,
+            };
       return HttpResponse.json({
         data: [row],
         meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },

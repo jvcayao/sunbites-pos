@@ -105,6 +105,20 @@ const adminUser = {
   branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
 };
 
+/** The real mutation endpoints return a bare fresh() student, without these. */
+function asMutationResponse(
+  student: Student,
+): Omit<Student, "contacts" | "monthly_payments" | "wallet_balance"> {
+  const clone: Partial<Student> = { ...student };
+  delete clone.contacts;
+  delete clone.monthly_payments;
+  delete clone.wallet_balance;
+  return clone as Omit<
+    Student,
+    "contacts" | "monthly_payments" | "wallet_balance"
+  >;
+}
+
 function setRoles(roles: string[]) {
   mockUseAuthStore.mockImplementation((selector) =>
     (selector as (state: AuthState) => unknown)({
@@ -779,10 +793,12 @@ describe("StudentsPage", () => {
       server.use(
         http.patch(`${API}/students/:id/status`, async ({ request }) => {
           seen.push((await request.json()) as Record<string, unknown>);
-          return HttpResponse.json({
-            ...studentFixture,
-            enrollment_status: "paused",
-          } satisfies Student);
+          return HttpResponse.json(
+            asMutationResponse({
+              ...studentFixture,
+              enrollment_status: "paused",
+            }),
+          );
         }),
       );
       const user = userEvent.setup();
@@ -839,7 +855,7 @@ describe("StudentsPage", () => {
       server.use(
         http.patch(`${API}/students/:id/status`, () => {
           called = true;
-          return HttpResponse.json(studentFixture);
+          return HttpResponse.json(asMutationResponse(studentFixture));
         }),
       );
       const user = userEvent.setup();
@@ -1146,8 +1162,22 @@ describe("StudentsPage", () => {
       id: 99,
       full_name: "Removed Kid",
       first_name: "Removed",
-      deleted_at: "2026-07-01T04:00:00.000000Z",
+      deleted_at: "2026-07-01 04:00:00",
     };
+
+    function asRestoreResponse(
+      student: Student,
+    ): Omit<
+      Student,
+      "contacts" | "deleted_at" | "monthly_payments" | "wallet_balance"
+    > {
+      const clone: Partial<Student> = { ...asMutationResponse(student) };
+      delete clone.deleted_at;
+      return clone as Omit<
+        Student,
+        "contacts" | "deleted_at" | "monthly_payments" | "wallet_balance"
+      >;
+    }
 
     it("shows the deleted list, hides the type tabs, and restores a student", async () => {
       let restoreCalled = false;
@@ -1163,7 +1193,7 @@ describe("StudentsPage", () => {
       server.use(
         http.post(`${API}/students/:id/restore`, () => {
           restoreCalled = true;
-          return HttpResponse.json(deletedStudent);
+          return HttpResponse.json(asRestoreResponse(deletedStudent));
         }),
       );
       const user = userEvent.setup();

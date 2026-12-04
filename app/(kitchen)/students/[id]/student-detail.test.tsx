@@ -14,10 +14,31 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import { StudentDetailScreen } from "./_components/student-detail-screen";
 import StudentDetailLoading from "./loading";
 
-import type { MonthlyPayment, EnrollmentStatus } from "@/types/student";
+import type {
+  MonthlyPayment,
+  EnrollmentStatus,
+  Student,
+} from "@/types/student";
 import type { StudentContact } from "@/types/contact";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
+
+/** The student mutation endpoints (PUT/PATCH/POST on a single student) return
+ *  `new StudentResource($student->fresh())` with no eager-loading, so unlike
+ *  the GET detail endpoint, they never include contacts, monthly_payments or
+ *  wallet_balance. */
+function asMutationResponse(
+  student: Student,
+): Omit<Student, "contacts" | "monthly_payments" | "wallet_balance"> {
+  const clone: Partial<Student> = { ...student };
+  delete clone.contacts;
+  delete clone.monthly_payments;
+  delete clone.wallet_balance;
+  return clone as Omit<
+    Student,
+    "contacts" | "monthly_payments" | "wallet_balance"
+  >;
+}
 
 const mockPush = jest.fn();
 const mockUseParams = jest.fn(() => ({ id: "1" }));
@@ -268,7 +289,7 @@ describe("Profile tab — edit", () => {
     server.use(
       http.put(`${API}/students/:id`, async ({ request }) => {
         capturedBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json(studentFixture);
+        return HttpResponse.json(asMutationResponse(studentFixture));
       }),
     );
 
@@ -480,7 +501,7 @@ describe("Change Enrollment Status dialog", () => {
       http.patch(`${API}/students/:id/status`, async ({ request }) => {
         capturedBody = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
-          ...studentFixture,
+          ...asMutationResponse(studentFixture),
           enrollment_status: "banned",
         });
       }),
@@ -514,7 +535,7 @@ describe("Change Enrollment Status dialog", () => {
       http.patch(`${API}/students/:id/status`, async ({ request }) => {
         capturedBody = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
-          ...studentFixture,
+          ...asMutationResponse(studentFixture),
           enrollment_status: "unenrolled",
         });
       }),
@@ -618,7 +639,7 @@ describe("Change Student Type dialog", () => {
       ),
       http.post(`${API}/students/:id/downgrade-subscription`, () =>
         HttpResponse.json({
-          ...studentFixture,
+          ...asMutationResponse(studentFixture),
           student_type: "non_subscription",
         }),
       ),
@@ -658,7 +679,7 @@ describe("Change Student Type dialog", () => {
       ),
       http.patch(`${API}/students/:id/type`, () =>
         HttpResponse.json({
-          ...nonSubStudentFixture,
+          ...asMutationResponse(nonSubStudentFixture),
           student_type: "subscription",
         }),
       ),
@@ -756,6 +777,14 @@ describe("Contacts tab", () => {
     portal_status: "activated",
   };
 
+  /** The create/update contact endpoints return the contact resource with no
+   *  portal_status (that's only ever included on the contacts list). */
+  function asContactMutationResponse(contact: StudentContact) {
+    const clone: Partial<StudentContact> = { ...contact };
+    delete clone.portal_status;
+    return clone;
+  }
+
   it("shows 'No contacts yet.' when the student has none", async () => {
     server.use(
       http.get(`${API}/students/:id/contacts`, () =>
@@ -810,7 +839,10 @@ describe("Contacts tab", () => {
       ),
       http.post(`${API}/students/:id/contacts`, async ({ request }) => {
         capturedBody = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ ...oneContact, id: 2 }, { status: 201 });
+        return HttpResponse.json(
+          { ...asContactMutationResponse(oneContact), id: 2 },
+          { status: 201 },
+        );
       }),
     );
     const user = userEvent.setup();
@@ -907,7 +939,7 @@ describe("Contacts tab", () => {
         `${API}/students/:id/contacts/:contactId`,
         async ({ request }) => {
           capturedBody = (await request.json()) as Record<string, unknown>;
-          return HttpResponse.json(oneContact);
+          return HttpResponse.json(asContactMutationResponse(oneContact));
         },
       ),
     );
@@ -1271,7 +1303,7 @@ describe("Payment tab", () => {
           id: 2,
           year: 2025,
           status: "paid",
-          recorded_at: "2026-08-15T04:00:00Z",
+          recorded_at: "2026-08-15 04:00:00",
         });
       }),
     );
@@ -1367,7 +1399,7 @@ describe("Payment tab", () => {
             return HttpResponse.json({
               id: 5,
               status: "voided",
-              voided_at: "2026-08-15T04:00:00Z",
+              voided_at: "2026-08-15 04:00:00",
               void_reason: "Downgraded mid-month.",
             });
           },
@@ -1600,7 +1632,7 @@ describe("Logs tab", () => {
               description: "Enrollment status changed to Paused",
               causer_name: "Admin User",
               properties: {},
-              created_at: "2026-08-10T12:00:00.000000Z",
+              created_at: "2026-08-10 12:00:00",
             },
           ],
         }),
@@ -1629,7 +1661,7 @@ describe("Logs tab", () => {
               description: "Auto-generated monthly payment.",
               causer_name: null,
               properties: {},
-              created_at: "2026-08-10T12:00:00.000000Z",
+              created_at: "2026-08-10 12:00:00",
             },
           ],
         }),
@@ -1692,7 +1724,10 @@ describe("Camera modal (photo capture)", () => {
     server.use(
       http.post(`${API}/students/:id/photo`, () => {
         uploadHit = true;
-        return HttpResponse.json({ ...studentFixture, has_photo: true });
+        return HttpResponse.json({
+          ...asMutationResponse(studentFixture),
+          has_photo: true,
+        });
       }),
     );
 
@@ -1789,7 +1824,10 @@ describe("Upload photo from file (non-camera)", () => {
     server.use(
       http.post(`${API}/students/:id/photo`, () => {
         uploadHit = true;
-        return HttpResponse.json({ ...studentFixture, has_photo: true });
+        return HttpResponse.json({
+          ...asMutationResponse(studentFixture),
+          has_photo: true,
+        });
       }),
     );
 

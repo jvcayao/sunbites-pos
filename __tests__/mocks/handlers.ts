@@ -497,16 +497,26 @@ export const handlers = [
 
   http.get(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
 
-  http.post(`${API}/users`, () =>
-    HttpResponse.json(
-      {
-        ...staffUserFixture,
-        id: 2,
-        is_active: null,
-      } satisfies Omit<StaffUser, "is_active"> & { is_active: null },
+  http.post(`${API}/users`, () => {
+    const created: Partial<StaffUser> = { ...staffUserFixture, id: 2 };
+    delete created.daily_rate;
+    delete created.sss_number;
+    delete created.pagibig_number;
+    delete created.philhealth_number;
+    delete created.tin_number;
+    return HttpResponse.json(
+      { ...created, is_active: null } as Omit<
+        StaffUser,
+        | "is_active"
+        | "daily_rate"
+        | "sss_number"
+        | "pagibig_number"
+        | "philhealth_number"
+        | "tin_number"
+      > & { is_active: null },
       { status: 201 },
-    ),
-  ),
+    );
+  }),
 
   http.put(`${API}/users/:id`, () => HttpResponse.json(staffUserFixture)),
 

@@ -115,17 +115,17 @@ function thisMonthFirstString(): string {
 const rows: ActivityLogRow[] = [
   {
     id: 1,
-    created_at: "2026-07-29T14:14:00Z",
+    created_at: "2026-07-29 22:14:00",
     causer_name: "Maris Cayao",
     description: "Logged in",
     log_name: "auth",
     subject_type: "App\\Models\\User",
     subject_id: 5,
-    properties: { ip: "127.0.0.1" },
+    properties: { void_reason: "Customer requested refund" },
   },
   {
     id: 2,
-    created_at: "2026-07-28T10:01:00Z",
+    created_at: "2026-07-28 18:01:00",
     causer_name: null,
     description: "System cleanup ran",
     log_name: "wallet",
@@ -197,7 +197,9 @@ describe("ActivityLogPage", () => {
     await user.click(row);
 
     expect(row).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(/"ip": "127\.0\.0\.1"/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/"void_reason": "Customer requested refund"/),
+    ).toBeInTheDocument();
   });
 
   it("expanding a row whose properties is an empty array shows [] (activitylog empty-Collection shape)", async () => {

@@ -7,6 +7,13 @@
     "backendRef": null
   },
   {
+    "fixture": "GET /storage/photos/1.jpg",
+    "path": "",
+    "kind": "K1",
+    "reason": "arbitrary placeholder URL in lib/api/photos.test.ts's generic-fetcher unit test; not a backend API route",
+    "backendRef": null
+  },
+  {
     "fixture": "get__api_v1_staff_notifications@ok",
     "path": "body.data[].data.announcement_id",
     "kind": "K3",
@@ -40,5 +47,12 @@
     "kind": "K3",
     "reason": "data varies by notification type; the fixture recorded only the pre-registration type",
     "backendRef": "app/Notifications/AnnouncementNotification.php:29"
+  },
+  {
+    "fixture": "get__api_v1_pos_transactions@ok",
+    "path": "body.data[].total",
+    "kind": "K6",
+    "reason": "transaction-history-tab.test.tsx deliberately mocks a non-2-decimal total (\"125.3\") to prove the UI's parseFloat+toFixed formatting still renders ₱125.30 (H1/H25) -- not a real backend shape",
+    "backendRef": "components/pos/transaction-history-tab.test.tsx"
   }
 ]

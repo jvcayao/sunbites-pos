@@ -110,6 +110,19 @@ function serveShow(body: PreRegistrationDetail) {
   );
 }
 
+/** PATCH's real response omits duplicate_warning/existing_student_name, unlike GET. */
+function asPatchResponse(
+  d: PreRegistrationDetail,
+): Omit<PreRegistrationDetail, "duplicate_warning" | "existing_student_name"> {
+  const clone: Partial<PreRegistrationDetail> = { ...d };
+  delete clone.duplicate_warning;
+  delete clone.existing_student_name;
+  return clone as Omit<
+    PreRegistrationDetail,
+    "duplicate_warning" | "existing_student_name"
+  >;
+}
+
 beforeEach(() => {
   mockPush.mockClear();
   mockBack.mockClear();
@@ -309,7 +322,7 @@ describe("PreRegistrationDetailPage", () => {
         captured.body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           message: "Pre-registration updated.",
-          data: detail(),
+          data: asPatchResponse(detail()),
         });
       }),
     );
@@ -355,7 +368,7 @@ describe("PreRegistrationDetailPage", () => {
         captured.body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           message: "Pre-registration updated.",
-          data: detail(),
+          data: asPatchResponse(detail()),
         });
       }),
     );
@@ -472,7 +485,7 @@ describe("PreRegistrationDetailPage", () => {
       http.patch(`${API}/pre-registrations/:id`, () =>
         HttpResponse.json({
           message: "Pre-registration updated.",
-          data: detail(),
+          data: asPatchResponse(detail()),
         }),
       ),
     );
@@ -540,7 +553,7 @@ describe("PreRegistrationDetailPage", () => {
   it("shows the fallback error toast when Approve fails with no message", async () => {
     server.use(
       http.post(`${API}/pre-registrations/:id/approve`, () =>
-        HttpResponse.json({ errors: {} } satisfies ApiError, { status: 422 }),
+        HttpResponse.json({} satisfies ApiError, { status: 422 }),
       ),
     );
     const user = userEvent.setup();
@@ -671,7 +684,7 @@ describe("PreRegistrationDetailPage", () => {
     serveShow(detail({ status: "expired" }));
     server.use(
       http.post(`${API}/pre-registrations/:id/reactivate`, () =>
-        HttpResponse.json({ errors: {} } satisfies ApiError, { status: 422 }),
+        HttpResponse.json({} satisfies ApiError, { status: 422 }),
       ),
     );
     const user = userEvent.setup();

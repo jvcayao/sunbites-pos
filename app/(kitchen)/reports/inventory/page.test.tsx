@@ -123,7 +123,7 @@ function log(
     stock_after: "8.00",
     reason: "Sold during lunch service",
     adjusted_by: "Maris Cayao",
-    created_at: "2026-08-14 10:00:00",
+    created_at: "2026-08-14T02:00:00.000000Z",
     order_id: null,
     ...overrides,
   };
@@ -137,7 +137,7 @@ function discrepancyRow(
     item_name: "Rice",
     adjustment_count: 3,
     net_change: -5,
-    last_adjusted_at: "2026-08-14",
+    last_adjusted_at: "2026-08-14 10:00:00",
     ...overrides,
   };
 }

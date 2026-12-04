@@ -97,7 +97,7 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
     status: "completed",
     voided_at: null,
     void_reason: null,
-    created_at: "2026-08-15T04:10:00Z",
+    created_at: "2026-08-15 12:10:00",
     items: [
       {
         id: 1,
