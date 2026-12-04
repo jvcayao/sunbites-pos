@@ -8,8 +8,6 @@ import { AnalyticsFilterBar } from "./analytics-filter-bar";
 
 import type { AnalyticsParams } from "@/types/analytics";
 
-// Under the pinned test clock (2026-08-15T04:00:00Z, Asia/Manila), the
-// school year is 2026 (now.getMonth()+1 = 8 >= 6).
 jest.mock("@/components/ui/select", () => ({
   Select: ({
     value,
@@ -40,11 +38,22 @@ jest.mock("@/components/ui/select", () => ({
   }) => <option value={value}>{children}</option>,
 }));
 
+/** Mirrors this component's own currentSchoolYear() so the expectations track
+ *  whatever clock is active (real wall clock in a plain run, the pinned
+ *  clock under RENDER_FIXTURES/TEST_CLOCK) instead of baking in one or the
+ *  other. */
+function currentSchoolYear(): number {
+  const now = new Date();
+  return now.getMonth() + 1 >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+}
+
+const sy = currentSchoolYear();
+
 const thisSchoolYear: AnalyticsParams = {
   from_month: "june",
-  from_year: 2026,
+  from_year: sy,
   to_month: "march",
-  to_year: 2027,
+  to_year: sy + 1,
 };
 
 /** Mirrors how app/(kitchen)/reports/analytics/page.tsx holds and updates params. */
@@ -116,46 +125,46 @@ describe("AnalyticsFilterBar", () => {
 
   // --- Preset values ------------------------------------------------------
 
-  it.each([
+  it.each<[string, AnalyticsParams]>([
     [
       "This School Year",
-      { from_month: "june", from_year: 2026, to_month: "march", to_year: 2027 },
+      { from_month: "june", from_year: sy, to_month: "march", to_year: sy + 1 },
     ],
     [
       "Last School Year",
-      { from_month: "june", from_year: 2025, to_month: "march", to_year: 2026 },
+      {
+        from_month: "june",
+        from_year: sy - 1,
+        to_month: "march",
+        to_year: sy,
+      },
     ],
     [
       "First Half",
       {
         from_month: "june",
-        from_year: 2026,
+        from_year: sy,
         to_month: "october",
-        to_year: 2026,
+        to_year: sy,
       },
     ],
     [
       "Second Half",
       {
         from_month: "november",
-        from_year: 2026,
+        from_year: sy,
         to_month: "march",
-        to_year: 2027,
+        to_year: sy + 1,
       },
     ],
-  ] as const)(
-    "clicking %s sets the expected params",
-    async (label, expected) => {
-      const onChange = jest.fn();
-      render(
-        <AnalyticsFilterBar params={thisSchoolYear} onChange={onChange} />,
-      );
+  ])("clicking %s sets the expected params", async (label, expected) => {
+    const onChange = jest.fn();
+    render(<AnalyticsFilterBar params={thisSchoolYear} onChange={onChange} />);
 
-      await userEvent.click(screen.getByRole("button", { name: label }));
+    await userEvent.click(screen.getByRole("button", { name: label }));
 
-      expect(onChange).toHaveBeenCalledWith(expected);
-    },
-  );
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
 
   // --- Custom selects -------------------------------------------------------
 
@@ -175,11 +184,14 @@ describe("AnalyticsFilterBar", () => {
     const onChange = jest.fn();
     render(<AnalyticsFilterBar params={thisSchoolYear} onChange={onChange} />);
 
-    await userEvent.selectOptions(screen.getByDisplayValue("2026"), "2024");
+    await userEvent.selectOptions(
+      screen.getByDisplayValue(String(sy)),
+      String(sy - 2),
+    );
 
     expect(onChange).toHaveBeenCalledWith({
       ...thisSchoolYear,
-      from_year: 2024,
+      from_year: sy - 2,
     });
   });
 
@@ -199,11 +211,14 @@ describe("AnalyticsFilterBar", () => {
     const onChange = jest.fn();
     render(<AnalyticsFilterBar params={thisSchoolYear} onChange={onChange} />);
 
-    await userEvent.selectOptions(screen.getByDisplayValue("2027"), "2025");
+    await userEvent.selectOptions(
+      screen.getByDisplayValue(String(sy + 1)),
+      String(sy - 1),
+    );
 
     expect(onChange).toHaveBeenCalledWith({
       ...thisSchoolYear,
-      to_year: 2025,
+      to_year: sy - 1,
     });
   });
 
@@ -212,23 +227,23 @@ describe("AnalyticsFilterBar", () => {
   it("lists the last 4 school years as from_year options", () => {
     render(<AnalyticsFilterBar params={thisSchoolYear} onChange={jest.fn()} />);
 
-    const fromYearSelect = screen.getByDisplayValue("2026");
+    const fromYearSelect = screen.getByDisplayValue(String(sy));
     const options = within(fromYearSelect)
       .getAllByRole("option")
       .map((o) => o.textContent);
 
-    expect(options).toEqual(["2026", "2025", "2024", "2023"]);
+    expect(options).toEqual([sy, sy - 1, sy - 2, sy - 3].map((y) => String(y)));
   });
 
   it("lists the last 4 school years, each plus one, as to_year options", () => {
     render(<AnalyticsFilterBar params={thisSchoolYear} onChange={jest.fn()} />);
 
-    const toYearSelect = screen.getByDisplayValue("2027");
+    const toYearSelect = screen.getByDisplayValue(String(sy + 1));
     const options = within(toYearSelect)
       .getAllByRole("option")
       .map((o) => o.textContent);
 
-    expect(options).toEqual(["2027", "2026", "2025", "2024"]);
+    expect(options).toEqual([sy + 1, sy, sy - 1, sy - 2].map((y) => String(y)));
   });
 
   it("lists all 10 school months, in school-year order, for the month selects", () => {

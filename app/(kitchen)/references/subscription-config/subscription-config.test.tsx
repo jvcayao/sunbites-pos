@@ -18,6 +18,14 @@ import type { BranchSubscriptionConfig } from "@/lib/api/pos-subscription-config
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+/** Mirrors subscription-config-screen.tsx's own default `year` state
+ *  (`new Date().getFullYear()`) so the expectation tracks whatever clock is
+ *  active (real wall clock in a plain run, the pinned clock under
+ *  RENDER_FIXTURES/TEST_CLOCK) instead of baking in one or the other. */
+function currentYear(): number {
+  return new Date().getFullYear();
+}
+
 const mockReplace = jest.fn();
 
 jest.mock("next/navigation", () => ({
@@ -423,7 +431,7 @@ describe("SubscriptionConfigPage — EditDaysDialog requests", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(captured.body).toEqual({
       school_month: "july",
-      year: 2026,
+      year: currentYear(),
       days: 20,
     });
   });

@@ -115,6 +115,15 @@ jest.mock("@/components/ui/select", () => ({
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+/** Mirrors analytics-filter-bar.tsx's own currentSchoolYear() so the
+ *  expectation tracks whatever clock is active (real wall clock in a plain
+ *  run, the pinned clock under RENDER_FIXTURES/TEST_CLOCK) instead of baking
+ *  in one or the other. */
+function currentSchoolYear(): number {
+  const now = new Date();
+  return now.getMonth() + 1 >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+}
+
 const analyticsData: AnalyticsData = {
   period: {
     from_month: "june",
@@ -324,19 +333,21 @@ describe("AnalyticsPage", () => {
 
   // --- Default params / requests ------------------------------------------
 
-  it("requests the current school year (June 2026 – March 2027) by default", async () => {
+  it("requests the current school year by default", async () => {
+    const sy = currentSchoolYear();
     const urls: URL[] = [];
     serveAnalytics(analyticsData, (url) => urls.push(url));
     render(<AnalyticsPage />);
 
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));
     expect(urls[0].searchParams.get("from_month")).toBe("june");
-    expect(urls[0].searchParams.get("from_year")).toBe("2026");
+    expect(urls[0].searchParams.get("from_year")).toBe(String(sy));
     expect(urls[0].searchParams.get("to_month")).toBe("march");
-    expect(urls[0].searchParams.get("to_year")).toBe("2027");
+    expect(urls[0].searchParams.get("to_year")).toBe(String(sy + 1));
   });
 
   it("re-fires the request with new params when a filter-bar preset is clicked", async () => {
+    const sy = currentSchoolYear();
     const user = userEvent.setup();
     const urls: URL[] = [];
     serveAnalytics(analyticsData, (url) => urls.push(url));
@@ -347,7 +358,7 @@ describe("AnalyticsPage", () => {
     await user.click(screen.getByRole("button", { name: "Last School Year" }));
 
     await waitFor(() => expect(urls.length).toBeGreaterThan(countBefore));
-    expect(urls.at(-1)?.searchParams.get("from_year")).toBe("2025");
-    expect(urls.at(-1)?.searchParams.get("to_year")).toBe("2026");
+    expect(urls.at(-1)?.searchParams.get("from_year")).toBe(String(sy - 1));
+    expect(urls.at(-1)?.searchParams.get("to_year")).toBe(String(sy));
   });
 });
