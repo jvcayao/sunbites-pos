@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertCircle } from "lucide-react";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
@@ -12,22 +11,11 @@ import { posMenuItemApi } from "@/lib/api/pos-menu-items";
 import { inventoryQueries } from "@/lib/queries/inventory";
 import { menuKeys, menuQueries } from "@/lib/queries/menu";
 import { menuItemSchema, type MenuItemForm } from "@/lib/validation/menu";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AddMenuItemForm } from "@/components/pos/add-menu-item-form";
+import { DeleteMenuItemDialog } from "@/components/pos/delete-menu-item-dialog";
+import { EditMenuItemDialog } from "@/components/pos/edit-menu-item-dialog";
+import { Input } from "@/components/ui/input";
 import { MenuItemCard } from "@/components/pos/menu-item-card";
 
 import type { ApiError } from "@/types/auth";
@@ -213,117 +201,16 @@ export function MenuMgmtTab() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-4">
-        <h3 className="mb-3 text-sm font-semibold text-foreground">
-          Add New Item
-        </h3>
-        <form onSubmit={handleAdd} noValidate className="flex flex-wrap gap-3">
-          <div className="min-w-[160px] flex-1 space-y-1">
-            <Label htmlFor="new-name">Name</Label>
-            <Input
-              id="new-name"
-              value={form.name ?? ""}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              aria-invalid={!!formErrors.name}
-            />
-            {formErrors.name && (
-              <p
-                role="alert"
-                className="flex items-center gap-1 text-xs text-destructive"
-              >
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {formErrors.name[0]}
-              </p>
-            )}
-          </div>
-          <div className="w-28 space-y-1">
-            <Label htmlFor="new-price">Price (₱)</Label>
-            <Input
-              id="new-price"
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.price ?? ""}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, price: e.target.value }))
-              }
-              aria-invalid={!!formErrors.price}
-            />
-            {formErrors.price && (
-              <p
-                role="alert"
-                className="flex items-center gap-1 text-xs text-destructive"
-              >
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {formErrors.price[0]}
-              </p>
-            )}
-          </div>
-          <div className="w-36 space-y-1">
-            <Label htmlFor="new-category">Category</Label>
-            <Select
-              value={form.category ?? ""}
-              onValueChange={(v) =>
-                setForm((p) => ({ ...p, category: v as MenuCategory }))
-              }
-            >
-              <SelectTrigger
-                id="new-category"
-                aria-invalid={!!formErrors.category}
-              >
-                <SelectValue placeholder="Select…" />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c} className="capitalize">
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {formErrors.category && (
-              <p
-                role="alert"
-                className="flex items-center gap-1 text-xs text-destructive"
-              >
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {formErrors.category[0]}
-              </p>
-            )}
-          </div>
-          <div className="w-44 space-y-1">
-            <Label htmlFor="new-subscription-item">Subscription Eligible</Label>
-            <Select
-              value={
-                addSubscriptionItem === true
-                  ? "true"
-                  : addSubscriptionItem === false
-                    ? "false"
-                    : "unset"
-              }
-              onValueChange={(v) =>
-                setAddSubscriptionItem(
-                  v === "true" ? true : v === "false" ? false : null,
-                )
-              }
-            >
-              <SelectTrigger id="new-subscription-item">
-                <SelectValue placeholder="Select…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="unset">Not configured</SelectItem>
-                <SelectItem value="true">Yes — subscription covered</SelectItem>
-                <SelectItem value="false">No — regular only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-end">
-            <Button type="submit" disabled={addMutation.isPending}>
-              {addMutation.isPending ? "Adding…" : "+ Add Item"}
-            </Button>
-          </div>
-        </form>
-      </div>
+      <AddMenuItemForm
+        form={form}
+        setForm={setForm}
+        formErrors={formErrors}
+        addSubscriptionItem={addSubscriptionItem}
+        setAddSubscriptionItem={setAddSubscriptionItem}
+        categories={CATEGORIES}
+        onSubmit={handleAdd}
+        isPending={addMutation.isPending}
+      />
 
       <div className="space-y-3">
         <div>
@@ -402,170 +289,33 @@ export function MenuMgmtTab() {
         </div>
       )}
 
-      {/* Edit dialog */}
-      <Dialog
+      <EditMenuItemDialog
         open={editingItem !== null}
         onOpenChange={(open) => {
           if (!open) setEditingItem(null);
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Menu Item</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleEdit} noValidate className="space-y-4 pt-1">
-            <div className="space-y-1">
-              <Label htmlFor="edit-name">Name</Label>
-              <Input
-                id="edit-name"
-                value={editForm.name ?? ""}
-                onChange={(e) =>
-                  setEditForm((p) => ({ ...p, name: e.target.value }))
-                }
-                aria-invalid={!!editErrors.name}
-              />
-              {editErrors.name && (
-                <p
-                  role="alert"
-                  className="flex items-center gap-1 text-xs text-destructive"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {editErrors.name[0]}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="edit-price">Price (₱)</Label>
-              <Input
-                id="edit-price"
-                type="number"
-                min="0"
-                step="0.01"
-                value={editForm.price ?? ""}
-                onChange={(e) =>
-                  setEditForm((p) => ({ ...p, price: e.target.value }))
-                }
-                aria-invalid={!!editErrors.price}
-              />
-              {editErrors.price && (
-                <p
-                  role="alert"
-                  className="flex items-center gap-1 text-xs text-destructive"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {editErrors.price[0]}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="edit-category">Category</Label>
-              <Select
-                value={editForm.category ?? ""}
-                onValueChange={(v) =>
-                  setEditForm((p) => ({ ...p, category: v as MenuCategory }))
-                }
-              >
-                <SelectTrigger
-                  id="edit-category"
-                  aria-invalid={!!editErrors.category}
-                >
-                  <SelectValue placeholder="Select…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c} className="capitalize">
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {editErrors.category && (
-                <p
-                  role="alert"
-                  className="flex items-center gap-1 text-xs text-destructive"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {editErrors.category[0]}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="edit-subscription-item">
-                Subscription Eligible
-              </Label>
-              <Select
-                value={
-                  editSubscriptionItem === true
-                    ? "true"
-                    : editSubscriptionItem === false
-                      ? "false"
-                      : "unset"
-                }
-                onValueChange={(v) =>
-                  setEditSubscriptionItem(
-                    v === "true" ? true : v === "false" ? false : null,
-                  )
-                }
-              >
-                <SelectTrigger id="edit-subscription-item">
-                  <SelectValue placeholder="Select…" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unset">Not configured</SelectItem>
-                  <SelectItem value="true">
-                    Yes — subscription covered
-                  </SelectItem>
-                  <SelectItem value="false">No — regular only</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditingItem(null)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? "Saving…" : "Save Changes"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+        editForm={editForm}
+        setEditForm={setEditForm}
+        editErrors={editErrors}
+        editSubscriptionItem={editSubscriptionItem}
+        setEditSubscriptionItem={setEditSubscriptionItem}
+        categories={CATEGORIES}
+        onSubmit={handleEdit}
+        onCancel={() => setEditingItem(null)}
+        isPending={updateMutation.isPending}
+      />
 
-      {/* Delete dialog */}
-      <Dialog
+      <DeleteMenuItemDialog
         open={deletingId !== null}
         onOpenChange={(open) => {
           if (!open) setDeletingId(null);
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Menu Item</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Are you sure you want to delete this menu item? This action cannot
-            be undone.
-          </p>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setDeletingId(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() =>
-                deletingId !== null && deleteMutation.mutate(deletingId)
-              }
-            >
-              {deleteMutation.isPending ? "Deleting…" : "Delete"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setDeletingId(null)}
+        onConfirm={() =>
+          deletingId !== null && deleteMutation.mutate(deletingId)
+        }
+        isPending={deleteMutation.isPending}
+      />
     </div>
   );
 }
