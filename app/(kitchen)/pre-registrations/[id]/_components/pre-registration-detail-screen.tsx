@@ -3,13 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -18,14 +12,14 @@ import {
   preRegistrationKeys,
   preRegistrationQueries,
 } from "@/lib/queries/pre-registrations";
-import { formatDateOrDash } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
 
 import { ActionsSection } from "./actions-section";
 import { ContactCard } from "./contact-card";
+import { PreRegistrationHeader } from "./pre-registration-header";
 import { RejectDialog } from "./reject-dialog";
+import { StatusBanners } from "./status-banners";
 import { StudentDetailsSection } from "./student-details-section";
 import { SubmissionInfoSection } from "./submission-info-section";
 import { SubscriptionPeriodSection } from "./subscription-period-section";
@@ -254,95 +248,14 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
     <>
       <div className="p-6">
         {/* Back + header */}
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <button
-              type="button"
-              onClick={() => router.push("/pre-registrations")}
-              className="mb-2 flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to Pre-Registrations
-            </button>
-            <h2 className="text-xl font-bold text-foreground">
-              {detail.first_name} {detail.last_name}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Submitted {formatDateOrDash(detail.acknowledged_at)} · Expires{" "}
-              {formatDateOrDash(detail.expires_at)}
-            </p>
-          </div>
+        <PreRegistrationHeader
+          detail={detail}
+          statusConfig={statusConfig}
+          StatusIcon={StatusIcon}
+          onBack={() => router.push("/pre-registrations")}
+        />
 
-          {/* Status badge */}
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize",
-              statusConfig.className,
-            )}
-          >
-            <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {statusConfig.label}
-          </span>
-        </div>
-
-        {/* Duplicate warning */}
-        {detail.duplicate_warning && (
-          <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
-            <AlertTriangle
-              className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                Potential duplicate detected
-              </p>
-              {detail.existing_student_name && (
-                <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-400">
-                  An existing student named &ldquo;
-                  {detail.existing_student_name}&rdquo; was found. Review
-                  carefully before approving.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Rejection reason */}
-        {detail.status === "rejected" && detail.rejection_reason && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
-            <p className="text-sm font-semibold text-red-800 dark:text-red-300">
-              Rejection reason
-            </p>
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400">
-              {detail.rejection_reason}
-            </p>
-            {detail.rejected_by && (
-              <p className="mt-1 text-xs text-red-600/70 dark:text-red-500/70">
-                Rejected by {detail.rejected_by}
-                {detail.processed_at
-                  ? ` on ${formatDateOrDash(detail.processed_at)}`
-                  : ""}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Approved info */}
-        {detail.status === "approved" && detail.approved_by && (
-          <div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-            <p className="text-sm font-semibold text-green-800 dark:text-green-300">
-              Approved by {detail.approved_by}
-              {detail.processed_at
-                ? ` on ${formatDateOrDash(detail.processed_at)}`
-                : ""}
-            </p>
-            {detail.student_number && (
-              <p className="mt-0.5 text-sm text-green-700 dark:text-green-400">
-                Student number assigned: {detail.student_number}
-              </p>
-            )}
-          </div>
-        )}
+        <StatusBanners detail={detail} />
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Left: editable student info */}
