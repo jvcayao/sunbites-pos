@@ -54,10 +54,7 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
     data: parent,
     isLoading,
     isError,
-  } = useQuery({
-    ...parentQueries.detail(parentId),
-    enabled: parentId !== null,
-  });
+  } = useQuery(parentQueries.detail(parentId));
 
   const resendMutation = useMutation({
     mutationFn: () => parentApi.resendActivation(parentId!),

@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import { parentApi } from "@/lib/api/parents";
 
@@ -21,7 +21,7 @@ export const parentQueries = {
   detail: (id: number | null) =>
     queryOptions({
       queryKey: parentKeys.detail(id),
-      queryFn: () => parentApi.show(id!),
+      queryFn: id === null ? skipToken : () => parentApi.show(id),
     }),
   pickerList: () =>
     queryOptions({

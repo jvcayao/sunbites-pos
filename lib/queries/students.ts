@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import { contactApi } from "@/lib/api/contacts";
 import { studentApi } from "@/lib/api/students";
@@ -56,7 +56,7 @@ export const studentQueries = {
   detail: (id: number | null) =>
     queryOptions({
       queryKey: studentKeys.detail(id),
-      queryFn: () => studentApi.show(id!),
+      queryFn: id === null ? skipToken : () => studentApi.show(id),
     }),
   listSubscription: (
     filters: Parameters<typeof studentKeys.listSubscription>[0],

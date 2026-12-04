@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import { inventoryApi } from "@/lib/api/inventory";
 
@@ -26,7 +26,8 @@ export const inventoryQueries = {
   logs: (itemId: number | undefined) =>
     queryOptions({
       queryKey: inventoryKeys.logs(itemId),
-      queryFn: () => inventoryApi.logs(itemId!),
+      queryFn:
+        itemId === undefined ? skipToken : () => inventoryApi.logs(itemId),
     }),
   history: (filters: InventoryHistoryFilters, page: number) =>
     queryOptions({

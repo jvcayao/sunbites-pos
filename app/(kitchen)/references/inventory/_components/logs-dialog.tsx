@@ -31,10 +31,7 @@ interface LogsDialogProps {
 }
 
 export function LogsDialog({ item, onClose }: LogsDialogProps) {
-  const { data: logs, isLoading } = useQuery({
-    ...inventoryQueries.logs(item?.id),
-    enabled: item !== null,
-  });
+  const { data: logs, isLoading } = useQuery(inventoryQueries.logs(item?.id));
 
   return (
     <Dialog

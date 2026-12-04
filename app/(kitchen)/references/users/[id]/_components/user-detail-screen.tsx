@@ -24,6 +24,7 @@ import { userApi } from "@/lib/api/users";
 import { userKeys, userQueries } from "@/lib/queries/users";
 import { useAuthStore } from "@/lib/store/auth";
 import { can } from "@/lib/permissions";
+import { parsePositiveInt } from "@/lib/format";
 import {
   updateUserSchema,
   type EditUserFormData as EditFormData,
@@ -107,7 +108,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
 
   const router = useRouter();
   const queryClient = useQueryClient();
-  const userId = Number(rawId);
+  const userId = parsePositiveInt(rawId);
 
   const [mode, setMode] = useState<"view" | "edit">("view");
   const [deactivateOpen, setDeactivateOpen] = useState(false);
@@ -127,7 +128,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
 
   const updateMutation = useMutation({
     mutationFn: (data: Parameters<typeof userApi.update>[1]) =>
-      userApi.update(userId, data),
+      userApi.update(userId!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
       queryClient.invalidateQueries({ queryKey: userKeys.all });
@@ -139,7 +140,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: () => userApi.deactivate(userId),
+    mutationFn: () => userApi.deactivate(userId!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
       queryClient.invalidateQueries({ queryKey: userKeys.all });
@@ -148,7 +149,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
   });
 
   const reactivateMutation = useMutation({
-    mutationFn: () => userApi.reactivate(userId),
+    mutationFn: () => userApi.reactivate(userId!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
       queryClient.invalidateQueries({ queryKey: userKeys.all });
@@ -156,7 +157,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
   });
 
   const resetEmailMutation = useMutation({
-    mutationFn: () => userApi.sendResetEmail(userId),
+    mutationFn: () => userApi.sendResetEmail(userId!),
     onSuccess: () => setResetEmailSent(true),
   });
 
@@ -211,7 +212,7 @@ export function UserDetailScreen({ rawId }: { rawId: string }) {
     updateMutation.mutate(payload as Parameters<typeof userApi.update>[1]);
   }
 
-  if (isNaN(userId)) {
+  if (userId === null) {
     return (
       <div className="p-6">
         <div className="rounded-lg border border-border bg-card px-6 py-10 text-center">

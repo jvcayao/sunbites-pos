@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import { userApi } from "@/lib/api/users";
 
@@ -10,7 +10,7 @@ export const userKeys = {
     status: string;
     page: number;
   }) => ["users", filters] as const,
-  detail: (id: number) => ["user", id] as const,
+  detail: (id: number | null) => ["user", id] as const,
   /** Separate key root from `list` -- used only by the announcement recipient picker. */
   pickerList: ["staff-list"] as const,
 };
@@ -32,10 +32,10 @@ export const userQueries = {
           page: filters.page,
         }),
     }),
-  detail: (id: number) =>
+  detail: (id: number | null) =>
     queryOptions({
       queryKey: userKeys.detail(id),
-      queryFn: () => userApi.show(id),
+      queryFn: id === null ? skipToken : () => userApi.show(id),
     }),
   pickerList: () =>
     queryOptions({

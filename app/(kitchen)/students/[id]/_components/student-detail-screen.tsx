@@ -97,10 +97,9 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading, isError } = useQuery({
-    ...studentQueries.detail(studentId),
-    enabled: studentId !== null,
-  });
+  const { data, isLoading, isError } = useQuery(
+    studentQueries.detail(studentId),
+  );
 
   const student = data?.student;
   const displayQr = qrCode ?? student?.qr_code ?? "";
