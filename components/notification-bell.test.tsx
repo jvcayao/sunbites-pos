@@ -44,10 +44,10 @@ const preRegFixture: Extract<
     student_name: "Jose Reyes",
     branch_name: "Iloilo Branch",
     enrollment_type: "subscription",
-    submitted_at: new Date().toISOString(),
+    submitted_at: "2026-07-01T04:00:00.000000Z",
   },
   read_at: null,
-  created_at: new Date().toISOString(),
+  created_at: "2026-07-01T04:00:00.000000Z",
 };
 
 function setupHandlers(count: number, items: StaffNotification[] = []) {
