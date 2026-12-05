@@ -160,8 +160,8 @@ export function WalletReportScreen() {
               {summary.students_below_100} student
               {summary.students_below_100 !== 1 ? "s" : ""}
             </span>{" "}
-            have a wallet balance below ₱100.00. Consider sending a top-up
-            reminder.
+            {summary.students_below_100 !== 1 ? "have" : "has"} a wallet balance
+            below ₱100.00. Consider sending a top-up reminder.
           </p>
         </div>
       )}

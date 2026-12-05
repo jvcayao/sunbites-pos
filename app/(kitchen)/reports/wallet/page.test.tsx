@@ -167,20 +167,25 @@ describe("WalletReportPage", () => {
     expect(screen.queryByText("Total Credits")).not.toBeInTheDocument();
   });
 
-  it("shows the low-balance warning banner, with the (grammatically odd) singular text", async () => {
+  it("shows the low-balance warning banner with correct singular grammar (F-23)", async () => {
+    render(<WalletReportPage />);
+    const paragraph = await screen.findByText(
+      /has a wallet balance below ₱100\.00/,
+    );
+    expect(paragraph.textContent).toBe(
+      "1 student has a wallet balance below ₱100.00. Consider sending a top-up reminder.",
+    );
+  });
+
+  it("pluralizes both the noun and the verb in the low-balance banner for more than one student (F-23)", async () => {
+    serveWallet({ summary: { ...summary, students_below_100: 2 } });
     render(<WalletReportPage />);
     const paragraph = await screen.findByText(
       /have a wallet balance below ₱100\.00/,
     );
     expect(paragraph.textContent).toBe(
-      "1 student have a wallet balance below ₱100.00. Consider sending a top-up reminder.",
+      "2 students have a wallet balance below ₱100.00. Consider sending a top-up reminder.",
     );
-  });
-
-  it("pluralizes the low-balance banner for more than one student", async () => {
-    serveWallet({ summary: { ...summary, students_below_100: 2 } });
-    render(<WalletReportPage />);
-    expect(await screen.findByText(/2\s*students/)).toBeInTheDocument();
   });
 
   it("hides the low-balance banner when students_below_100 is 0", async () => {
