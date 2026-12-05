@@ -266,7 +266,7 @@ describe("AppNavSheet", () => {
       expectRenderFixture("supervisor-reports");
     });
 
-    it("shows a plain staff role (cashier) the same 5 reports as supervisor -- today's else branch isn't scoped to supervisor specifically, it's just \"not admin, not manager\"", () => {
+    it("shows a plain staff role (cashier) no reports at all (F-30: cashier isn't supervisor, so none of the backend-403'd report routes should appear)", () => {
       mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
         sel(makeAuthState(["cashier"])),
       );
@@ -274,20 +274,7 @@ describe("AppNavSheet", () => {
       render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
 
       const reportsSection = screen.getByText("Reports").closest("div")!;
-      SUPERVISOR_LABELS.forEach((label) => {
-        expect(
-          within(reportsSection).getByRole("link", {
-            name: new RegExp(`^${label}$`, "i"),
-          }),
-        ).toBeInTheDocument();
-      });
-      ADMIN_MANAGER_ONLY_LABELS.forEach((label) => {
-        expect(
-          within(reportsSection).queryByRole("link", {
-            name: new RegExp(`^${label}$`, "i"),
-          }),
-        ).not.toBeInTheDocument();
-      });
+      expect(within(reportsSection).queryAllByRole("link")).toHaveLength(0);
       expectRenderFixture("cashier-reports");
     });
   });
@@ -305,12 +292,10 @@ describe("AppNavSheet", () => {
     });
 
     it(
-      "hides nav.users from a manager even though the manager's token can " +
-        "still call GET/POST users directly on the backend -- " +
-        "referencesNavFiltered only checks isAdmin, while the backend route " +
-        "is role:admin|manager (design Appendix B.3 'nav.users' row: " +
-        "'hidden from m'). Confirmed frontend-tighter-than-backend gap, " +
-        "reported not fixed here.",
+      "hides nav.users and Branches from a manager, who still sees Parents " +
+        "(Appendix B.3 'nav.users' row is hidden from m; 'references.branches' " +
+        "is admin-only; 'nav.parents'/F-10 is admin|manager, matching the " +
+        "backend's GET references/parents role gate)",
       () => {
         mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
           sel(makeAuthState(["manager"])),
@@ -324,11 +309,9 @@ describe("AppNavSheet", () => {
         expect(
           screen.queryByRole("link", { name: /system settings/i }),
         ).not.toBeInTheDocument();
-        // the rest of References stays visible to a manager: only these two
-        // hrefs are excluded by the ternary, together, on today's code
         expect(
-          screen.getByRole("link", { name: /branches/i }),
-        ).toBeInTheDocument();
+          screen.queryByRole("link", { name: /branches/i }),
+        ).not.toBeInTheDocument();
         expect(
           screen.getByRole("link", { name: /parents/i }),
         ).toBeInTheDocument();
@@ -348,6 +331,24 @@ describe("AppNavSheet", () => {
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: /system settings/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("hides Parents, Branches and Subscription Config from a supervisor (F-10/F-14: none of these routes allow supervisor on the backend)", () => {
+      mockUseAuthStore.mockImplementation((sel: (s: AuthState) => unknown) =>
+        sel(makeAuthState(["supervisor"])),
+      );
+
+      render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
+
+      expect(
+        screen.queryByRole("link", { name: /parents/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /branches/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /subscription config/i }),
       ).not.toBeInTheDocument();
     });
   });

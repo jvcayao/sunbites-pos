@@ -116,17 +116,29 @@ export function AppNavSheet({ open, onOpenChange }: AppNavSheetProps) {
 
   const reportsNavFiltered = can(user, "nav.reports-all")
     ? reportsNav
-    : reportsNav.filter((item) =>
-        SUPERVISOR_ALLOWED_REPORTS.includes(item.href),
-      );
+    : can(user, "nav.reports-supervisor")
+      ? reportsNav.filter((item) =>
+          SUPERVISOR_ALLOWED_REPORTS.includes(item.href),
+        )
+      : [];
 
   const canSeeUsersNav = can(user, "nav.users");
   const canSeeSystemSettingsNav = can(user, "nav.system-settings");
+  const canSeeParentsNav = can(user, "nav.parents");
+  const canSeeBranchesNav = can(user, "references.branches");
+  const canSeeSubscriptionConfigNav = can(
+    user,
+    "references.subscription-config",
+  );
 
   const referencesNavFiltered = referencesNav.filter((item) => {
     if (item.href === "/references/system-settings")
       return canSeeSystemSettingsNav;
     if (item.href === "/references/users") return canSeeUsersNav;
+    if (item.href === "/references/parents") return canSeeParentsNav;
+    if (item.href === "/references/branches") return canSeeBranchesNav;
+    if (item.href === "/references/subscription-config")
+      return canSeeSubscriptionConfigNav;
     return true;
   });
 

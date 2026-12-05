@@ -34,6 +34,7 @@ const EXPECTED: Record<Capability, readonly string[]> = {
   "nav.reports-supervisor": ["admin", "manager", "supervisor"],
   "nav.users": ["admin"],
   "nav.system-settings": ["admin"],
+  "nav.parents": ["admin", "manager"],
 
   "reports.export": ["admin", "manager"],
 
