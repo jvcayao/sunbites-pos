@@ -43,6 +43,7 @@ const EXPECTED: Record<Capability, readonly string[]> = {
   "references.branches": ["admin"],
   "references.subscription-config": ["admin"],
   "references.meal-planner-edit": ["admin", "manager"],
+  "references.inventory-archive": ["admin", "manager"],
 
   "pos.menu-tab": ["admin", "manager"],
   "pos.inventory-tab": ["admin", "manager", "supervisor"],

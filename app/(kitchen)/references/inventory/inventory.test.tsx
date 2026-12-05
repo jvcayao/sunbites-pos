@@ -561,7 +561,7 @@ describe("ReferencesInventoryPage", () => {
     });
   });
 
-  it("a supervisor sees the same Archive Instead offer but gets the backend's Forbidden error", async () => {
+  it("hides the Archive Instead offer from a supervisor (F-11: archive/unarchive is admin|manager on the backend)", async () => {
     setUser(supervisorUser);
     server.use(
       http.delete(`${API}/references/inventory/:id`, () =>
@@ -572,11 +572,6 @@ describe("ReferencesInventoryPage", () => {
           { status: 422 },
         ),
       ),
-      http.patch(`${API}/references/inventory/:id/archive`, () =>
-        HttpResponse.json({ message: "Forbidden." } satisfies ApiError, {
-          status: 403,
-        }),
-      ),
     );
 
     const user = userEvent.setup();
@@ -586,11 +581,15 @@ describe("ReferencesInventoryPage", () => {
     await user.click(screen.getAllByRole("button", { name: /Delete/i })[0]);
     await screen.findByText(/Delete Inventory Item/i);
     await user.click(screen.getByRole("button", { name: /^Delete$/i }));
-    await screen.findByText("Archive Instead");
 
-    await user.click(screen.getByRole("button", { name: "Archive Instead" }));
-
-    expect(await screen.findByText("Forbidden.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /This item has adjustment history and cannot be deleted/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Archive Instead" }),
+    ).not.toBeInTheDocument();
   });
 
   it("deletes item successfully when no logs exist", async () => {
@@ -728,16 +727,9 @@ describe("ReferencesInventoryPage", () => {
       await waitFor(() => expect(listHits).toBe(2));
     });
 
-    it("a supervisor sees the Unarchive button too, and gets the backend's Forbidden error on click", async () => {
+    it("hides the Unarchive button from a supervisor (F-11: archive/unarchive is admin|manager on the backend)", async () => {
       setUser(supervisorUser);
-      server.use(
-        http.get(`${API}/references/inventory`, itemsWithOneArchived),
-        http.patch(`${API}/references/inventory/:id/unarchive`, () =>
-          HttpResponse.json({ message: "Forbidden." } satisfies ApiError, {
-            status: 403,
-          }),
-        ),
-      );
+      server.use(http.get(`${API}/references/inventory`, itemsWithOneArchived));
 
       const user = userEvent.setup();
       render(<ReferencesInventoryPage />);
@@ -746,9 +738,12 @@ describe("ReferencesInventoryPage", () => {
       await user.click(screen.getByText("Archived Items (1)"));
       await screen.findByText("Expired Flour");
 
-      await user.click(screen.getByRole("button", { name: "Unarchive" }));
-
-      expect(await screen.findByText("Forbidden.")).toBeInTheDocument();
+      const row = screen
+        .getByText("Expired Flour")
+        .closest("tr") as HTMLElement;
+      expect(
+        within(row).queryByRole("button", { name: "Unarchive" }),
+      ).not.toBeInTheDocument();
     });
   });
 

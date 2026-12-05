@@ -25,6 +25,8 @@ import { inventoryApi } from "@/lib/api/inventory";
 import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
 import { menuKeys } from "@/lib/queries/menu";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 
 import { AddItemForm } from "./add-item-form";
 import { EditDialog } from "./edit-dialog";
@@ -40,6 +42,8 @@ import type { InventoryItem } from "@/types/inventory";
 
 export function ReferencesInventoryScreen() {
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canArchive = can(user, "references.inventory-archive");
   const [activeTab, setActiveTab] = useState<"inventory" | "history">(
     "inventory",
   );
@@ -166,7 +170,7 @@ export function ReferencesInventoryScreen() {
                 </Button>
               </>
             )}
-            {archived && (
+            {archived && canArchive && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -334,7 +338,7 @@ export function ReferencesInventoryScreen() {
               {deleteError}
             </p>
           )}
-          {deleteError && (
+          {deleteError && canArchive && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
               This item has log history. Would you like to archive it instead?
               <div className="mt-2 flex gap-2">
