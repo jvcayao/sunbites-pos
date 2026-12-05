@@ -382,7 +382,7 @@ describe("ActivityLogPage", () => {
     );
   });
 
-  it("sends the search box's raw value, including surrounding whitespace (no trimming)", async () => {
+  it("trims the search box's value before sending it (F-22)", async () => {
     const urls: URL[] = [];
     serveActivity({}, (url) => urls.push(url));
     render(<ActivityLogPage />);
@@ -393,7 +393,7 @@ describe("ActivityLogPage", () => {
     });
 
     await waitFor(() =>
-      expect(urls.at(-1)?.searchParams.get("search")).toBe("  Maris  "),
+      expect(urls.at(-1)?.searchParams.get("search")).toBe("Maris"),
     );
   });
 

@@ -67,7 +67,7 @@ export function ActivityLogScreen() {
     date_from: from || undefined,
     date_to: to || undefined,
     log_name: category !== "all" ? category : undefined,
-    search: search || undefined,
+    search: search.trim() || undefined,
     page,
     per_page: 25,
   };
