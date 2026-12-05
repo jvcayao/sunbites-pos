@@ -244,7 +244,7 @@ describe("AnalyticsPage", () => {
     expectRenderFixture("loading");
   });
 
-  it("shows the screen's own generic error text when the request fails, regardless of role (no client-side role gate)", async () => {
+  it("shows the backend's own error message when the request fails (F-25), regardless of role (no client-side role gate)", async () => {
     server.use(
       http.get(`${API}/reports/analytics`, () =>
         HttpResponse.json(
@@ -255,23 +255,30 @@ describe("AnalyticsPage", () => {
     );
     render(<AnalyticsPage />);
 
-    // The thrown value is a plain object (lib/api/client.ts `throw error as
-    // ApiError`), never an Error instance, so `error instanceof Error` is
-    // always false here and the backend's actual message is never shown —
-    // only the fallback "Please try again." renders, for every failure
-    // including a 403 from a role the backend itself would reject.
     expect(
-      await screen.findByText("Failed to load analytics. Please try again."),
+      await screen.findByText(
+        "Failed to load analytics. This action is unauthorized.",
+      ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/This action is unauthorized/),
-    ).not.toBeInTheDocument();
     // No "Access Restricted" gate exists on this page: the filter bar and
     // header render exactly as they do in any other state.
     expect(
       screen.getByRole("button", { name: "This School Year" }),
     ).toBeInTheDocument();
     expectRenderFixture("failed");
+  });
+
+  it("falls back to 'Please try again.' when the backend sends no message (F-25)", async () => {
+    server.use(
+      http.get(`${API}/reports/analytics`, () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    render(<AnalyticsPage />);
+
+    expect(
+      await screen.findByText("Failed to load analytics. Please try again."),
+    ).toBeInTheDocument();
   });
 
   it("renders the filter bar and header even before any request settles", () => {

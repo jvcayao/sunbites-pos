@@ -12,6 +12,7 @@ import { SectionWallet } from "@/components/analytics/section-wallet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics } from "@/hooks/use-analytics";
 
+import type { ApiError } from "@/types/auth";
 import type { AnalyticsParams } from "@/types/analytics";
 
 // ---------------------------------------------------------------------------
@@ -93,7 +94,7 @@ export function AnalyticsScreen() {
       {isError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           Failed to load analytics.{" "}
-          {error instanceof Error ? error.message : "Please try again."}
+          {(error as ApiError | null)?.message ?? "Please try again."}
         </div>
       )}
 
