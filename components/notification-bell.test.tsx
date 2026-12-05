@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@/__tests__/test-utils";
+import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -9,6 +9,7 @@ import type {
   StaffNotificationListResponse,
   StaffUnreadCountResponse,
 } from "@/types/staff-notification";
+import type { ApiError } from "@/types/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -31,6 +32,23 @@ jest.mock("@/lib/store/auth", () => ({
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
+
+const preRegFixture: Extract<
+  StaffNotification,
+  { type: "App\\Notifications\\PreRegistrationNotification" }
+> = {
+  id: "notif-p1",
+  type: "App\\Notifications\\PreRegistrationNotification",
+  data: {
+    pre_registration_id: 12,
+    student_name: "Jose Reyes",
+    branch_name: "Iloilo Branch",
+    enrollment_type: "subscription",
+    submitted_at: new Date().toISOString(),
+  },
+  read_at: null,
+  created_at: new Date().toISOString(),
+};
 
 function setupHandlers(count: number, items: StaffNotification[] = []) {
   server.use(
@@ -110,5 +128,61 @@ describe("NotificationBell (POS)", () => {
         screen.getByRole("button", { name: "Mark all as read" }),
       ).toBeInTheDocument();
     });
+  });
+
+  it("shows an error toast when deleting from the panel's list fails (F-44)", async () => {
+    setupHandlers(1, [preRegFixture]);
+    server.use(
+      http.delete(`${API}/staff/notifications/notif-p1`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+
+    render(<NotificationBell />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "1 unread notifications" }),
+    );
+    const card = await screen.findByRole("button", {
+      name: "New Pre-Registration",
+    });
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Notification actions" }),
+    );
+    await userEvent.click(await screen.findByText("Delete"));
+
+    expect(
+      (await screen.findAllByText("Failed to delete notification."))[0],
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error toast when deleting from the detail sheet fails (F-44)", async () => {
+    setupHandlers(1, [preRegFixture]);
+    server.use(
+      http.patch(`${API}/staff/notifications/notif-p1/read`, () =>
+        HttpResponse.json({ message: "Marked as read." }),
+      ),
+      http.delete(`${API}/staff/notifications/notif-p1`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+
+    render(<NotificationBell />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "1 unread notifications" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "New Pre-Registration" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+
+    expect(
+      (await screen.findAllByText("Failed to delete notification."))[0],
+    ).toBeInTheDocument();
   });
 });

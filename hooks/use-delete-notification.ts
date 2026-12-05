@@ -12,7 +12,6 @@ import type {
 
 interface UseDeleteNotificationOptions {
   invalidateKeys: QueryKey[];
-  /** notifications-screen.tsx only -- see F-44: bell/panel fail silently. */
   showErrorToast?: boolean;
   onSettled?: () => void;
 }

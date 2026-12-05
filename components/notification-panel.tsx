@@ -44,6 +44,7 @@ export function NotificationPanel({
 
   const deleteMutation = useDeleteNotification({
     invalidateKeys: [notificationKeys.all, notificationKeys.unreadCount],
+    showErrorToast: true,
   });
 
   const markAllReadMutation = useMutation({
