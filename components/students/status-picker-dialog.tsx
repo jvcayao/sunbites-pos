@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { studentApi } from "@/lib/api/students";
 import { cn } from "@/lib/utils";
 
+import type { ApiError } from "@/types/auth";
 import type { EnrollmentStatus } from "@/types/student";
 
 /**
@@ -92,6 +94,9 @@ export function StatusPickerDialog({
         queryClient.invalidateQueries({ queryKey: key });
       }
       onClose();
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message ?? "Failed to update enrollment status.");
     },
   });
 

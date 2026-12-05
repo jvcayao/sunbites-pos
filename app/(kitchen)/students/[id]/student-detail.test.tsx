@@ -569,6 +569,33 @@ describe("Change Enrollment Status dialog", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
+
+  it("shows an error toast when the status change fails (F-18)", async () => {
+    server.use(
+      http.patch(`${API}/students/:id/status`, () =>
+        HttpResponse.json(
+          { message: "Cannot change this status." },
+          {
+            status: 422,
+          },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    const dialog = await openStatusDialog(user);
+    await user.click(
+      within(dialog).getByRole("button", { name: /save status/i }),
+    );
+
+    expect(
+      await screen.findByText("Cannot change this status."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });
 
 describe("EnrollmentStatus badge — every backend enum value", () => {
