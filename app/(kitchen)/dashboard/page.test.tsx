@@ -326,7 +326,7 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(getCount).toBe(2));
   });
 
-  it("leaves no visible error when the staff-status update fails (the mutation has no onError handler)", async () => {
+  it("shows an error toast when the staff-status update fails (F-31)", async () => {
     let postCount = 0;
     let getCount = 0;
     server.use(
@@ -356,13 +356,13 @@ describe("DashboardPage", () => {
 
     await waitFor(() => expect(postCount).toBe(1));
 
-    // No onSuccess fires on failure, so the dashboard is never invalidated
-    // and nothing tells the user the change didn't save. Scoped to Juan's
-    // row: once opened, Base UI keeps the portal's SelectItem options
-    // mounted (a third, off-screen "Working" match), but the portal renders
-    // outside this row, so scoping to the row still sees only the badge and
-    // the trigger's current value.
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(await screen.findByText("Server error")).toBeInTheDocument();
+
+    // No onSuccess fires on failure, so the dashboard is never invalidated.
+    // Scoped to Juan's row: once opened, Base UI keeps the portal's
+    // SelectItem options mounted (a third, off-screen "Working" match), but
+    // the portal renders outside this row, so scoping to the row still sees
+    // only the badge and the trigger's current value.
     expect(getCount).toBe(1);
     const row = screen.getByText("Juan Dela Cruz").closest(".px-4.py-3");
     expect(within(row as HTMLElement).getAllByText("Working")).toHaveLength(2);

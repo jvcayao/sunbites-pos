@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import {
   Select,
@@ -14,6 +15,7 @@ import { reportKeys } from "@/lib/queries/reports";
 
 import { StatusBadge } from "./status-badge";
 
+import type { ApiError } from "@/types/auth";
 import type { DashboardData } from "@/lib/api/reports";
 
 // ---------------------------------------------------------------------------
@@ -32,6 +34,9 @@ export function StaffRosterWidget({ roster }: StaffRosterWidgetProps) {
       reportApi.updateStaffStatus(userId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: reportKeys.dashboard });
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message ?? "Failed to update staff status.");
     },
   });
 
