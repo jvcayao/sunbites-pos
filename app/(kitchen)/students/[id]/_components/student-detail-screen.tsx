@@ -317,7 +317,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
         onSettleCredit={() => setShowSettleCredit(true)}
         idPrefix="detail-topup"
         resetOnSuccess={false}
-        invalidateKeys={[studentKeys.detail(studentId!)]}
+        invalidateKeys={[studentKeys.detail(studentId!), studentKeys.listAll]}
       />
 
       <StatusPickerDialog
