@@ -68,6 +68,7 @@ export function FormerSubscribersSection({
                     ₱
                     {row.payment_amount.toLocaleString("en-PH", {
                       minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
                     })}
                   </td>
                 </tr>

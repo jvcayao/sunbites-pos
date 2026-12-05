@@ -243,9 +243,8 @@ describe("SubscriptionReportPage", () => {
     await user.click(toggle);
 
     expect(screen.getByText("Jomar Dela Cruz")).toBeInTheDocument();
-    // toLocaleString with only minimumFractionDigits:2 keeps 3 decimals here,
-    // unlike formatPeso elsewhere which always pins exactly 2 (characterized, not fixed).
-    expect(screen.getByText("₱1,500.125")).toBeInTheDocument();
+    // F-24: pinned to exactly 2 decimals, same as every other money value on this page.
+    expect(screen.getByText("₱1,500.13")).toBeInTheDocument();
 
     await user.click(
       screen.getByText(
