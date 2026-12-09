@@ -592,7 +592,7 @@ describe("MenuMgmtTab", () => {
     await waitFor(() => expect(listHits).toBe(2));
   });
 
-  it("a failed delete still closes the confirm dialog (current behavior: onError also clears deletingId)", async () => {
+  it("a failed delete keeps the confirm dialog open, so the error is visible next to the item (F-27)", async () => {
     server.use(
       http.delete(`${API}/pos/menu-items/:id`, () =>
         HttpResponse.json(
@@ -617,11 +617,9 @@ describe("MenuMgmtTab", () => {
         "This item has order history and cannot be deleted.",
       ),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("heading", { name: "Delete Menu Item" }),
-      ).not.toBeInTheDocument(),
-    );
+    expect(
+      screen.getByRole("heading", { name: "Delete Menu Item" }),
+    ).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
@@ -663,18 +661,10 @@ describe("MenuMgmtTab", () => {
     );
   });
 
-  it("does not show any success toast after toggling (current behavior: onSuccess has no toast)", async () => {
+  it("shows a success toast after toggling (F-27: matches every other action on this screen)", async () => {
     const user = userEvent.setup();
     renderTab();
     await screen.findByText("Subscription Meal Tray");
-
-    let listHits = 0;
-    server.use(
-      http.get(`${API}/pos/menu-items`, () => {
-        listHits += 1;
-        return HttpResponse.json(posMenuItemsFixture);
-      }),
-    );
 
     await user.click(
       screen.getByRole("switch", {
@@ -682,12 +672,9 @@ describe("MenuMgmtTab", () => {
       }),
     );
 
-    // Wait for the invalidated query to refetch (proof the mutation settled),
-    // then assert no success toast text ever appeared.
-    await waitFor(() => expect(listHits).toBeGreaterThan(0));
     expect(
-      screen.queryByText(/updated\.|added\.|deleted\./i),
-    ).not.toBeInTheDocument();
+      await screen.findByText("Availability updated."),
+    ).toBeInTheDocument();
   });
 
   it("disables only the toggled item's switch while its toggle request is pending", async () => {
@@ -794,6 +781,26 @@ describe("MenuMgmtTab", () => {
     expect(panel.querySelector(".animate-pulse")).not.toBeNull();
   });
 
+  it("shows a 'Failed to load' message, not an empty list, when the ingredients request fails (F-27)", async () => {
+    server.use(
+      http.get(`${API}/references/menu-items/:id/ingredients`, () =>
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderTab();
+    await screen.findByText("Subscription Meal Tray");
+    await user.click(screen.getAllByRole("button", { name: "Link Stock" })[0]);
+
+    expect(
+      await screen.findByText("Failed to load linked stock."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No stock linked yet.")).not.toBeInTheDocument();
+  });
+
   it("shows 'No stock linked yet.' when the menu item has no ingredients mapped", async () => {
     mockIngredients([]);
     const user = userEvent.setup();
@@ -885,7 +892,7 @@ describe("MenuMgmtTab", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an inline error when the quantity is zero or less", async () => {
+  it("shows an inline error when the quantity is zero or less (F-27: now noValidate, so a literal '0' reaches the JS validation too)", async () => {
     mockIngredients([]);
     const user = userEvent.setup();
     renderTab();
@@ -898,12 +905,8 @@ describe("MenuMgmtTab", () => {
       .closest("div") as HTMLElement;
     await user.click(within(panel).getByRole("combobox"));
     await user.click(await screen.findByRole("option", { name: "Rice (kg)" }));
-    // The add-link <form> has no noValidate, unlike the Add/Edit menu-item
-    // forms: a value that fails the input's own min="0.01" (e.g. "0") is
-    // blocked by native HTML validation before handleAdd ever runs, so an
-    // empty value (which native min doesn't check) is used here to reach the
-    // JS validation's isNaN/<=0 branch instead.
     await user.clear(screen.getByLabelText("Quantity used per sale"));
+    await user.type(screen.getByLabelText("Quantity used per sale"), "0");
 
     await user.click(screen.getByRole("button", { name: "Add Link" }));
 
@@ -967,7 +970,7 @@ describe("MenuMgmtTab", () => {
     expect(screen.getByLabelText("Quantity used per sale")).toHaveValue(1);
   });
 
-  it("an attach failure shows an inline error (not a toast)", async () => {
+  it("an attach failure shows a toast (F-27: now matches detach's own error handling)", async () => {
     mockIngredients([]);
     server.use(
       http.post(`${API}/references/menu-items/:id/ingredients`, () =>
@@ -994,11 +997,7 @@ describe("MenuMgmtTab", () => {
     expect(
       await screen.findByText("This ingredient is already linked."),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText("This ingredient is already linked.", {
-        selector: "li",
-      }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("detaching an ingredient sends a DELETE, toasts success, and invalidates both queries", async () => {

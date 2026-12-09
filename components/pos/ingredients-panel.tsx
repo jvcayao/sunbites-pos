@@ -39,9 +39,11 @@ export function IngredientsPanel({
   const [qtyUsed, setQtyUsed] = useState("1");
   const [addError, setAddError] = useState<string | null>(null);
 
-  const { data: ingredients, isLoading } = useQuery(
-    menuQueries.ingredients(menuItem.id),
-  );
+  const {
+    data: ingredients,
+    isLoading,
+    isError,
+  } = useQuery(menuQueries.ingredients(menuItem.id));
 
   const attachMutation = useMutation({
     mutationFn: ({
@@ -66,7 +68,7 @@ export function IngredientsPanel({
       toast.success("Stock link added.");
     },
     onError: (err: ApiError) =>
-      setAddError(err.message ?? "Failed to add ingredient."),
+      toast.error(err.message ?? "Failed to add ingredient."),
   });
 
   const detachMutation = useMutation({
@@ -120,6 +122,8 @@ export function IngredientsPanel({
 
       {isLoading ? (
         <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+      ) : isError ? (
+        <p className="text-xs text-destructive">Failed to load linked stock.</p>
       ) : !ingredients?.length ? (
         <p className="text-muted-foreground text-xs">No stock linked yet.</p>
       ) : (
@@ -163,6 +167,7 @@ export function IngredientsPanel({
       {/* Add ingredient form */}
       <form
         onSubmit={handleAdd}
+        noValidate
         className="mt-2 flex flex-wrap items-end gap-2"
       >
         <div className="flex-1 min-w-[120px]">

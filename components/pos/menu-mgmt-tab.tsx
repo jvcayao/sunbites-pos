@@ -133,7 +133,10 @@ export function MenuMgmtTab() {
 
   const toggleMutation = useMutation({
     mutationFn: (id: number) => posMenuItemApi.toggle(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: menuKeys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
+      toast.success("Availability updated.");
+    },
     onError: (err: ApiError) =>
       toast.error(err.message ?? "Failed to toggle item."),
   });
@@ -147,7 +150,6 @@ export function MenuMgmtTab() {
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to delete item.");
-      setDeletingId(null);
     },
   });
 
