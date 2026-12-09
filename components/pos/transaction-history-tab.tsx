@@ -146,6 +146,7 @@ export function TransactionHistoryTab({ className }: Props) {
           <option value="cash">Cash</option>
           <option value="gcash">GCash</option>
           <option value="wallet">Wallet</option>
+          <option value="subscription">Subscription</option>
         </select>
         <input
           type="text"

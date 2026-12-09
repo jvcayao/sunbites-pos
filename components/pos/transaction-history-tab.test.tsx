@@ -280,20 +280,41 @@ describe("TransactionHistoryTab — payment method badges (full 4-value enum)", 
     },
   );
 
-  it("the dropdown filter omits the Subscription option even though it is a valid payment method", async () => {
+  it("the dropdown filter includes the Subscription option (F-28)", async () => {
     // Confirmed against the backend: App\Enums\PaymentMethod has exactly 4
     // cases (Cash, Gcash, Wallet, Subscription), matching the frontend's
-    // OrderPaymentMethod union. The <select> in transaction-history-tab.tsx
-    // (lines ~150-153) only lists "All Methods", "Cash", "GCash" and
-    // "Wallet" — there is no <option value="subscription">. A staff member
-    // cannot filter the list down to subscription-paid orders. Characterized
-    // as current behaviour, not fixed (Track A).
+    // OrderPaymentMethod union. A staff member must be able to filter the
+    // list down to subscription-paid orders.
     render(<TransactionHistoryTab />);
     const select = screen.getByRole("combobox");
     const optionLabels = within(select)
       .getAllByRole("option")
       .map((o) => o.textContent);
-    expect(optionLabels).toEqual(["All Methods", "Cash", "GCash", "Wallet"]);
+    expect(optionLabels).toEqual([
+      "All Methods",
+      "Cash",
+      "GCash",
+      "Wallet",
+      "Subscription",
+    ]);
+  });
+
+  it("filters by the subscription payment method (F-28)", async () => {
+    const requests: URL[] = [];
+    serveTransactions([makeOrder()], summaryFixture, (url) =>
+      requests.push(url),
+    );
+    const user = userEvent.setup();
+    render(<TransactionHistoryTab />);
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+
+    await user.selectOptions(screen.getByRole("combobox"), "subscription");
+
+    await waitFor(() =>
+      expect(
+        requests[requests.length - 1].searchParams.get("payment_method"),
+      ).toBe("subscription"),
+    );
   });
 });
 
