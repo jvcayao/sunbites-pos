@@ -10,6 +10,7 @@ import {
   getSchoolYear,
   getDefaultSchoolYear,
   getDefaultSchoolMonth,
+  getDefaultSchoolMonthOrNull,
   parsePositiveInt,
   historyRowClass,
 } from "./format";
@@ -189,6 +190,34 @@ describe("getDefaultSchoolMonth", () => {
     });
     expect(getDefaultSchoolMonth("all")).toBe("all");
     expect(getDefaultSchoolMonth("June")).toBe("June");
+  });
+});
+
+describe("getDefaultSchoolMonthOrNull", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("returns the mapped school month name", () => {
+    jest.useFakeTimers({
+      now: new Date("2026-08-15T04:00:00Z"),
+      doNotFake: DO_NOT_FAKE,
+    });
+    expect(getDefaultSchoolMonthOrNull()).toBe("August");
+  });
+
+  it("returns null for April/May (F-21): there is no valid month to default to", () => {
+    jest.useFakeTimers({
+      now: new Date("2026-04-15T04:00:00Z"),
+      doNotFake: DO_NOT_FAKE,
+    });
+    expect(getDefaultSchoolMonthOrNull()).toBeNull();
+
+    jest.useFakeTimers({
+      now: new Date("2026-05-15T04:00:00Z"),
+      doNotFake: DO_NOT_FAKE,
+    });
+    expect(getDefaultSchoolMonthOrNull()).toBeNull();
   });
 });
 

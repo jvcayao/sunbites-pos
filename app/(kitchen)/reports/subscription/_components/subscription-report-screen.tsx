@@ -13,7 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
-import { getDefaultSchoolYear, getDefaultSchoolMonth } from "@/lib/format";
+import {
+  getDefaultSchoolYear,
+  getDefaultSchoolMonthOrNull,
+} from "@/lib/format";
 import { reportQueries } from "@/lib/queries/reports";
 import { cn } from "@/lib/utils";
 
@@ -60,8 +63,8 @@ const GRADE_LEVELS = [
 // ---------------------------------------------------------------------------
 
 export function SubscriptionReportScreen() {
-  const [schoolMonth, setSchoolMonth] = useState(() =>
-    getDefaultSchoolMonth("June"),
+  const [schoolMonth, setSchoolMonth] = useState<string | null>(() =>
+    getDefaultSchoolMonthOrNull(),
   );
   const [year, setYear] = useState(String(getDefaultSchoolYear()));
   const [status, setStatus] = useState("all");
@@ -71,7 +74,7 @@ export function SubscriptionReportScreen() {
   const [showHistorical, setShowHistorical] = useState(false);
 
   const params = {
-    month: schoolMonth.toLowerCase(),
+    month: (schoolMonth ?? "").toLowerCase(),
     year: Number(year),
     status: status !== "all" ? status : undefined,
     grade_level: gradeLevel !== "all" ? gradeLevel : undefined,
@@ -79,9 +82,10 @@ export function SubscriptionReportScreen() {
     page,
   };
 
-  const { data, isLoading, isError } = useQuery(
-    reportQueries.subscription(params),
-  );
+  const { data, isLoading, isError } = useQuery({
+    ...reportQueries.subscription(params),
+    enabled: schoolMonth !== null,
+  });
 
   const rows = data?.data;
   const meta = data?.meta;
@@ -201,7 +205,11 @@ export function SubscriptionReportScreen() {
 
       {/* Table */}
       <div className="rounded-xl border border-border bg-card overflow-x-auto">
-        {isError ? (
+        {schoolMonth === null ? (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            Select a school month to view this report.
+          </p>
+        ) : isError ? (
           <p className="px-4 py-8 text-center text-sm text-destructive">
             Failed to load subscription data. Please try again.
           </p>

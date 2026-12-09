@@ -48,9 +48,9 @@ import SubscriptionReportPage from "./page";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
-/** Mirrors the page's own default-month/year helpers, bug included (no map
- *  entry for April=3 or May=4, so those silently fall back to "June"), so
- *  the expectation tracks whatever clock is active. */
+/** Mirrors the page's own default-month helper for the months it actually
+ *  covers (no map entry for April=3 or May=4 — see the dedicated F-21 tests
+ *  above for that case), so the expectation tracks whatever clock is active. */
 function getDefaultSchoolMonth(): string {
   const month = new Date().getMonth();
   const map: Record<number, string> = {
@@ -65,7 +65,7 @@ function getDefaultSchoolMonth(): string {
     10: "November",
     11: "December",
   };
-  return map[month] ?? "June";
+  return map[month];
 }
 
 function getDefaultSchoolYear(): number {
@@ -422,9 +422,9 @@ describe("SubscriptionReportPage", () => {
     expect(screen.queryByText("Access Restricted")).not.toBeInTheDocument();
   });
 
-  // --- Faked clock (H10): second occurrence of the April/May gap bug --------
+  // --- Faked clock (H10/F-21): April/May has no valid default month ---------
 
-  it("falls back to June (not April) when the pinned clock is in April, sharing the bug already found in billing's getDefaultSchoolMonth", async () => {
+  it("shows a 'select a month' placeholder and fires no request when the pinned clock is in April (F-21)", async () => {
     jest.useFakeTimers({
       now: new Date("2026-04-15T04:00:00Z"),
       doNotFake: DO_NOT_FAKE,
@@ -433,16 +433,57 @@ describe("SubscriptionReportPage", () => {
       const urls: URL[] = [];
       serveSubscription({}, (url) => urls.push(url));
       render(<SubscriptionReportPage />);
-      await screen.findByText("Lily Cielo");
 
-      expect(urls.at(-1)?.searchParams.get("month")).toBe("june");
-      expect(screen.getByRole("button", { name: "June" }).className).toContain(
-        "bg-primary",
-      );
+      expect(
+        await screen.findByText("Select a school month to view this report."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Lily Cielo")).not.toBeInTheDocument();
+      expect(urls).toHaveLength(0);
+
+      // No pill is active — there's no valid month to highlight.
+      for (const month of [
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+        "January",
+        "February",
+        "March",
+      ]) {
+        expect(
+          screen.getByRole("button", { name: month }).className,
+        ).not.toContain("bg-primary");
+      }
       // April isn't even a pill: SCHOOL_MONTHS has no April/May entries.
       expect(
         screen.queryByRole("button", { name: "April" }),
       ).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("fires the request once a real month is picked from the April placeholder state (F-21)", async () => {
+    jest.useFakeTimers({
+      now: new Date("2026-04-15T04:00:00Z"),
+      doNotFake: DO_NOT_FAKE,
+    });
+    const user = userEvent.setup({
+      advanceTimers: jest.advanceTimersByTime,
+    });
+    try {
+      const urls: URL[] = [];
+      serveSubscription({}, (url) => urls.push(url));
+      render(<SubscriptionReportPage />);
+      await screen.findByText("Select a school month to view this report.");
+
+      await user.click(screen.getByRole("button", { name: "June" }));
+
+      await screen.findByText("Lily Cielo");
+      expect(urls.at(-1)?.searchParams.get("month")).toBe("june");
     } finally {
       jest.useRealTimers();
     }

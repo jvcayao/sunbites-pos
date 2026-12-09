@@ -89,22 +89,28 @@ export function getDefaultSchoolYear(): number {
   return now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
-/** `fallback` differs per caller (billing: "all", subscription: "June") -- see F-21. */
+const SCHOOL_MONTH_BY_INDEX: Record<number, string> = {
+  0: "January",
+  1: "February",
+  2: "March",
+  5: "June",
+  6: "July",
+  7: "August",
+  8: "September",
+  9: "October",
+  10: "November",
+  11: "December",
+};
+
+/** No entry for April(3)/May(4): Billing's "all" default is deliberate there. */
 export function getDefaultSchoolMonth(fallback: string): string {
-  const month = new Date().getMonth();
-  const map: Record<number, string> = {
-    0: "January",
-    1: "February",
-    2: "March",
-    5: "June",
-    6: "July",
-    7: "August",
-    8: "September",
-    9: "October",
-    10: "November",
-    11: "December",
-  };
-  return map[month] ?? fallback;
+  return SCHOOL_MONTH_BY_INDEX[new Date().getMonth()] ?? fallback;
+}
+
+/** Subscription's month is required and has no April/May value to request
+ *  (see F-21) -- null means "no valid default, make the user pick one." */
+export function getDefaultSchoolMonthOrNull(): string | null {
+  return SCHOOL_MONTH_BY_INDEX[new Date().getMonth()] ?? null;
 }
 
 export function parsePositiveInt(
