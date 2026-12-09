@@ -428,6 +428,28 @@ describe("TransactionHistoryTab — filters feed the request", () => {
       requests[requests.length - 1].searchParams.has("student_search"),
     ).toBe(false);
   });
+
+  it("debounces the student search so each keystroke doesn't fire its own request (F-29)", async () => {
+    const requests: URL[] = [];
+    serveTransactions([makeOrder()], summaryFixture, (url) =>
+      requests.push(url),
+    );
+    const user = userEvent.setup();
+    render(<TransactionHistoryTab />);
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    const requestsBeforeTyping = requests.length;
+
+    await user.type(screen.getByPlaceholderText("Search student…"), "Jorg");
+
+    // Typing fires only the debounced lookup for the final value, not one
+    // request per keystroke.
+    await waitFor(() =>
+      expect(
+        requests[requests.length - 1].searchParams.get("student_search"),
+      ).toBe("Jorg"),
+    );
+    expect(requests.length).toBe(requestsBeforeTyping + 1);
+  });
 });
 
 describe("TransactionHistoryTab — row rendering", () => {

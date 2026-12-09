@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { orderApi } from "@/lib/api/orders";
 import {
@@ -71,6 +72,7 @@ export function TransactionHistoryTab({ className }: Props) {
   });
   const [filterMethod, setFilterMethod] = useState<OrderPaymentMethod | "">("");
   const [filterStudent, setFilterStudent] = useState("");
+  const debouncedFilterStudent = useDebounce(filterStudent, 300);
   const [voidingOrder, setVoidingOrder] = useState<Order | null>(null);
 
   const canVoid = can(user, "pos.void-order");
@@ -78,7 +80,7 @@ export function TransactionHistoryTab({ className }: Props) {
   const params: TransactionListParams = {
     date: filterDate || undefined,
     payment_method: filterMethod || undefined,
-    student_search: filterStudent || undefined,
+    student_search: debouncedFilterStudent || undefined,
   };
 
   const { data, isLoading, isError } = useQuery(
