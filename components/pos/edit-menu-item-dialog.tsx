@@ -149,7 +149,13 @@ export function EditMenuItemDialog({
               }
             >
               <SelectTrigger id="edit-subscription-item">
-                <SelectValue placeholder="Select…" />
+                <SelectValue placeholder="Select…">
+                  {editSubscriptionItem === true
+                    ? "Yes — subscription covered"
+                    : editSubscriptionItem === false
+                      ? "No — regular only"
+                      : "Not configured"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="unset">Not configured</SelectItem>

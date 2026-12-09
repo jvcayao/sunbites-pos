@@ -130,7 +130,13 @@ export function AddMenuItemForm({
             }
           >
             <SelectTrigger id="new-subscription-item">
-              <SelectValue placeholder="Select…" />
+              <SelectValue placeholder="Select…">
+                {addSubscriptionItem === true
+                  ? "Yes — subscription covered"
+                  : addSubscriptionItem === false
+                    ? "No — regular only"
+                    : "Not configured"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="unset">Not configured</SelectItem>
