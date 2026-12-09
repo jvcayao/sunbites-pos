@@ -241,6 +241,15 @@ describe("MenuMgmtTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the friendly label, not the raw value, on the add form's Subscription Eligible trigger (F-26)", async () => {
+    renderTab();
+    await screen.findByText("Subscription Meal Tray");
+
+    expect(screen.getByLabelText("Subscription Eligible")).toHaveTextContent(
+      "Not configured",
+    );
+  });
+
   it("rejects a negative price as an invalid price", async () => {
     const user = userEvent.setup();
     renderTab();
@@ -374,17 +383,15 @@ describe("MenuMgmtTab", () => {
       within(dialog).getByDisplayValue("Subscription Meal Tray"),
     ).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue("135.00")).toBeInTheDocument();
-    // Found, not fixed: the trigger's SelectValue has no children render
-    // function, so Base UI shows the raw Select `value` string ("true"),
-    // never the matching SelectItem's label ("Yes — subscription covered").
-    // This is real, visible behavior in both the Add and Edit forms.
+    // F-26: the trigger now shows the matching SelectItem's friendly label,
+    // not the raw Select `value` string.
     expect(
       within(dialog).getByLabelText("Subscription Eligible"),
-    ).toHaveTextContent("true");
+    ).toHaveTextContent("Yes — subscription covered");
     expectRenderFixture("edit-dialog-open");
   });
 
-  it("the edit dialog's Subscription Eligible trigger shows 'unset' (the raw value, not a label) when is_subscription_item is null", async () => {
+  it("the edit dialog's Subscription Eligible trigger shows the friendly label when is_subscription_item is null (F-26)", async () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () =>
         HttpResponse.json(
@@ -402,11 +409,9 @@ describe("MenuMgmtTab", () => {
     await user.click(screen.getAllByRole("button", { name: "Edit" })[0]);
 
     const dialog = await screen.findByRole("dialog");
-    // "Not configured" is the SelectItem's label text for this option, but
-    // the trigger shows the bare value string instead — see the note above.
     expect(
       within(dialog).getByLabelText("Subscription Eligible"),
-    ).toHaveTextContent("unset");
+    ).toHaveTextContent("Not configured");
   });
 
   it("Cancel closes the edit dialog without sending a request", async () => {
