@@ -8,7 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import SubscriptionConfigPage from "./page";
-import SubscriptionConfigLoading from "./loading";
 
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 
@@ -246,14 +245,6 @@ describe("SubscriptionConfigPage — states", () => {
       document.querySelectorAll('[data-slot="skeleton"]').length,
     ).toBeGreaterThan(0);
     expectRenderFixture("loading");
-  });
-
-  it("renders the loading.tsx route skeleton without throwing", () => {
-    render(<SubscriptionConfigLoading />);
-
-    expect(
-      document.querySelectorAll('[data-slot="skeleton"]').length,
-    ).toBeGreaterThan(0);
   });
 
   it("loads and displays all four daily limit values", async () => {

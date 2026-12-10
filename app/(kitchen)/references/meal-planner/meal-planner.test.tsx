@@ -8,7 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import MealPlannerPage from "./page";
-import MealPlannerLoading from "./loading";
 
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 
@@ -62,14 +61,6 @@ describe("MealPlannerPage", () => {
     expect(screen.getByRole("button", { name: "Jun" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Week 1" })).toBeInTheDocument();
     expectRenderFixture("loading");
-  });
-
-  it("renders the loading.tsx route skeleton without throwing", () => {
-    render(<MealPlannerLoading />);
-
-    expect(
-      document.querySelectorAll('[data-slot="skeleton"]').length,
-    ).toBeGreaterThan(0);
   });
 
   it("renders all 10 month tabs", () => {

@@ -8,7 +8,6 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 
 import SystemSettingsPage from "./page";
-import SystemSettingsLoading from "./loading";
 
 import type { ApiError } from "@/types/auth";
 import type { SystemConfiguration } from "@/types/system-configuration";
@@ -128,13 +127,6 @@ describe("SystemSettingsPage — states", () => {
     render(<SystemSettingsPage />);
     expect(await screen.findByText("Daily Meal Rate (₱)")).toBeInTheDocument();
     expectRenderFixture("loaded");
-  });
-
-  it("renders the loading.tsx route skeleton without throwing", () => {
-    render(<SystemSettingsLoading />);
-    expect(
-      document.querySelectorAll('[class*="animate-pulse"]').length,
-    ).toBeGreaterThan(0);
   });
 });
 

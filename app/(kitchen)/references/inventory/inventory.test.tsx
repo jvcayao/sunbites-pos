@@ -10,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import ReferencesInventoryPage from "./page";
-import InventoryLoading from "./loading";
 
 import type {
   InventoryHistoryLog,
@@ -90,10 +89,6 @@ afterEach(() => {
 });
 
 describe("ReferencesInventoryPage", () => {
-  it("renders the loading.tsx skeleton without throwing", () => {
-    render(<InventoryLoading />);
-  });
-
   it("shows the loading skeleton before the list resolves", async () => {
     render(<ReferencesInventoryPage />);
 

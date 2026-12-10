@@ -15,9 +15,6 @@ import { ReceiptModal } from "@/components/pos/receipt-modal";
 import { StudentSearchInput } from "@/components/pos/student-search-input";
 import { TransactionHistoryTab } from "@/components/pos/transaction-history-tab";
 
-// Inline re-export of the kitchen POS menu/inventory content to avoid duplication.
-// Those tabs already live in (kitchen)/pos/page.tsx; we reference the same query
-// keys so TanStack Query's cache deduplicates network requests.
 import { MenuMgmtTab } from "@/components/pos/menu-mgmt-tab";
 import { InventoryTab } from "@/components/pos/inventory-tab";
 

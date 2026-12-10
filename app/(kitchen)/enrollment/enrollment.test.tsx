@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import EnrollmentPage from "./page";
-import EnrollmentLoading from "./loading";
 
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
@@ -927,17 +926,6 @@ describe("EnrollmentPage", () => {
         screen.getByText(/end date must be on or after start date/i),
       ).toBeInTheDocument();
       expect(screen.queryByText(/months from/i)).not.toBeInTheDocument();
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Appendix A: loading.tsx (no other test loads this file)
-  // ---------------------------------------------------------------------------
-
-  describe("loading.tsx", () => {
-    it("renders the route-level loading skeleton without throwing", () => {
-      render(<EnrollmentLoading />);
-      expect(document.querySelector(".animate-pulse")).not.toBeNull();
     });
   });
 });

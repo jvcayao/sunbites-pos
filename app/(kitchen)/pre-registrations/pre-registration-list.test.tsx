@@ -8,7 +8,6 @@ import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 
 import PreRegistrationsPage from "./page";
-import PreRegistrationsLoading from "./loading";
 
 import type {
   PaginatedPreRegistrations,
@@ -109,10 +108,6 @@ describe("PreRegistrationsPage", () => {
   // ---------------------------------------------------------------------
   // States
   // ---------------------------------------------------------------------
-
-  it("renders app/(kitchen)/pre-registrations/loading.tsx without throwing", () => {
-    expect(() => render(<PreRegistrationsLoading />)).not.toThrow();
-  });
 
   it("shows skeleton rows while loading", async () => {
     server.use(

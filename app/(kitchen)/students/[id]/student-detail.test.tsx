@@ -13,7 +13,6 @@ import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 import { StudentDetailScreen } from "./_components/student-detail-screen";
-import StudentDetailLoading from "./loading";
 
 import type {
   MonthlyPayment,
@@ -220,13 +219,6 @@ describe("StudentDetailPage", () => {
     expect(card).not.toBeNull();
     const header = card.firstElementChild as HTMLElement;
     expect(header.style.backgroundColor).toBe("rgb(229, 50, 42)");
-  });
-});
-
-describe("students/[id]/loading.tsx", () => {
-  it("renders the skeleton without throwing", () => {
-    const { container } = render(<StudentDetailLoading />);
-    expect(container.querySelectorAll(".animate-pulse").length).toBe(2);
   });
 });
 

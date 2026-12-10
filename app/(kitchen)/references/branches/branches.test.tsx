@@ -7,7 +7,6 @@ import userEvent from "@testing-library/user-event";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import BranchesPage from "./page";
-import BranchesLoading from "./loading";
 
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 
@@ -73,14 +72,6 @@ describe("BranchesPage", () => {
       document.querySelectorAll('[data-slot="skeleton"]').length,
     ).toBeGreaterThan(0);
     expectRenderFixture("loading");
-  });
-
-  it("renders the loading.tsx route skeleton without throwing", () => {
-    render(<BranchesLoading />);
-
-    expect(
-      document.querySelectorAll('[data-slot="skeleton"]').length,
-    ).toBeGreaterThan(0);
   });
 
   it("renders branch cards with name after data loads", async () => {

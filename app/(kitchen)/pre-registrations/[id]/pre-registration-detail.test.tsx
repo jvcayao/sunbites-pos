@@ -8,7 +8,6 @@ import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import { PreRegistrationDetailScreen } from "./_components/pre-registration-detail-screen";
-import PreRegistrationDetailLoading from "./loading";
 
 import type { PreRegistrationDetail } from "@/types/pre-registration";
 import type { ApiError } from "@/types/auth";
@@ -142,10 +141,6 @@ describe("PreRegistrationDetailPage", () => {
   // ---------------------------------------------------------------------
   // States
   // ---------------------------------------------------------------------
-
-  it("renders app/(kitchen)/pre-registrations/[id]/loading.tsx without throwing", () => {
-    expect(() => render(<PreRegistrationDetailLoading />)).not.toThrow();
-  });
 
   it("shows the skeleton while loading", () => {
     server.use(

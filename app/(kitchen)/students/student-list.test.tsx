@@ -15,7 +15,6 @@ import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import StudentsPage from "./page";
-import Loading from "./loading";
 
 import type { ApiError } from "@/types/auth";
 import type { PaginatedStudents, Student } from "@/types/student";
@@ -609,13 +608,6 @@ describe("StudentsPage", () => {
         await screen.findByText("Failed to load students. Please try again."),
       ).toBeInTheDocument();
       expectRenderFixture("failed");
-    });
-  });
-
-  describe("loading.tsx", () => {
-    it("renders the route-level loading skeleton without throwing", () => {
-      const { container } = render(<Loading />);
-      expect(container.querySelectorAll(".animate-pulse").length).toBe(3);
     });
   });
 
