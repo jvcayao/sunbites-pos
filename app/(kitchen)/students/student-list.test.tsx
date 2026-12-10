@@ -13,11 +13,17 @@ import {
 import { server } from "@/__tests__/mocks/server";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
+import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import StudentsPage from "./page";
 import Loading from "./loading";
 
 import type { ApiError } from "@/types/auth";
 import type { PaginatedStudents, Student } from "@/types/student";
+
+jest.mock("@/lib/api/photos", () => ({
+  fetchAuthorizedImageUrl: jest.fn(),
+}));
+const mockFetchAuthorizedImageUrl = jest.mocked(fetchAuthorizedImageUrl);
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -171,6 +177,7 @@ function mockStudentsList(
 beforeEach(() => {
   mockPush.mockClear();
   setRoles(["admin"]);
+  mockFetchAuthorizedImageUrl.mockReset();
 });
 
 describe("StudentsPage", () => {
@@ -1015,6 +1022,45 @@ describe("StudentsPage", () => {
 
       expect(printSpy).toHaveBeenCalledTimes(1);
       printSpy.mockRestore();
+    });
+
+    it("fetches a selected student's photo once, not once per card (F-51)", async () => {
+      server.use(
+        http.get(`${API}/students`, ({ request }) => {
+          const url = new URL(request.url);
+          const type = url.searchParams.get("type");
+          if (type === "non_subscription") {
+            return HttpResponse.json(paginatedNonSubFixture);
+          }
+          return HttpResponse.json({
+            ...paginatedSubscriptionFixture,
+            data: [
+              {
+                ...studentFixture,
+                has_photo: true,
+                photo_url: "https://api.test/students/1/photo",
+              },
+            ],
+          });
+        }),
+      );
+      mockFetchAuthorizedImageUrl.mockResolvedValue("blob:photo");
+
+      const user = userEvent.setup();
+      render(<StudentsPage />);
+      await screen.findByText("Maria Santos");
+
+      await user.click(screen.getAllByRole("checkbox")[0]);
+      await user.click(screen.getByRole("button", { name: /print qr codes/i }));
+
+      // The preview grid (QrCard) and the hidden print portal (PrintCard) are both
+      // mounted at once for the same student; the shared hook should dedupe them.
+      await waitFor(() =>
+        expect(mockFetchAuthorizedImageUrl).toHaveBeenCalledTimes(1),
+      );
+      expect(mockFetchAuthorizedImageUrl).toHaveBeenCalledWith(
+        "https://api.test/students/1/photo",
+      );
     });
 
     it("closes the batch dialog on Cancel", async () => {

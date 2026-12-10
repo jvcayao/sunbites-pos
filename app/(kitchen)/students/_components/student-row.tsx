@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ENROLLMENT_STATUS_CONFIG } from "@/components/students/status-picker-dialog";
-import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
+import { usePhotoSrc } from "@/hooks/use-photo-src";
 import { cn } from "@/lib/utils";
 
 import type { Student } from "@/types/student";
@@ -42,20 +41,7 @@ export function StudentRow({
   const statusConfig = ENROLLMENT_STATUS_CONFIG[student.enrollment_status];
   const creditOwed = parseFloat(student.credit_balance) > 0;
 
-  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
-  useEffect(() => {
-    if (!student.photo_url) return;
-    let objectUrl: string | null = null;
-    fetchAuthorizedImageUrl(student.photo_url)
-      .then((url) => {
-        objectUrl = url;
-        setPhotoSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [student.photo_url]);
+  const photoSrc = usePhotoSrc(student.photo_url);
 
   return (
     <div

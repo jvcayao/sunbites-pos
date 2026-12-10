@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { getSchoolYear } from "@/lib/format";
-import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
+import { usePhotoSrc } from "@/hooks/use-photo-src";
 import { cn } from "@/lib/utils";
 import { Printer } from "lucide-react";
 
@@ -27,26 +27,6 @@ interface BatchQrModalProps {
   open: boolean;
   onClose: () => void;
   students: Student[];
-}
-
-function usePhotoSrc(photoUrl: string | null | undefined): string | null {
-  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!photoUrl) return;
-    let objectUrl: string | null = null;
-    fetchAuthorizedImageUrl(photoUrl)
-      .then((url) => {
-        objectUrl = url;
-        setPhotoSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [photoUrl]);
-
-  return photoSrc;
 }
 
 function PrintCard({ student }: { student: Student }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { studentApi } from "@/lib/api/students";
 import { studentKeys, studentQueries } from "@/lib/queries/students";
 import { getSchoolYear, parsePositiveInt } from "@/lib/format";
-import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
+import { photoKeys, usePhotoSrc } from "@/hooks/use-photo-src";
 
 import { CameraModal } from "./camera-modal";
 import { ChangeTypeDialog } from "./change-type-dialog";
@@ -65,7 +65,6 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editErrors, setEditErrors] = useState<Record<string, string[]>>({});
-  const [photoObjectUrl, setPhotoObjectUrl] = useState<string | null>(null);
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -115,6 +114,9 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
       queryClient.invalidateQueries({
         queryKey: studentKeys.detail(studentId),
       });
+      queryClient.invalidateQueries({
+        queryKey: photoKeys.src(student?.photo_url),
+      });
       toast.success("Photo updated.");
     },
     onError: () => {
@@ -122,21 +124,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
     },
   });
 
-  useEffect(() => {
-    if (!student?.photo_url) return;
-
-    let objectUrl: string | null = null;
-    fetchAuthorizedImageUrl(student.photo_url)
-      .then((url) => {
-        objectUrl = url;
-        setPhotoObjectUrl(url);
-      })
-      .catch(() => {});
-
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [student?.photo_url]);
+  const photoObjectUrl = usePhotoSrc(student?.photo_url);
 
   if (studentId === null) {
     return (

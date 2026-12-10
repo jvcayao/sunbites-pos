@@ -8,6 +8,7 @@ import {
   studentFixture,
   nonSubStudentFixture,
 } from "@/__tests__/mocks/handlers";
+import { fetchAuthorizedImageUrl } from "@/lib/api/photos";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import { DO_NOT_FAKE } from "@/__tests__/clock";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
@@ -62,7 +63,12 @@ jest.mock("@/lib/store/auth", () => {
   };
 });
 
+jest.mock("@/lib/api/photos", () => ({
+  fetchAuthorizedImageUrl: jest.fn(),
+}));
+
 const mockUseAuthStore = jest.mocked(useAuthStore);
+const mockFetchAuthorizedImageUrl = jest.mocked(fetchAuthorizedImageUrl);
 
 const adminUser = {
   id: 1,
@@ -91,6 +97,7 @@ beforeEach(() => {
   mockPush.mockClear();
   mockUseParams.mockReturnValue({ id: "1" });
   seedRoles(["admin"]);
+  mockFetchAuthorizedImageUrl.mockReset();
 });
 
 afterEach(() => {
@@ -1962,6 +1969,50 @@ describe("Upload photo from file (non-camera)", () => {
     expect(
       await screen.findByText("Failed to upload photo."),
     ).toBeInTheDocument();
+  });
+
+  it("shows the new photo after a successful upload, not the stale one (F-50)", async () => {
+    server.use(
+      http.get(`${API}/students/:id`, () =>
+        HttpResponse.json({
+          student: {
+            ...studentFixture,
+            photo_url: "https://api.test/students/1/photo",
+          },
+          activity_logs: [],
+        }),
+      ),
+      http.post(`${API}/students/:id/photo`, () =>
+        HttpResponse.json({
+          ...asMutationResponse(studentFixture),
+          has_photo: true,
+        }),
+      ),
+    );
+    mockFetchAuthorizedImageUrl
+      .mockResolvedValueOnce("blob:old-photo")
+      .mockResolvedValueOnce("blob:new-photo");
+
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+    // The hidden print card renders its own img with the same alt text, so scope to the visible avatar.
+    const avatar = () =>
+      document.querySelector('img.rounded-full[alt="Maria Santos"]');
+    await waitFor(() =>
+      expect(avatar()).toHaveAttribute("src", "blob:old-photo"),
+    );
+
+    const fileInput = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(["fake"], "photo.jpg", { type: "image/jpeg" });
+    await user.upload(fileInput, file);
+    await screen.findByText("Photo updated.");
+
+    await waitFor(() =>
+      expect(avatar()).toHaveAttribute("src", "blob:new-photo"),
+    );
   });
 });
 

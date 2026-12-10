@@ -32,6 +32,15 @@ if (
   window.PointerEvent = PointerEvent as any;
 }
 
+// jsdom doesn't implement these; needed by any code that turns a fetched
+// blob into an <img src> (e.g. the shared photo-fetch hook, F-50/F-51).
+if (typeof URL.createObjectURL !== "function") {
+  URL.createObjectURL = jest.fn(() => "blob:mock-url");
+}
+if (typeof URL.revokeObjectURL !== "function") {
+  URL.revokeObjectURL = jest.fn();
+}
+
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
