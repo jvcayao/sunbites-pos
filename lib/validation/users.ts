@@ -43,8 +43,10 @@ export const createUserSchema = z
     password: z
       .string()
       .min(8, "Minimum 8 characters")
+      .regex(/[a-z]/, "Must contain a lowercase letter")
       .regex(/[A-Z]/, "Must contain an uppercase letter")
-      .regex(/[0-9]/, "Must contain a number"),
+      .regex(/[0-9]/, "Must contain a number")
+      .regex(/[^a-zA-Z0-9]/, "Must contain a symbol"),
     password_confirmation: z.string().min(1, "Please confirm the password"),
   })
   .refine((d) => d.password === d.password_confirmation, {

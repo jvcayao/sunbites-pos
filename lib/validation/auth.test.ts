@@ -31,8 +31,8 @@ describe("loginSchema", () => {
 
 describe("resetPasswordSchema", () => {
   const base = {
-    password: "longenough1",
-    password_confirmation: "longenough1",
+    password: "Longenough1!",
+    password_confirmation: "Longenough1!",
   };
 
   it("accepts matching passwords of at least 8 characters", () => {
@@ -44,8 +44,8 @@ describe("resetPasswordSchema", () => {
       issuesOf(
         resetPasswordSchema.safeParse({
           ...base,
-          password: "short1",
-          password_confirmation: "short1",
+          password: "Sh1!rt",
+          password_confirmation: "Sh1!rt",
         }),
       ),
     ).toEqual([
@@ -53,6 +53,68 @@ describe("resetPasswordSchema", () => {
         path: ["password"],
         message: "Password must be at least 8 characters",
       },
+    ]);
+  });
+
+  it("requires the password to contain a lowercase letter", () => {
+    expect(
+      issuesOf(
+        resetPasswordSchema.safeParse({
+          ...base,
+          password: "LONGENOUGH1!",
+          password_confirmation: "LONGENOUGH1!",
+        }),
+      ),
+    ).toEqual([
+      {
+        path: ["password"],
+        message: "Password must contain a lowercase letter",
+      },
+    ]);
+  });
+
+  it("requires the password to contain an uppercase letter", () => {
+    expect(
+      issuesOf(
+        resetPasswordSchema.safeParse({
+          ...base,
+          password: "longenough1!",
+          password_confirmation: "longenough1!",
+        }),
+      ),
+    ).toEqual([
+      {
+        path: ["password"],
+        message: "Password must contain an uppercase letter",
+      },
+    ]);
+  });
+
+  it("requires the password to contain a number", () => {
+    expect(
+      issuesOf(
+        resetPasswordSchema.safeParse({
+          ...base,
+          password: "Longenoughx!",
+          password_confirmation: "Longenoughx!",
+        }),
+      ),
+    ).toEqual([
+      { path: ["password"], message: "Password must contain a number" },
+    ]);
+  });
+
+  it("requires the password to contain a symbol", () => {
+    expect(
+      issuesOf(
+        resetPasswordSchema.safeParse({
+          ...base,
+          password: "Longenough1",
+          password_confirmation: "Longenough1",
+        }),
+      ),
+    ).toEqual([
+      { path: ["password"], message: "Password must contain a symbol" },
     ]);
   });
 

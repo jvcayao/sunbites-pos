@@ -416,8 +416,8 @@ describe("CreateUserPage", () => {
     ) as HTMLElement;
     await user.type(emailInput, "juan@sunbites.test");
     const passwordInputs = document.querySelectorAll('input[type="password"]');
-    await user.type(passwordInputs[0] as HTMLElement, "Password1");
-    await user.type(passwordInputs[1] as HTMLElement, "Password1");
+    await user.type(passwordInputs[0] as HTMLElement, "Password1!");
+    await user.type(passwordInputs[1] as HTMLElement, "Password1!");
     const roleSelect = screen
       .getAllByRole("combobox")
       .find((el) =>
@@ -447,8 +447,8 @@ describe("CreateUserPage", () => {
       first_name: "Juan",
       last_name: "Dela Cruz",
       email: "juan@sunbites.test",
-      password: "Password1",
-      password_confirmation: "Password1",
+      password: "Password1!",
+      password_confirmation: "Password1!",
       role: "manager",
       branch_ids: [],
     });
@@ -466,8 +466,8 @@ describe("CreateUserPage", () => {
     ) as HTMLElement;
     await user.type(emailInput, "juan2@sunbites.test");
     const passwordInputs = document.querySelectorAll('input[type="password"]');
-    await user.type(passwordInputs[0] as HTMLElement, "Password1");
-    await user.type(passwordInputs[1] as HTMLElement, "Password1");
+    await user.type(passwordInputs[0] as HTMLElement, "Password1!");
+    await user.type(passwordInputs[1] as HTMLElement, "Password1!");
     const roleSelects = screen.getAllByRole("combobox");
     const roleSelect = roleSelects.find((el) =>
       Array.from(el.querySelectorAll("option")).some(
