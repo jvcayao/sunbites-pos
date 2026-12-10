@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
+import { useDebounce } from "@/hooks/use-debounce";
 import { parentQueries } from "@/lib/queries/parents";
 import { cn } from "@/lib/utils";
 
@@ -117,19 +118,16 @@ export function ParentsScreen() {
 
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
-  const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(search, 300);
 
   function handleSearchChange(value: string) {
-    setSearchInput(value);
-    startTransition(() => {
-      setSearch(value);
-      setPage(1);
-    });
+    setSearch(value);
+    setPage(1);
   }
 
   const params = {
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     status: status !== "all" ? status : undefined,
     page,
   };
@@ -165,7 +163,7 @@ export function ParentsScreen() {
         {/* Search */}
         <Input
           placeholder="Search by name or email…"
-          value={searchInput}
+          value={search}
           onChange={(e) => handleSearchChange(e.target.value)}
           className="h-8 w-[220px] text-xs"
           aria-label="Search parents"

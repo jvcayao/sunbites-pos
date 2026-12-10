@@ -199,6 +199,36 @@ describe("ParentsPage", () => {
     });
   });
 
+  it("debounces the search so each keystroke doesn't fire its own request (F-53)", async () => {
+    const requestedUrls: string[] = [];
+    server.use(
+      http.get(
+        `${process.env.NEXT_PUBLIC_API_URL}/references/parents`,
+        ({ request }) => {
+          requestedUrls.push(request.url);
+          return HttpResponse.json(paginatedParentsFixture);
+        },
+      ),
+    );
+    render(<ParentsPage />);
+    await screen.findByText("Maria Dela Cruz");
+    const requestsBeforeTyping = requestedUrls.length;
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search parents" }),
+      "maria",
+    );
+
+    await waitFor(() => {
+      expect(
+        new URL(requestedUrls[requestedUrls.length - 1]).searchParams.get(
+          "search",
+        ),
+      ).toBe("maria");
+    });
+    expect(requestedUrls.length).toBe(requestsBeforeTyping + 1);
+  });
+
   it.each(["pending", "disabled", "deleted"])(
     "sends status=%s as a query param when that filter pill is clicked",
     async (status) => {

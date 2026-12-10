@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableRowSkeleton } from "@/components/shared/table-row-skeleton";
+import { useDebounce } from "@/hooks/use-debounce";
 import { preRegistrationQueries } from "@/lib/queries/pre-registrations";
 import { formatDate, getDateRange, type DatePreset } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -62,8 +63,8 @@ export function PreRegistrationsScreen() {
   const [customTo, setCustomTo] = useState("");
   const [enrollmentType, setEnrollmentType] = useState("all");
   const [search, setSearch] = useState("");
-  const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const debouncedSearch = useDebounce(search, 300);
 
   const { from, to } =
     preset === "custom"
@@ -78,7 +79,7 @@ export function PreRegistrationsScreen() {
       enrollmentType !== "all"
         ? (enrollmentType as "subscription" | "non_subscription")
         : undefined,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     date_from: from || undefined,
     date_to: to || undefined,
     page,
@@ -89,11 +90,8 @@ export function PreRegistrationsScreen() {
   );
 
   function handleSearchChange(value: string) {
-    setSearchInput(value);
-    startTransition(() => {
-      setSearch(value);
-      setPage(1);
-    });
+    setSearch(value);
+    setPage(1);
   }
 
   const meta = data?.meta;
@@ -173,7 +171,7 @@ export function PreRegistrationsScreen() {
         {/* Search */}
         <Input
           placeholder="Search student name…"
-          value={searchInput}
+          value={search}
           onChange={(e) => handleSearchChange(e.target.value)}
           className="h-8 w-[200px] text-xs"
           aria-label="Search pre-registrations"

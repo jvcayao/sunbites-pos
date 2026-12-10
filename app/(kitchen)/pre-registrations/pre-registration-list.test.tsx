@@ -226,6 +226,26 @@ describe("PreRegistrationsPage", () => {
     expect(captured.url?.searchParams.get("page")).toBe("1");
   });
 
+  it("debounces the search so each keystroke doesn't fire its own request (F-53)", async () => {
+    let requestCount = 0;
+    const captured: { url: URL | null } = { url: null };
+    serveList(paginated([row()]), (url) => {
+      requestCount += 1;
+      captured.url = url;
+    });
+    const user = userEvent.setup();
+    render(<PreRegistrationsPage />);
+    await screen.findByText("Juan Dela Cruz");
+    const requestsBeforeTyping = requestCount;
+
+    await user.type(screen.getByLabelText("Search pre-registrations"), "Juan");
+
+    await waitFor(() =>
+      expect(captured.url?.searchParams.get("search")).toBe("Juan"),
+    );
+    expect(requestCount).toBe(requestsBeforeTyping + 1);
+  });
+
   it("sends enrollment_type when a specific type is selected, and omits it for All Types", async () => {
     const captured: { url: URL | null } = { url: null };
     serveList(paginated([row()]), (url) => {
