@@ -212,17 +212,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
   // Render states
   // ---------------------------------------------------------------------------
 
-  if (isLoading || !fields) {
-    return (
-      <div className="space-y-4 p-6">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
-        <div className="h-48 animate-pulse rounded-xl bg-muted" />
-      </div>
-    );
-  }
-
-  if (error || !detail) {
+  if (error) {
     return (
       <div className="p-6">
         <div className="rounded-xl border bg-card p-12 text-center">
@@ -237,6 +227,16 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
             Go back
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  if (isLoading || !fields || !detail) {
+    return (
+      <div className="space-y-4 p-6">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+        <div className="h-48 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   }

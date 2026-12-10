@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@/__tests__/test-utils";
+import { render, screen, waitFor } from "@/__tests__/test-utils";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
@@ -171,14 +171,7 @@ describe("PreRegistrationDetailPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("stays on the skeleton forever when the API fails, since the error branch needs fields, which only a successful load ever sets", async () => {
-    // page.tsx:316's guard is `if (isLoading || !fields)`, checked before the
-    // `if (error || !detail)` branch below it. fields is only ever set from a
-    // successful response (page.tsx:236-238), so a fetch error leaves `!fields`
-    // permanently true and the component never reaches its own error UI.
-    // Characterizing the actual behavior; the "Failed to load..." text and
-    // "Go back" button below are unreachable dead code. Proposed F-item, not
-    // fixed here (Track A can't change behavior).
+  it("shows the Failed to load error UI when the API fails, instead of staying stuck on the skeleton (F-20)", async () => {
     server.use(
       http.get(`${API}/pre-registrations/:id`, () =>
         HttpResponse.json({ message: "Server error" }, { status: 500 }),
@@ -186,24 +179,12 @@ describe("PreRegistrationDetailPage", () => {
     );
     render(<PreRegistrationDetailScreen rawId="1" />);
 
-    await waitFor(() =>
-      expect(
-        document.querySelectorAll(".animate-pulse").length,
-      ).toBeGreaterThan(0),
-    );
-    // Give the query time to settle from loading to error state.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-
-    expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
-      0,
-    );
     expect(
-      screen.queryByText("Failed to load pre-registration details."),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Go back" }),
-    ).not.toBeInTheDocument();
-    expectRenderFixture("failed-stuck-on-skeleton");
+      await screen.findByText("Failed to load pre-registration details."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".animate-pulse")).toHaveLength(0);
+    expectRenderFixture("failed");
   });
 
   it("renders the loaded student details, contacts and subscription period", async () => {
