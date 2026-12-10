@@ -93,7 +93,7 @@ export function StatusPickerDialog({
       for (const key of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey: key });
       }
-      onClose();
+      handleClose();
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to update enrollment status.");

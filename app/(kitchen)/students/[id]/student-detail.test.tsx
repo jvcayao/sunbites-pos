@@ -570,6 +570,43 @@ describe("Change Enrollment Status dialog", () => {
     );
   });
 
+  it("resets the selection and reason after a successful save, instead of carrying them into the next open (F-52)", async () => {
+    server.use(
+      http.get(`${API}/students/:id`, () =>
+        HttpResponse.json({
+          student: { ...studentFixture, enrollment_status: "banned" },
+          activity_logs: [],
+        }),
+      ),
+      http.patch(`${API}/students/:id/status`, () =>
+        HttpResponse.json({
+          ...asMutationResponse(studentFixture),
+          enrollment_status: "banned",
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    let dialog = await openStatusDialog(user);
+    await user.click(within(dialog).getByRole("button", { name: "Banned" }));
+    await user.type(
+      within(dialog).getByLabelText("Reason (optional)"),
+      "Repeated policy violations.",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: /save status/i }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    dialog = await openStatusDialog(user);
+    expect(within(dialog).getByLabelText("Reason (optional)")).toHaveValue("");
+  });
+
   it("shows an error toast when the status change fails (F-18)", async () => {
     server.use(
       http.patch(`${API}/students/:id/status`, () =>
@@ -1195,6 +1232,38 @@ describe("Top Up Wallet modal", () => {
     expect(
       within(settleDialog).getByRole("heading", { name: "Settle Credit" }),
     ).toBeInTheDocument();
+  });
+
+  it("resets the amount field after 'Settle Credit →' instead of carrying it into the next open (F-52)", async () => {
+    server.use(
+      http.get(`${API}/students/:id`, () =>
+        HttpResponse.json({
+          student: { ...studentFixture, credit_balance: "135.00" },
+          activity_logs: [],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    await user.click(screen.getByRole("button", { name: /\+ top up/i }));
+    let dialog = await screen.findByRole("dialog");
+    await focusSettled();
+    await user.type(within(dialog).getByLabelText(/amount/i), "100");
+
+    await user.click(
+      within(dialog).getByRole("button", { name: /settle credit/i }),
+    );
+    const settleDialog = await screen.findByRole("dialog");
+    await user.click(
+      within(settleDialog).getByRole("button", { name: /cancel/i }),
+    );
+
+    await user.click(screen.getByRole("button", { name: /\+ top up/i }));
+    dialog = await screen.findByRole("dialog");
+    await focusSettled();
+    expect(within(dialog).getByLabelText(/amount/i)).toHaveValue(null);
   });
 
   it("the dropdown's Waive Credit item opens the waive-credit dialog", async () => {

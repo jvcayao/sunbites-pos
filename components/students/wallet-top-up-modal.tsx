@@ -140,7 +140,7 @@ export function WalletTopUpModal({
               type="button"
               className="mt-1.5 text-sm font-medium text-primary hover:underline"
               onClick={() => {
-                onClose();
+                handleClose();
                 onSettleCredit?.();
               }}
             >
