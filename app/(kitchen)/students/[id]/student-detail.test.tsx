@@ -1914,7 +1914,7 @@ describe("QR Code actions", () => {
     expect(await screen.findAllByText(/SB-NewCode999999/)).not.toHaveLength(0);
   });
 
-  it("Print QR Code and Download PNG both call window.print()", async () => {
+  it("Print QR Code calls window.print(), and there is no Download button (F-19)", async () => {
     const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
     const user = userEvent.setup();
     render(<StudentDetailScreen rawId="1" />);
@@ -1928,8 +1928,9 @@ describe("QR Code actions", () => {
     await user.click(printButtons[0]);
     expect(printSpy).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "Download QR Code" }));
-    expect(printSpy).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByRole("button", { name: "Download QR Code" }),
+    ).not.toBeInTheDocument();
 
     printSpy.mockRestore();
   });

@@ -142,15 +142,6 @@ export function StudentDetailTabs({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => window.print()}
-                aria-label="Download QR Code"
-              >
-                Download PNG
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
                 onClick={onRegenerateQr}
                 disabled={isRegeneratingQr}
                 aria-label="Regenerate QR Code"
