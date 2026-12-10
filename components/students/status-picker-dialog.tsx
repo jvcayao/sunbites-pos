@@ -139,6 +139,7 @@ export function StatusPickerDialog({
                 key={status}
                 type="button"
                 onClick={() => setSelected(status)}
+                aria-pressed={selected === status}
                 className={cn(
                   "w-full rounded-lg border p-3 text-left text-sm transition-colors",
                   selected === status

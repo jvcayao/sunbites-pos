@@ -448,6 +448,27 @@ describe("StudentSearchInput — typed name search", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Server error.");
     expectRenderFixture("name-search-error");
   });
+
+  it("has an accessible name and links its error text via aria-describedby, matching the other reference search inputs (F-54)", async () => {
+    server.use(
+      http.post(`${API}/pos/students/lookup`, () =>
+        HttpResponse.json({ message: "Server error." } satisfies ApiError, {
+          status: 500,
+        }),
+      ),
+    );
+    renderInput();
+    const input = screen.getByPlaceholderText(/scan qr code/i);
+    expect(input).toHaveAccessibleName();
+
+    fireEvent.change(input, { target: { value: "Boom" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    const alert = await screen.findByRole("alert");
+    const describedBy = input.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(alert).toHaveAttribute("id", describedBy);
+  });
 });
 
 describe("StudentSearchInput — walk-in button and selection states", () => {

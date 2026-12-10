@@ -502,6 +502,29 @@ describe("Change Enrollment Status dialog", () => {
     expect(within(dialog).queryByLabelText(/reason/i)).not.toBeInTheDocument();
   });
 
+  it("marks the selected status option with aria-pressed, matching settle-credit-dialog's pattern (F-54)", async () => {
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    const dialog = await openStatusDialog(user);
+
+    expect(
+      within(dialog).getByRole("button", { name: "Enrolled" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "Banned" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(within(dialog).getByRole("button", { name: "Banned" }));
+    expect(
+      within(dialog).getByRole("button", { name: "Banned" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "Enrolled" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("shows a reason field labelled optional for 'banned', and PATCHes it when filled", async () => {
     let capturedBody: Record<string, unknown> | null = null;
     server.use(
@@ -1226,6 +1249,31 @@ describe("Top Up Wallet modal", () => {
     expect(
       within(dialog).queryByLabelText(/reference number/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks the selected payment method with aria-pressed, matching settle-credit-dialog's pattern (F-54)", async () => {
+    const user = userEvent.setup();
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    await user.click(screen.getByRole("button", { name: /\+ top up/i }));
+    const dialog = await screen.findByRole("dialog");
+    await focusSettled();
+
+    expect(
+      within(dialog).getByRole("button", { name: "Cash" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "GCash" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(within(dialog).getByRole("button", { name: "GCash" }));
+    expect(
+      within(dialog).getByRole("button", { name: "GCash" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "Cash" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows the credit-owed banner, and 'Settle Credit →' swaps to the settle dialog", async () => {

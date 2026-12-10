@@ -198,6 +198,7 @@ export function WalletTopUpModal({
                     key={m.value}
                     type="button"
                     onClick={() => setPaymentMethod(m.value)}
+                    aria-pressed={paymentMethod === m.value}
                     className={cn(
                       "rounded-lg border px-4 py-2 text-sm transition-colors",
                       paymentMethod === m.value

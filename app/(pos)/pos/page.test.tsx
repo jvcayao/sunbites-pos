@@ -295,6 +295,30 @@ describe("PosPage: tab switching", () => {
     expectRenderFixture("pos-tab-default");
   });
 
+  it("marks the active tab with aria-pressed, matching settle-credit-dialog's pattern (F-54)", async () => {
+    seedUser(["admin"]);
+    const user = userEvent.setup();
+    render(<PosPage />);
+
+    expect(screen.getByRole("button", { name: "POS" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Transactions" }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(screen.getByRole("button", { name: "Transactions" }));
+
+    expect(screen.getByRole("button", { name: "POS" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(
+      screen.getByRole("button", { name: "Transactions" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("switches to Transactions content on click", async () => {
     seedUser(["admin"]);
     const user = userEvent.setup();

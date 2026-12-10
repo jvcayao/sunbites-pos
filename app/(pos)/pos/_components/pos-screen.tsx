@@ -109,6 +109,7 @@ export function PosScreen() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
               activeTab === tab.id

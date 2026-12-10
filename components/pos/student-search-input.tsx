@@ -292,6 +292,8 @@ export function StudentSearchInput({
               id="pos-qr-input"
               type="text"
               autoComplete="off"
+              aria-label="Scan QR code or search for a student"
+              aria-describedby={error ? "pos-qr-input-error" : undefined}
               placeholder="Scan QR code or type student name / number…"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
@@ -314,7 +316,11 @@ export function StudentSearchInput({
           </div>
 
           {error && (
-            <p role="alert" className="mt-1.5 text-xs text-destructive">
+            <p
+              id="pos-qr-input-error"
+              role="alert"
+              className="mt-1.5 text-xs text-destructive"
+            >
               {error}
             </p>
           )}
