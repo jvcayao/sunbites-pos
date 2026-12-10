@@ -206,6 +206,28 @@ describe("SubscriptionReportPage", () => {
     expect(screen.getByText("18")).toBeInTheDocument();
   });
 
+  it("shows zeroed usage instead of crashing when a category is missing from the backend response (F-56)", async () => {
+    const { extra, ...categoriesWithoutExtra } =
+      row.subscription_monthly_status.categories;
+    void extra;
+    serveSubscription({
+      data: [
+        {
+          ...row,
+          subscription_monthly_status: {
+            ...row.subscription_monthly_status,
+            categories:
+              categoriesWithoutExtra as unknown as SubscriptionReportRow["subscription_monthly_status"]["categories"],
+          },
+        },
+      ],
+    });
+    render(<SubscriptionReportPage />);
+
+    expect(await screen.findByText("Lily Cielo")).toBeInTheDocument();
+    expect(screen.getByText("0/0")).toBeInTheDocument();
+  });
+
   // --- Enum values (payment_status: paid | unpaid | not_recorded) -----------
 
   it.each([

@@ -62,6 +62,20 @@ export const ENROLLMENT_STATUS_CONFIG: Record<
   },
 };
 
+const FALLBACK_STATUS_CONFIG = {
+  label: "Unknown",
+  className:
+    "bg-muted text-muted-foreground border-border text-[11px] font-bold px-3 py-1 rounded-full border",
+};
+
+/** Guards against a status value the frontend doesn't recognize (F-56). */
+export function getEnrollmentStatusConfig(status: EnrollmentStatus): {
+  label: string;
+  className: string;
+} {
+  return ENROLLMENT_STATUS_CONFIG[status] ?? FALLBACK_STATUS_CONFIG;
+}
+
 interface StatusPickerDialogProps {
   open: boolean;
   onClose: () => void;

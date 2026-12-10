@@ -28,7 +28,7 @@ import { CanteenIdCard } from "@/components/students/canteen-id-card";
 import { WalletTopUpModal } from "@/components/students/wallet-top-up-modal";
 import {
   StatusPickerDialog,
-  ENROLLMENT_STATUS_CONFIG,
+  getEnrollmentStatusConfig,
 } from "@/components/students/status-picker-dialog";
 
 import type { ApiError } from "@/types/auth";
@@ -158,7 +158,7 @@ export function StudentDetailScreen({ rawId }: { rawId: string }) {
     );
   }
 
-  const statusConfig = ENROLLMENT_STATUS_CONFIG[student.enrollment_status];
+  const statusConfig = getEnrollmentStatusConfig(student.enrollment_status);
 
   return (
     <div className="p-6 space-y-6">

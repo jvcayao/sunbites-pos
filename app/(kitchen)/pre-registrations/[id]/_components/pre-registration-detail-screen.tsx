@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, HelpCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,17 @@ const STATUS_CONFIG: Record<
     className: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
   },
 };
+
+const FALLBACK_STATUS_CONFIG = {
+  label: "Unknown",
+  icon: HelpCircle,
+  className: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+};
+
+/** Guards against a status value the frontend doesn't recognize (F-56). */
+function getStatusConfig(status: PreRegStatus) {
+  return STATUS_CONFIG[status] ?? FALLBACK_STATUS_CONFIG;
+}
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -241,7 +252,7 @@ export function PreRegistrationDetailScreen({ rawId }: { rawId: string }) {
     );
   }
 
-  const statusConfig = STATUS_CONFIG[detail.status];
+  const statusConfig = getStatusConfig(detail.status);
   const StatusIcon = statusConfig.icon;
 
   return (

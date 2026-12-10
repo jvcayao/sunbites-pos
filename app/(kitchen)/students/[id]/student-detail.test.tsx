@@ -663,6 +663,24 @@ describe("EnrollmentStatus badge — every backend enum value", () => {
 
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   });
+
+  it("shows a neutral badge instead of crashing for a status the frontend doesn't recognize (F-56)", async () => {
+    server.use(
+      http.get(`${API}/students/:id`, () =>
+        HttpResponse.json({
+          student: {
+            ...studentFixture,
+            enrollment_status: "archived" as unknown as EnrollmentStatus,
+          },
+          activity_logs: [],
+        }),
+      ),
+    );
+    render(<StudentDetailScreen rawId="1" />);
+    await screen.findAllByText("Maria Santos");
+
+    expect(screen.getAllByText("Unknown").length).toBeGreaterThan(0);
+  });
 });
 
 describe("Change Student Type dialog", () => {

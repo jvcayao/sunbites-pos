@@ -1177,6 +1177,32 @@ describe("StudentsPage", () => {
       ).toBeInTheDocument();
     });
 
+    it("shows a neutral badge instead of crashing for a status the frontend doesn't recognize (F-56)", async () => {
+      mockStudentsList({
+        subscription: {
+          ...paginatedSubscriptionFixture,
+          data: [
+            {
+              ...studentFixture,
+              enrollment_status:
+                "archived" as unknown as Student["enrollment_status"],
+            },
+          ],
+        },
+        nonSubscription: {
+          ...paginatedNonSubFixture,
+          data: [],
+          meta: { ...paginatedNonSubFixture.meta, total: 0 },
+        },
+      });
+      render(<StudentsPage />);
+
+      expect(await screen.findByText("Maria Santos")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Unknown" }),
+      ).toBeInTheDocument();
+    });
+
     it("lists every backend enrollment status as a picker option", async () => {
       const user = userEvent.setup();
       render(<StudentsPage />);

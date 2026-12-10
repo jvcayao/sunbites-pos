@@ -768,6 +768,18 @@ describe("PreRegistrationDetailPage", () => {
     });
   });
 
+  it("shows a neutral badge instead of crashing for a status the frontend doesn't recognize (F-56)", async () => {
+    serveShow(
+      detail({
+        status: "archived" as unknown as PreRegistrationDetail["status"],
+      }),
+    );
+    render(<PreRegistrationDetailScreen rawId="1" />);
+
+    await screen.findByText("Juan Dela Cruz");
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+
   it("shows 'No actions available for approved submissions.' for an approved, non-pending, non-expired registration", async () => {
     serveShow(detail({ status: "approved", approved_by: "Admin User" }));
     render(<PreRegistrationDetailScreen rawId="1" />);

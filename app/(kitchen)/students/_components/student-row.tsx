@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ENROLLMENT_STATUS_CONFIG } from "@/components/students/status-picker-dialog";
+import { getEnrollmentStatusConfig } from "@/components/students/status-picker-dialog";
 import { usePhotoSrc } from "@/hooks/use-photo-src";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export function StudentRow({
   accentColor,
 }: StudentRowProps) {
   const isSubscription = student.student_type === "subscription";
-  const statusConfig = ENROLLMENT_STATUS_CONFIG[student.enrollment_status];
+  const statusConfig = getEnrollmentStatusConfig(student.enrollment_status);
   const creditOwed = parseFloat(student.credit_balance) > 0;
 
   const photoSrc = usePhotoSrc(student.photo_url);

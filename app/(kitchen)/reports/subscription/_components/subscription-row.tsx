@@ -12,17 +12,31 @@ function usageCellClass(remaining: number): string {
   return "text-foreground";
 }
 
+const FALLBACK_CATEGORY_USAGE = { allocated: 0, used: 0, remaining: 0 };
+
+type CategoryUsage =
+  SubscriptionReportRow["subscription_monthly_status"]["categories"]["meal"];
+
+/** Guards against a category missing from the backend response (F-56). */
+function getCategoryUsage(
+  categories: SubscriptionReportRow["subscription_monthly_status"]["categories"],
+  category: keyof SubscriptionReportRow["subscription_monthly_status"]["categories"],
+): CategoryUsage {
+  return categories[category] ?? FALLBACK_CATEGORY_USAGE;
+}
+
 interface SubscriptionRowProps {
   row: SubscriptionReportRow;
 }
 
 export function SubscriptionRow({ row }: SubscriptionRowProps) {
   const cats = row.subscription_monthly_status.categories;
+  const meal = getCategoryUsage(cats, "meal");
+  const snack = getCategoryUsage(cats, "snack");
+  const drink = getCategoryUsage(cats, "drink");
+  const extra = getCategoryUsage(cats, "extra");
   const totalRemaining =
-    cats.meal.remaining +
-    cats.snack.remaining +
-    cats.drink.remaining +
-    cats.extra.remaining;
+    meal.remaining + snack.remaining + drink.remaining + extra.remaining;
 
   return (
     <tr className="hover:bg-muted/20">
@@ -46,34 +60,34 @@ export function SubscriptionRow({ row }: SubscriptionRowProps) {
       <td
         className={cn(
           "px-4 py-2.5 text-center",
-          usageCellClass(cats.meal.remaining),
+          usageCellClass(meal.remaining),
         )}
       >
-        {cats.meal.used}/{cats.meal.allocated}
+        {meal.used}/{meal.allocated}
       </td>
       <td
         className={cn(
           "px-4 py-2.5 text-center",
-          usageCellClass(cats.snack.remaining),
+          usageCellClass(snack.remaining),
         )}
       >
-        {cats.snack.used}/{cats.snack.allocated}
+        {snack.used}/{snack.allocated}
       </td>
       <td
         className={cn(
           "px-4 py-2.5 text-center",
-          usageCellClass(cats.drink.remaining),
+          usageCellClass(drink.remaining),
         )}
       >
-        {cats.drink.used}/{cats.drink.allocated}
+        {drink.used}/{drink.allocated}
       </td>
       <td
         className={cn(
           "px-4 py-2.5 text-center",
-          usageCellClass(cats.extra.remaining),
+          usageCellClass(extra.remaining),
         )}
       >
-        {cats.extra.used}/{cats.extra.allocated}
+        {extra.used}/{extra.allocated}
       </td>
       <td
         className={cn(
