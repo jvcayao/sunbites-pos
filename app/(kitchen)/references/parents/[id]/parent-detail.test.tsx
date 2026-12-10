@@ -111,6 +111,31 @@ describe("ParentDetailPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows nothing (not a placeholder) for an empty-string phone, distinct from a never-filled-in one (F-43)", async () => {
+    server.use(
+      http.get(
+        `${process.env.NEXT_PUBLIC_API_URL}/references/parents/:id`,
+        () =>
+          HttpResponse.json({
+            ...parentDetailFixture,
+            phone: "",
+            address: null,
+          } satisfies ParentDetail),
+      ),
+    );
+
+    render(<ParentDetailScreen rawId="1" />);
+    await screen.findByText("Maria Dela Cruz");
+
+    const phoneValue = screen.getByText("Phone").nextElementSibling;
+    expect(phoneValue).not.toHaveTextContent("—");
+    expect(phoneValue).toHaveTextContent("");
+    // null (never filled in) still shows the placeholder.
+    expect(screen.getByText("Address").nextElementSibling).toHaveTextContent(
+      "—",
+    );
+  });
+
   it("calls disable API and shows success toast on Disable click", async () => {
     const user = userEvent.setup();
     render(<ParentDetailScreen rawId="1" />);

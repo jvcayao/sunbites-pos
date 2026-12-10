@@ -20,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ParentStatusBadge } from "@/components/parents/parent-status-badge";
-import { InfoRow } from "@/components/shared/info-row";
 import { parentApi } from "@/lib/api/parents";
 import { parentKeys, parentQueries } from "@/lib/queries/parents";
 import { parsePositiveInt } from "@/lib/format";
@@ -30,6 +29,28 @@ import type { ApiError } from "@/types/auth";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Distinct from the shared InfoRow by design (F-43): an empty string is
+ * treated as an explicitly-cleared value and renders blank, not as a
+ * never-filled-in value falling back to "—".
+ */
+function ParentInfoRow({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div className="py-2">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-medium text-foreground">
+        {value ?? "—"}
+      </p>
+    </div>
+  );
+}
 
 function DetailSkeleton() {
   return (
@@ -277,26 +298,24 @@ export function ParentDetailScreen({ rawId }: { rawId: string }) {
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-x-8 sm:grid-cols-2 divide-y divide-border">
-          <InfoRow label="Phone" value={parent.phone} preserveEmptyString />
-          <InfoRow label="Address" value={parent.address} preserveEmptyString />
-          <InfoRow
+          <ParentInfoRow label="Phone" value={parent.phone} />
+          <ParentInfoRow label="Address" value={parent.address} />
+          <ParentInfoRow
             label="Member Since"
             value={new Date(parent.created_at).toLocaleDateString("en-PH", {
               year: "numeric",
               month: "long",
               day: "numeric",
             })}
-            preserveEmptyString
           />
           {parent.deleted_at && (
-            <InfoRow
+            <ParentInfoRow
               label="Deleted At"
               value={new Date(parent.deleted_at).toLocaleDateString("en-PH", {
                 year: "numeric",
                 month: "long",
                 day: "numeric",
               })}
-              preserveEmptyString
             />
           )}
         </div>
