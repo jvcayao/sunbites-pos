@@ -378,6 +378,50 @@ describe("UserDetailPage", () => {
       ).toBeInTheDocument();
     });
 
+    it("marks an invalid field with aria-invalid and an alert role, like Create does (F-39)", async () => {
+      const user = userEvent.setup();
+      render(<UserDetailScreen rawId="1" />);
+
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+
+      const firstNameInput = screen.getByDisplayValue("Juan");
+      await user.clear(firstNameInput);
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      const errorMessage = await screen.findByText("First name is required");
+      expect(errorMessage.closest('[role="alert"]')).not.toBeNull();
+      expect(firstNameInput).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("marks an invalid email field with aria-invalid when the API rejects it (F-39)", async () => {
+      server.use(
+        http.put(`${API}/users/:id`, () =>
+          HttpResponse.json(
+            {
+              message: "The email has already been taken.",
+              errors: { email: ["The email has already been taken."] },
+            } satisfies ApiError,
+            { status: 422 },
+          ),
+        ),
+      );
+
+      const user = userEvent.setup();
+      render(<UserDetailScreen rawId="1" />);
+
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      const errorMessage = await screen.findByText(
+        "The email has already been taken.",
+      );
+      expect(errorMessage.closest('[role="alert"]')).not.toBeNull();
+      expect(screen.getByDisplayValue("juan@sunbites.test")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
     it("calls update API and returns to view mode on success", async () => {
       const user = userEvent.setup();
       render(<UserDetailScreen rawId="1" />);

@@ -41,14 +41,6 @@ interface PersonalInfoSectionProps {
     error?: string[];
   }) => ReactNode;
   SectionHeading: (props: { children: ReactNode }) => ReactNode;
-  /**
-   * Only the create-user screen set aria-invalid on first_name/last_name
-   * before this merge; the edit screen never did. Kept as an explicit,
-   * caller-controlled flag (rather than always-on or always-off) so this
-   * merge changes neither screen's rendered output -- see F-39, which
-   * will resolve the gap properly once FormField/FieldError are unified.
-   */
-  ariaInvalidOnRequired?: boolean;
 }
 
 export function PersonalInfoSection({
@@ -57,7 +49,6 @@ export function PersonalInfoSection({
   errors,
   FormField,
   SectionHeading,
-  ariaInvalidOnRequired,
 }: PersonalInfoSectionProps) {
   const inputClass = (field: string) =>
     cn(errors[field] && "border-destructive");
@@ -77,9 +68,7 @@ export function PersonalInfoSection({
             value={values.first_name ?? ""}
             onChange={(e) => set("first_name", e.target.value)}
             className={inputClass("first_name")}
-            aria-invalid={
-              ariaInvalidOnRequired ? !!errors.first_name : undefined
-            }
+            aria-invalid={!!errors.first_name}
           />
         </FormField>
         <FormField
@@ -93,9 +82,7 @@ export function PersonalInfoSection({
             value={values.last_name ?? ""}
             onChange={(e) => set("last_name", e.target.value)}
             className={inputClass("last_name")}
-            aria-invalid={
-              ariaInvalidOnRequired ? !!errors.last_name : undefined
-            }
+            aria-invalid={!!errors.last_name}
           />
         </FormField>
         <FormField

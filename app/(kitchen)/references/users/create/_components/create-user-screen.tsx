@@ -126,7 +126,6 @@ export function CreateUserScreen() {
             errors={fieldErrors}
             FormField={FormField}
             SectionHeading={SectionHeading}
-            ariaInvalidOnRequired
           />
 
           <ContactInfoSection

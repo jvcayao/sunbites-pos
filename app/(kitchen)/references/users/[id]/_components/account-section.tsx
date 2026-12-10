@@ -54,6 +54,7 @@ export function AccountSection({
             value={editValues.email ?? ""}
             onChange={(e) => onFieldChange("email", e.target.value)}
             className={inputClass("email")}
+            aria-invalid={!!fieldErrors.email}
           />
         </FormField>
         <FormField
@@ -66,7 +67,7 @@ export function AccountSection({
             value={editValues.role ?? ""}
             onValueChange={(v) => onFieldChange("role", v ?? "")}
           >
-            <SelectTrigger id="role">
+            <SelectTrigger id="role" aria-invalid={!!fieldErrors.role}>
               <SelectValue placeholder="Select role…" />
             </SelectTrigger>
             <SelectContent>
