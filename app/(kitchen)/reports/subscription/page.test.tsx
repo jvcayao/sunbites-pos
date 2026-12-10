@@ -128,8 +128,19 @@ function serveSubscription(
 }
 
 describe("SubscriptionReportPage", () => {
+  // Pinned to a month outside April/May (F-21's placeholder window) so these
+  // tests' assumption that the report auto-fires on load holds regardless of
+  // which date the faked-clock sweep (design §22) runs under (F-59).
   beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date("2026-08-15T04:00:00Z"),
+      doNotFake: DO_NOT_FAKE,
+    });
     serveSubscription();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   // --- States ---------------------------------------------------------------
@@ -446,12 +457,14 @@ describe("SubscriptionReportPage", () => {
 
   // --- Faked clock (H10/F-21): April/May has no valid default month ---------
 
-  it("shows a 'select a month' placeholder and fires no request when the pinned clock is in April (F-21)", async () => {
-    jest.useFakeTimers({
-      now: new Date("2026-04-15T04:00:00Z"),
-      doNotFake: DO_NOT_FAKE,
-    });
-    try {
+  it.each([
+    ["April", "2026-04-15T04:00:00Z"],
+    ["May", "2026-05-15T04:00:00Z"],
+  ] as const)(
+    "shows a 'select a month' placeholder and fires no request when the pinned clock is in %s (F-21/F-59)",
+    async (monthName, iso) => {
+      jest.useFakeTimers({ now: new Date(iso), doNotFake: DO_NOT_FAKE });
+
       const urls: URL[] = [];
       serveSubscription({}, (url) => urls.push(url));
       render(<SubscriptionReportPage />);
@@ -479,24 +492,24 @@ describe("SubscriptionReportPage", () => {
           screen.getByRole("button", { name: month }).className,
         ).not.toContain("bg-primary");
       }
-      // April isn't even a pill: SCHOOL_MONTHS has no April/May entries.
+      // April/May aren't even pills: SCHOOL_MONTHS has no entries for either.
       expect(
-        screen.queryByRole("button", { name: "April" }),
+        screen.queryByRole("button", { name: monthName }),
       ).not.toBeInTheDocument();
-    } finally {
-      jest.useRealTimers();
-    }
-  });
+    },
+  );
 
-  it("fires the request once a real month is picked from the April placeholder state (F-21)", async () => {
-    jest.useFakeTimers({
-      now: new Date("2026-04-15T04:00:00Z"),
-      doNotFake: DO_NOT_FAKE,
-    });
-    const user = userEvent.setup({
-      advanceTimers: jest.advanceTimersByTime,
-    });
-    try {
+  it.each([
+    ["April", "2026-04-15T04:00:00Z"],
+    ["May", "2026-05-15T04:00:00Z"],
+  ] as const)(
+    "fires the request once a real month is picked from the %s placeholder state (F-21/F-59)",
+    async (_monthName, iso) => {
+      jest.useFakeTimers({ now: new Date(iso), doNotFake: DO_NOT_FAKE });
+      const user = userEvent.setup({
+        advanceTimers: jest.advanceTimersByTime,
+      });
+
       const urls: URL[] = [];
       serveSubscription({}, (url) => urls.push(url));
       render(<SubscriptionReportPage />);
@@ -506,8 +519,6 @@ describe("SubscriptionReportPage", () => {
 
       await screen.findByText("Lily Cielo");
       expect(urls.at(-1)?.searchParams.get("month")).toBe("june");
-    } finally {
-      jest.useRealTimers();
-    }
-  });
+    },
+  );
 });
