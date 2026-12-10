@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/__tests__/mocks/server";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth";
+import { useCartStore } from "@/lib/store/cart";
 
 import { BranchCacheSync } from "./branch-cache-sync";
 
@@ -21,7 +22,6 @@ const user: AuthUser = {
   id: 1,
   first_name: "Test",
   last_name: "Admin",
-  full_name: "Test Admin",
   email: "admin@sunbites.test",
   roles: ["admin"],
   branches: [branchA, branchB],
@@ -62,7 +62,17 @@ beforeEach(() => {
   act(() => {
     useAuthStore.getState().logout();
   });
+  useCartStore.getState().clearCart();
 });
+
+function addCartItem() {
+  useCartStore.getState().addItem({
+    id: 7,
+    name: "Chicken Adobo",
+    price: 100,
+    category: "meal",
+  });
+}
 
 describe("BranchCacheSync", () => {
   it("refetches with the new branch when the active branch switches", async () => {
@@ -116,5 +126,52 @@ describe("BranchCacheSync", () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(resetSpy).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(["probe"])).toBeUndefined();
+  });
+
+  it("empties the cart when the active branch switches (A -> B)", async () => {
+    act(() => {
+      useAuthStore.getState().login("token", user);
+      useAuthStore.getState().setActiveBranch(branchA);
+    });
+    renderWithClient();
+    await screen.findByText("branch:1");
+    addCartItem();
+
+    act(() => {
+      useAuthStore.getState().setActiveBranch(branchB);
+    });
+
+    expect(useCartStore.getState().items).toEqual([]);
+  });
+
+  it("empties the cart on logout (B -> null)", async () => {
+    act(() => {
+      useAuthStore.getState().login("token", user);
+      useAuthStore.getState().setActiveBranch(branchB);
+    });
+    renderWithClient();
+    await screen.findByText("branch:2");
+    addCartItem();
+
+    act(() => {
+      useAuthStore.getState().logout();
+    });
+
+    expect(useCartStore.getState().items).toEqual([]);
+  });
+
+  it("leaves the cart alone on first branch selection (null -> B)", async () => {
+    act(() => {
+      useAuthStore.getState().login("token", user);
+    });
+    renderWithClient();
+    await screen.findByText("branch:none");
+    addCartItem();
+
+    act(() => {
+      useAuthStore.getState().setActiveBranch(branchB);
+    });
+
+    expect(useCartStore.getState().items).toHaveLength(1);
   });
 });

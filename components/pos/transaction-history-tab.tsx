@@ -4,9 +4,15 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { orderApi } from "@/lib/api/orders";
+import {
+  transactionKeys,
+  transactionQueries,
+} from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import {
   Table,
   TableBody,
@@ -17,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { VoidModal } from "@/components/pos/void-modal";
+import { formatTime } from "@/lib/format";
 
 import type { ApiError } from "@/types/auth";
 import type {
@@ -51,13 +58,6 @@ function PaymentBadge({
   );
 }
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-PH", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 interface Props {
   className?: string;
 }
@@ -72,29 +72,26 @@ export function TransactionHistoryTab({ className }: Props) {
   });
   const [filterMethod, setFilterMethod] = useState<OrderPaymentMethod | "">("");
   const [filterStudent, setFilterStudent] = useState("");
+  const debouncedFilterStudent = useDebounce(filterStudent, 300);
   const [voidingOrder, setVoidingOrder] = useState<Order | null>(null);
 
-  const canVoid =
-    user?.roles.includes("admin") ||
-    user?.roles.includes("manager") ||
-    user?.roles.includes("supervisor");
+  const canVoid = can(user, "pos.void-order");
 
   const params: TransactionListParams = {
     date: filterDate || undefined,
     payment_method: filterMethod || undefined,
-    student_search: filterStudent || undefined,
+    student_search: debouncedFilterStudent || undefined,
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["pos-transactions", params],
-    queryFn: () => orderApi.transactions(params),
-  });
+  const { data, isLoading, isError } = useQuery(
+    transactionQueries.list(params),
+  );
 
   const voidMutation = useMutation({
     mutationFn: ({ orderId, reason }: { orderId: number; reason: string }) =>
       orderApi.void(orderId, { void_reason: reason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-transactions"] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       setVoidingOrder(null);
       toast.success("Transaction voided.");
     },
@@ -120,7 +117,7 @@ export function TransactionHistoryTab({ className }: Props) {
           <div className="rounded-xl border border-border bg-card p-3">
             <p className="text-xs text-muted-foreground">Revenue</p>
             <p className="text-2xl font-bold text-foreground">
-              ₱{parseFloat(summary.total_revenue).toFixed(2)}
+              ₱{summary.total_revenue.toFixed(2)}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-3">
@@ -151,6 +148,7 @@ export function TransactionHistoryTab({ className }: Props) {
           <option value="cash">Cash</option>
           <option value="gcash">GCash</option>
           <option value="wallet">Wallet</option>
+          <option value="subscription">Subscription</option>
         </select>
         <input
           type="text"

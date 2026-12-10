@@ -128,6 +128,27 @@ describe("NotificationItem (POS)", () => {
     });
   });
 
+  it("shows a neutral badge instead of crashing for a notification type the frontend doesn't recognize (F-56)", () => {
+    const unrecognized = {
+      id: "3",
+      type: "App\\Notifications\\SomeFutureNotification" as unknown as (typeof announcementUnread)["type"],
+      data: announcementUnread.data,
+      read_at: null,
+      created_at: "2026-06-13T10:00:00Z",
+    };
+    render(
+      <NotificationItem
+        notification={unrecognized}
+        onMarkRead={noop}
+        onDelete={noop}
+        isMarkingRead={false}
+        isDeleting={false}
+        variant="card"
+      />,
+    );
+    expect(screen.getByText("Notification")).toBeInTheDocument();
+  });
+
   it("does not show Mark as read when already read", async () => {
     render(
       <NotificationItem

@@ -3,6 +3,8 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/__tests__/mocks/server";
 import KioskPage from "./page";
 
+import type { KioskStudent } from "@/types/kiosk";
+
 // Mock canvas-confetti — no real canvas in jsdom
 jest.mock("canvas-confetti", () => jest.fn());
 
@@ -102,7 +104,7 @@ describe("KioskPage", () => {
           student_type: "subscription",
           balance: "100.00",
           last_orders: [],
-        }),
+        } satisfies KioskStudent),
       ),
     );
 
@@ -123,7 +125,7 @@ describe("KioskPage", () => {
           student_type: "subscription",
           balance: "0.00",
           last_orders: [],
-        }),
+        } satisfies KioskStudent),
       ),
     );
 
@@ -347,7 +349,7 @@ describe("KioskPage", () => {
           student_type: "subscription",
           balance: "100.00",
           last_orders: [],
-        }),
+        } satisfies KioskStudent),
       ),
     );
 
@@ -372,7 +374,7 @@ describe("KioskPage", () => {
           student_type: "subscription",
           balance: "30.00",
           last_orders: [],
-        }),
+        } satisfies KioskStudent),
       ),
     );
 

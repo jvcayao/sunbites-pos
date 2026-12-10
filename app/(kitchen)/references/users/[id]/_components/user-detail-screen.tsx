@@ -1,0 +1,380 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { MoreHorizontal } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SectionHeading } from "@/components/shared/section-heading";
+import { StatusDot } from "@/components/shared/status-dot";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RoleBadge } from "@/components/users/role-badge";
+import { branchQueries } from "@/lib/queries/branches";
+import { userApi } from "@/lib/api/users";
+import { userKeys, userQueries } from "@/lib/queries/users";
+import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
+import { parsePositiveInt } from "@/lib/format";
+import {
+  updateUserSchema,
+  type EditUserFormData as EditFormData,
+} from "@/lib/validation/users";
+
+import { BranchesTab } from "./branches-tab";
+import { DeactivateUserDialog } from "./deactivate-user-dialog";
+import { DetailSkeleton } from "./detail-skeleton";
+import { EditUserForm } from "./edit-user-form";
+import { EmploymentTab } from "./employment-tab";
+import { FormField } from "./form-field";
+import { GovtIdsTab } from "./govt-ids-tab";
+import { PersonalInfoTab } from "./personal-info-tab";
+
+import type { ApiError } from "@/types/auth";
+import type { StaffUser } from "@/types/user";
+
+function userToFormData(user: StaffUser): EditFormData {
+  return {
+    first_name: user.first_name,
+    last_name: user.last_name,
+    middle_name: user.middle_name ?? "",
+    nickname: user.nickname ?? "",
+    birthday: user.birthday ?? "",
+    gender: (user.gender ?? "") as EditFormData["gender"],
+    civil_status: (user.civil_status ?? "") as EditFormData["civil_status"],
+    phone: user.phone ?? "",
+    emergency_contact_name: user.emergency_contact_name ?? "",
+    emergency_contact_phone: user.emergency_contact_phone ?? "",
+    emergency_contact_relationship: user.emergency_contact_relationship ?? "",
+    address_line: user.address_line ?? "",
+    city: user.city ?? "",
+    province: user.province ?? "",
+    zip_code: user.zip_code ?? "",
+    position: user.position ?? "",
+    employment_type: (user.employment_type ??
+      "") as EditFormData["employment_type"],
+    date_hired: user.date_hired ?? "",
+    daily_rate: user.daily_rate ?? "",
+    email: user.email,
+    role: user.roles[0] ?? "",
+    branch_ids: user.branches.map((b) => b.id),
+    sss_number: user.sss_number ?? "",
+    pagibig_number: user.pagibig_number ?? "",
+    philhealth_number: user.philhealth_number ?? "",
+    tin_number: user.tin_number ?? "",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+export function UserDetailScreen({ rawId }: { rawId: string }) {
+  const viewer = useAuthStore((s) => s.user);
+  const isAdmin = can(viewer, "users.edit");
+
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const userId = parsePositiveInt(rawId);
+
+  const [mode, setMode] = useState<"view" | "edit">("view");
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [editValues, setEditValues] = useState<Partial<EditFormData>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const {
+    data: user,
+    isLoading,
+    isError,
+  } = useQuery(userQueries.detail(userId));
+
+  const { data: branches = [], isError: isBranchError } = useQuery(
+    branchQueries.list(),
+  );
+
+  const updateMutation = useMutation({
+    mutationFn: (data: Parameters<typeof userApi.update>[1]) =>
+      userApi.update(userId!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+      setMode("view");
+    },
+    onError: (err: ApiError) => {
+      if (err.errors) setFieldErrors(err.errors);
+    },
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: () => userApi.deactivate(userId!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+      setDeactivateOpen(false);
+    },
+  });
+
+  const reactivateMutation = useMutation({
+    mutationFn: () => userApi.reactivate(userId!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+
+  const resetEmailMutation = useMutation({
+    mutationFn: () => userApi.sendResetEmail(userId!),
+    onSuccess: () => setResetEmailSent(true),
+  });
+
+  function setField<K extends keyof EditFormData>(
+    key: K,
+    value: EditFormData[K],
+  ) {
+    setEditValues((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function toggleBranch(branchId: number, checked: boolean) {
+    setEditValues((prev) => {
+      const ids = prev.branch_ids ?? [];
+      return {
+        ...prev,
+        branch_ids: checked
+          ? [...ids, branchId]
+          : ids.filter((id) => id !== branchId),
+      };
+    });
+  }
+
+  function enterEditMode() {
+    if (user) setEditValues(userToFormData(user));
+    setFieldErrors({});
+    setMode("edit");
+  }
+
+  function handleEditSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const normalized = {
+      ...editValues,
+      first_name: editValues.first_name ?? "",
+      last_name: editValues.last_name ?? "",
+      email: editValues.email ?? "",
+      role: editValues.role ?? "",
+    };
+    const result = updateUserSchema.safeParse(normalized);
+    if (!result.success) {
+      setFieldErrors(
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
+      );
+      return;
+    }
+    setFieldErrors({});
+
+    const payload = { ...result.data };
+    if (!payload.gender) delete payload.gender;
+    if (!payload.civil_status) delete payload.civil_status;
+    if (!payload.employment_type) delete payload.employment_type;
+
+    updateMutation.mutate(payload as Parameters<typeof userApi.update>[1]);
+  }
+
+  if (userId === null) {
+    return (
+      <div className="p-6">
+        <div className="rounded-lg border border-border bg-card px-6 py-10 text-center">
+          <p className="text-sm text-destructive">Invalid user ID.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading)
+    return (
+      <div className="p-6">
+        <DetailSkeleton />
+      </div>
+    );
+
+  if (isError || !user) {
+    return (
+      <div className="p-6">
+        <div className="rounded-lg border border-border bg-card px-6 py-10 text-center">
+          <p className="text-sm text-destructive">
+            Failed to load user. Please try again.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => router.push("/references/users")}
+          >
+            Back to Users
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const role = user.roles[0] ?? "cashier";
+
+  // ---- Edit mode ----
+  if (mode === "edit") {
+    return (
+      <EditUserForm
+        user={user}
+        isAdmin={isAdmin}
+        editValues={editValues}
+        fieldErrors={fieldErrors}
+        branches={branches}
+        isBranchError={isBranchError}
+        onFieldChange={setField}
+        onToggleBranch={toggleBranch}
+        onSubmit={handleEditSubmit}
+        onCancel={() => setMode("view")}
+        isSaving={updateMutation.isPending}
+        isSubmitError={updateMutation.isError}
+        submitErrorMessage={(updateMutation.error as ApiError)?.message}
+        FormField={FormField}
+        SectionHeading={SectionHeading}
+      />
+    );
+  }
+
+  // ---- View mode ----
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push("/references/users")}
+        >
+          ← Back to Users
+        </Button>
+      </div>
+
+      {/* Header card */}
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary">
+            {user.first_name.charAt(0).toUpperCase()}
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-xl font-bold text-foreground">
+              {user.full_name}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <RoleBadge role={role} />
+              <StatusDot isActive={user.is_active} />
+            </div>
+            {user.position && (
+              <p className="text-sm text-muted-foreground">{user.position}</p>
+            )}
+            <p className="text-sm text-muted-foreground">{user.email}</p>
+            {user.phone && (
+              <p className="text-sm text-muted-foreground">{user.phone}</p>
+            )}
+            {user.date_hired && (
+              <p className="text-xs text-muted-foreground">
+                Hired {user.date_hired}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {isAdmin && <Button onClick={enterEditMode}>Edit</Button>}
+
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="More actions"
+                  />
+                }
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    setResetEmailSent(false);
+                    resetEmailMutation.mutate();
+                  }}
+                  disabled={resetEmailMutation.isPending}
+                >
+                  {resetEmailSent ? "Reset email sent!" : "Send Reset Email"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {user.is_active ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setDeactivateOpen(true)}
+                  >
+                    Deactivate
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    onClick={() => reactivateMutation.mutate()}
+                    disabled={reactivateMutation.isPending}
+                  >
+                    {reactivateMutation.isPending
+                      ? "Reactivating…"
+                      : "Reactivate"}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </div>
+
+      {/* Deactivate confirm dialog */}
+      <DeactivateUserDialog
+        open={deactivateOpen}
+        onOpenChange={setDeactivateOpen}
+        userFullName={user.full_name}
+        onConfirm={() => deactivateMutation.mutate()}
+        isPending={deactivateMutation.isPending}
+      />
+
+      {/* Tabs */}
+      <Tabs defaultValue="personal" className="flex-col">
+        <TabsList className="w-full justify-start h-auto">
+          <TabsTrigger value="personal">Personal Info</TabsTrigger>
+          <TabsTrigger value="employment">Employment</TabsTrigger>
+          <TabsTrigger value="govids">Gov&apos;t IDs</TabsTrigger>
+          <TabsTrigger value="branches">Branches</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="personal">
+          <PersonalInfoTab user={user} />
+        </TabsContent>
+
+        <TabsContent value="employment">
+          <EmploymentTab user={user} />
+        </TabsContent>
+
+        <TabsContent value="govids">
+          <GovtIdsTab user={user} />
+        </TabsContent>
+
+        <TabsContent value="branches">
+          <BranchesTab user={user} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

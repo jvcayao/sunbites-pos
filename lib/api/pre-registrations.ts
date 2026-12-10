@@ -16,10 +16,13 @@ export const preRegistrationApi = {
     apiClient.get<{ data: PreRegistrationDetail }>(`/pre-registrations/${id}`),
 
   update: (id: number, payload: Record<string, unknown>) =>
-    apiClient.patch<{ message: string; data: PreRegistrationDetail }>(
-      `/pre-registrations/${id}`,
-      payload,
-    ),
+    apiClient.patch<{
+      message: string;
+      data: Omit<
+        PreRegistrationDetail,
+        "duplicate_warning" | "existing_student_name"
+      >;
+    }>(`/pre-registrations/${id}`, payload),
 
   approve: (id: number) =>
     apiClient.post<ApproveResponse>(`/pre-registrations/${id}/approve`),

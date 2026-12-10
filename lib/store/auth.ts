@@ -5,13 +5,9 @@ import type { AuthUser, Branch } from "@/types/auth";
 
 export interface AuthState {
   /**
-   * The Sanctum bearer token. Kept in-memory only — never persisted to
-   * localStorage or sessionStorage — to prevent XSS exfiltration.
-   *
-   * Non-sensitive session metadata (user profile, active branch) is
-   * persisted to sessionStorage so the UI can restore it on refresh without
-   * requiring a full re-login. The token itself is intentionally excluded
-   * from the persisted subset via the `partialize` option.
+   * The Sanctum bearer token. Persisted to sessionStorage together with the user profile and
+   * active branch (see `partialize`), so staff stay signed in across a refresh in the same tab.
+   * sessionStorage is per tab and is cleared when the tab closes. Accepted trade-off: steering D1.
    */
   token: string | null;
   user: AuthUser | null;

@@ -13,11 +13,9 @@ import {
 import { KpiCard } from "./kpi-card";
 import { SectionWrapper } from "./section-wrapper";
 
-import type { WalletSection } from "@/types/analytics";
+import { formatPeso } from "@/lib/format";
 
-function fmt(n: number) {
-  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import type { WalletSection } from "@/types/analytics";
 
 interface Props {
   data: WalletSection;
@@ -31,17 +29,17 @@ export function SectionWallet({ data }: Props) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <KpiCard
           label="Total Credits"
-          value={fmt(kpis.total_credits)}
+          value={formatPeso(kpis.total_credits)}
           accent="success"
         />
         <KpiCard
           label="Total Debits"
-          value={fmt(kpis.total_debits)}
+          value={formatPeso(kpis.total_debits)}
           accent="danger"
         />
         <KpiCard
           label="Net Flow"
-          value={fmt(kpis.net_flow)}
+          value={formatPeso(kpis.net_flow)}
           accent={kpis.net_flow >= 0 ? "success" : "danger"}
         />
         <KpiCard
@@ -63,7 +61,7 @@ export function SectionWallet({ data }: Props) {
             />
             <Tooltip
               formatter={(v, name) => [
-                fmt(v as number),
+                formatPeso(v as number),
                 name === "credits"
                   ? "Credits"
                   : name === "debits"
