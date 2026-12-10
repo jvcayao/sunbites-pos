@@ -6,6 +6,25 @@ import { server } from "@/__tests__/mocks/server";
 
 import { WaiveCreditDialog } from "./waive-credit-dialog";
 
+import type { ApiError } from "@/types/auth";
+import type { CreditMutationResponse } from "@/types/student";
+
+const creditMutationFixture: CreditMutationResponse = {
+  message: "Credit waived.",
+  amount_waived: 150,
+  credit_balance: 0,
+  wallet_balance: 0,
+  transaction: {
+    id: "credit-1",
+    date: "2026-07-29T10:00:00+08:00",
+    type: "waived",
+    amount: 150,
+    payment_method: null,
+    reference_number: null,
+    note: null,
+  },
+};
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
 function renderDialog(outstandingCredit = 150) {
@@ -47,7 +66,7 @@ describe("WaiveCreditDialog", () => {
       http.post(`${API}/students/:id/credit/waive`, () => {
         called = true;
 
-        return HttpResponse.json({}, { status: 200 });
+        return HttpResponse.json(creditMutationFixture, { status: 200 });
       }),
     );
 
@@ -109,7 +128,9 @@ describe("WaiveCreditDialog", () => {
 
     server.use(
       http.post(`${API}/students/:id/credit/waive`, () =>
-        HttpResponse.json({ message: "Forbidden." }, { status: 403 }),
+        HttpResponse.json({ message: "Forbidden." } satisfies ApiError, {
+          status: 403,
+        }),
       ),
     );
 
@@ -132,7 +153,7 @@ describe("WaiveCreditDialog", () => {
       http.post(`${API}/students/:id/credit/waive`, async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
 
-        return HttpResponse.json({ message: "Credit waived." });
+        return HttpResponse.json(creditMutationFixture);
       }),
     );
 

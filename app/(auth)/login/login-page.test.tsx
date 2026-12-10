@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 
 import LoginPage from "./page";
 
+import type { ApiError, AuthUser } from "@/types/auth";
+
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 
@@ -74,14 +76,16 @@ describe("LoginPage", () => {
           token: "test-token",
           user: {
             id: 1,
-            full_name: "Test Staff",
+            first_name: "Staff",
+            last_name: "Member",
             email: "staff@sunbites.test",
+            roles: ["admin"],
             branches: [
               { id: 1, name: "Main Branch", slug: "main" },
               { id: 2, name: "South Branch", slug: "south" },
             ],
           },
-        }),
+        } satisfies { token: string; user: AuthUser }),
       ),
     );
 
@@ -105,11 +109,13 @@ describe("LoginPage", () => {
           token: "test-token",
           user: {
             id: 1,
-            full_name: "Test Staff",
+            first_name: "Staff",
+            last_name: "Member",
             email: "staff@sunbites.test",
+            roles: ["admin"],
             branches: [],
           },
-        }),
+        } satisfies { token: string; user: AuthUser }),
       ),
     );
 
@@ -135,7 +141,9 @@ describe("LoginPage", () => {
     server.use(
       http.post(`${API}/auth/login`, () =>
         HttpResponse.json(
-          { message: "These credentials do not match our records." },
+          {
+            message: "These credentials do not match our records.",
+          } satisfies ApiError,
           { status: 422 },
         ),
       ),
@@ -163,8 +171,15 @@ describe("LoginPage", () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         return HttpResponse.json({
           token: "t",
-          user: { id: 1, full_name: "T", email: "t@t.com", branches: [] },
-        });
+          user: {
+            id: 1,
+            first_name: "T",
+            last_name: "User",
+            email: "t@t.com",
+            roles: ["admin"],
+            branches: [],
+          },
+        } satisfies { token: string; user: AuthUser });
       }),
     );
 
@@ -186,5 +201,35 @@ describe("LoginPage", () => {
     expect(
       screen.getByText("Contact your administrator for password assistance."),
     ).toBeInTheDocument();
+  });
+
+  it("falls back to a generic error banner when the API error has no message", async () => {
+    server.use(
+      http.post(`${API}/auth/login`, () =>
+        HttpResponse.json(
+          {
+            errors: {
+              email: ["These credentials do not match our records."],
+            },
+          } satisfies ApiError,
+          { status: 422 },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(<LoginPage />);
+
+    await user.type(
+      screen.getByLabelText("Email address"),
+      "staff@sunbites.test",
+    );
+    await user.type(screen.getByLabelText("Password"), "wrongpassword");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText("Login failed. Please try again."),
+    ).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

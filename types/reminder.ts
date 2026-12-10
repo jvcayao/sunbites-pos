@@ -41,7 +41,7 @@ export interface ReminderPaymentHistory {
   school_month: SchoolMonth;
   year: number;
   amount: number;
-  status: "paid" | "unpaid";
+  status: "paid" | "unpaid" | "voided";
   paid_at: string | null;
 }
 

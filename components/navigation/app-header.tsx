@@ -9,6 +9,7 @@ import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth";
 import { getPageTitle } from "@/lib/navigation";
+import { can } from "@/lib/permissions";
 import { NotificationBell } from "@/components/notification-bell";
 
 interface AppHeaderProps {
@@ -20,8 +21,8 @@ export function AppHeader({ onMenuOpen }: AppHeaderProps) {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useAuthStore((s) => s.activeBranch);
 
-  const isAdmin = user?.roles.includes("admin") ?? false;
-  const canSwitchBranch = isAdmin || (user?.branches?.length ?? 0) > 1;
+  const canSwitchBranch =
+    can(user, "branch.list-all") || (user?.branches?.length ?? 0) > 1;
   const pageTitle = getPageTitle(pathname);
 
   return (

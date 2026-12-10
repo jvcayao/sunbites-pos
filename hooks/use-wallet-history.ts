@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { reportApi, type WalletHistoryParams } from "@/lib/api/reports";
+import { studentKeys } from "@/lib/queries/students";
 
 export function useWalletHistory(
   studentId: number,
@@ -8,7 +9,7 @@ export function useWalletHistory(
   search: string,
 ) {
   return useInfiniteQuery({
-    queryKey: ["wallet-history", studentId, type, search],
+    queryKey: studentKeys.walletHistory(studentId, type, search),
     queryFn: ({ pageParam }) =>
       reportApi.walletHistory(studentId, {
         type,

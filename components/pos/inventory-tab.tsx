@@ -1,13 +1,19 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AlertCircle } from "lucide-react";
 
 import { inventoryApi } from "@/lib/api/inventory";
-import { Badge } from "@/components/ui/badge";
+import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
+import { inventoryKeys, inventoryQueries } from "@/lib/queries/inventory";
+import { menuKeys } from "@/lib/queries/menu";
+import {
+  adjustStockSchema,
+  type AdjustStockForm,
+} from "@/lib/validation/inventory";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,46 +54,6 @@ const MANUAL_LOG_TYPES: { value: InventoryLogType; label: string }[] = [
   { value: "manual", label: "Manual" },
 ];
 
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  OK: "bg-green-100 text-green-700 border-green-300",
-  LOW: "bg-yellow-100 text-amber-700 border-yellow-300",
-  OUT: "bg-red-100 text-destructive border-red-300",
-  OVER: "bg-orange-100 text-orange-700 border-orange-300",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  OK: "OK ✓",
-  LOW: "LOW ⚠",
-  OUT: "OUT ✕",
-  OVER: "OVER ▲",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <Badge
-      variant="outline"
-      className={`text-xs font-medium ${STATUS_BADGE_STYLES[status] ?? "bg-muted text-muted-foreground"}`}
-    >
-      {STATUS_LABEL[status] ?? status}
-    </Badge>
-  );
-}
-
-const adjustStockSchema = z.object({
-  direction: z.enum(["add", "deduct"] as const),
-  type: z.enum(["restock", "waste", "manual"] as const),
-  quantity: z
-    .string()
-    .min(1, "Quantity is required")
-    .refine(
-      (v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0,
-      "Must be greater than 0",
-    ),
-  reason: z.string().min(1, "Reason is required"),
-});
-
-type AdjustStockForm = z.infer<typeof adjustStockSchema>;
-
 interface StockAdjustmentModalProps {
   item: InventoryItem | null;
   onClose: () => void;
@@ -95,37 +61,37 @@ interface StockAdjustmentModalProps {
 
 function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState<AdjustStockForm>({
+  // `null` means untouched, so the form shows the default values without an
+  // effect writing state on open — the project forbids setState inside useEffect.
+  const [draft, setDraft] = useState<AdjustStockForm | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
+
+  const values: AdjustStockForm = draft ?? {
     direction: "add",
     type: "restock",
     quantity: "",
     reason: "",
-  });
-  const [errors, setErrors] = useState<Partial<Record<string, string[]>>>({});
+  };
 
-  useEffect(() => {
-    if (item) {
-      startTransition(() => {
-        setValues({
-          direction: "add",
-          type: "restock",
-          quantity: "",
-          reason: "",
-        });
-        setErrors({});
-      });
-    }
-  }, [item]);
+  function setValues(update: (prev: AdjustStockForm) => AdjustStockForm) {
+    setDraft(update(values));
+  }
+
+  function handleClose() {
+    setDraft(null);
+    setErrors({});
+    onClose();
+  }
 
   const mutation = useMutation({
     mutationFn: (payload: AdjustStockPayload) =>
       inventoryApi.adjust(item!.id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["pos-inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["references-inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["pos-menu-items"] });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.pos });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+      queryClient.invalidateQueries({ queryKey: menuKeys.all });
       toast.success("Stock adjusted successfully.");
-      onClose();
+      handleClose();
     },
     onError: (err: ApiError) => {
       toast.error(err.message ?? "Failed to adjust stock.");
@@ -136,7 +102,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     e.preventDefault();
     const result = adjustStockSchema.safeParse(values);
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors);
+      setErrors(z.flattenError(result.error).fieldErrors);
       toast.error("Please fix the highlighted fields before continuing.");
       return;
     }
@@ -155,7 +121,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
     <Dialog
       open={item !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) handleClose();
       }}
     >
       <DialogContent>
@@ -273,7 +239,7 @@ function StockAdjustmentModal({ item, onClose }: StockAdjustmentModalProps) {
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
@@ -291,14 +257,7 @@ export function InventoryTab() {
     null,
   );
 
-  const {
-    data: items,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["pos-inventory"],
-    queryFn: inventoryApi.listForPos,
-  });
+  const { data: items, isLoading, isError } = useQuery(inventoryQueries.pos());
 
   if (isError) {
     return (
@@ -349,7 +308,7 @@ export function InventoryTab() {
                   {item.restock_threshold}
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={item.status} />
+                  <InventoryStatusBadge status={item.status} />
                 </TableCell>
                 <TableCell className="text-right">
                   <Button

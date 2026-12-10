@@ -21,7 +21,7 @@ export interface StudentContact {
   relationship: string;
   phone: string;
   address: string;
-  email: string;
+  email: string | null;
   is_primary: boolean;
 }
 
@@ -78,7 +78,7 @@ export interface Student {
   credit_balance: string;
   wallet_balance?: number;
   contacts?: StudentContact[];
-  monthly_payments?: MonthlyPayment[];
+  monthly_payments?: Omit<MonthlyPayment, "voided_at" | "void_reason">[];
   deleted_at?: string | null;
 }
 
@@ -106,7 +106,8 @@ export interface StudentShowResponse {
     id: number;
     description: string;
     causer_name: string | null;
-    properties: Record<string, unknown>;
+    /** An empty activitylog Collection serializes as `[]`, not `{}`. */
+    properties: Record<string, unknown> | [];
     created_at: string;
   }>;
 }
@@ -164,7 +165,9 @@ export interface BranchMonthlyAmountConfig {
   label: string;
   year: number;
   days: number;
-  amount: number;
+  /** A decimal string when the backend serializes a saved record's `decimal:2` cast,
+   * or a plain number when an unconfigured month falls back to days * daily rate. */
+  amount: string | number;
   is_configured: boolean;
 }
 

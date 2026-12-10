@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
-import { posMenuItemApi } from "@/lib/api/pos-menu-items";
+import { menuQueries } from "@/lib/queries/menu";
 import { useCartStore } from "@/lib/store/cart";
 
 import type { MenuCategory } from "@/types/pos-menu-item";
@@ -43,29 +44,13 @@ interface Props {
 export function MenuGrid({ className }: Props) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("all");
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debouncedSearch = useDebounce(search, 300);
 
   const cartItems = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
   const paymentMethod = useCartStore((s) => s.paymentMethod);
 
-  function handleSearchChange(value: string) {
-    setSearch(value);
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedSearch(value);
-    }, 300);
-  }
-
-  const {
-    data: allItems,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["pos-menu-items"],
-    queryFn: posMenuItemApi.list,
-  });
+  const { data: allItems, isLoading, isError } = useQuery(menuQueries.list());
 
   const availableItems = allItems?.filter((item) => item.is_available) ?? [];
 
@@ -106,7 +91,7 @@ export function MenuGrid({ className }: Props) {
         type="text"
         placeholder="Search menu items…"
         value={search}
-        onChange={(e) => handleSearchChange(e.target.value)}
+        onChange={(e) => setSearch(e.target.value)}
         className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/30"
       />
 
