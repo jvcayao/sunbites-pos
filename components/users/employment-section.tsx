@@ -26,6 +26,7 @@ interface EmploymentSectionProps {
   errors: Record<string, string[]>;
   FormField: (props: {
     label: string;
+    htmlFor?: string;
     required?: boolean;
     children: ReactNode;
     error?: string[];
@@ -44,20 +45,29 @@ export function EmploymentSection({
     <section>
       <SectionHeading>Employment</SectionHeading>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Position (Job Title)" error={errors.position}>
+        <FormField
+          label="Position (Job Title)"
+          htmlFor="position"
+          error={errors.position}
+        >
           <Input
+            id="position"
             value={values.position ?? ""}
             onChange={(e) => set("position", e.target.value)}
           />
         </FormField>
-        <FormField label="Employment Type" error={errors.employment_type}>
+        <FormField
+          label="Employment Type"
+          htmlFor="employment-type"
+          error={errors.employment_type}
+        >
           <Select
             value={values.employment_type ?? ""}
             onValueChange={(v) =>
               set("employment_type", v as EmploymentValues["employment_type"])
             }
           >
-            <SelectTrigger>
+            <SelectTrigger id="employment-type">
               <SelectValue placeholder="Select…" />
             </SelectTrigger>
             <SelectContent>
@@ -67,15 +77,25 @@ export function EmploymentSection({
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Date Hired" error={errors.date_hired}>
+        <FormField
+          label="Date Hired"
+          htmlFor="date-hired"
+          error={errors.date_hired}
+        >
           <Input
+            id="date-hired"
             type="date"
             value={values.date_hired ?? ""}
             onChange={(e) => set("date_hired", e.target.value)}
           />
         </FormField>
-        <FormField label="Daily Rate (₱)" error={errors.daily_rate}>
+        <FormField
+          label="Daily Rate (₱)"
+          htmlFor="daily-rate"
+          error={errors.daily_rate}
+        >
           <Input
+            id="daily-rate"
             type="number"
             min="0"
             step="0.01"

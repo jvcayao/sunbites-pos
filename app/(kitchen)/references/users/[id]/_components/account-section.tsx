@@ -42,20 +42,31 @@ export function AccountSection({
     <section>
       <SectionHeading>Account</SectionHeading>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Email Address" required error={fieldErrors.email}>
+        <FormField
+          label="Email Address"
+          htmlFor="email"
+          required
+          error={fieldErrors.email}
+        >
           <Input
+            id="email"
             type="email"
             value={editValues.email ?? ""}
             onChange={(e) => onFieldChange("email", e.target.value)}
             className={inputClass("email")}
           />
         </FormField>
-        <FormField label="Role" required error={fieldErrors.role}>
+        <FormField
+          label="Role"
+          htmlFor="role"
+          required
+          error={fieldErrors.role}
+        >
           <Select
             value={editValues.role ?? ""}
             onValueChange={(v) => onFieldChange("role", v ?? "")}
           >
-            <SelectTrigger>
+            <SelectTrigger id="role">
               <SelectValue placeholder="Select role…" />
             </SelectTrigger>
             <SelectContent>

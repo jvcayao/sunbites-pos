@@ -19,6 +19,7 @@ interface ContactInfoSectionProps {
   errors: Record<string, string[]>;
   FormField: (props: {
     label: string;
+    htmlFor?: string;
     required?: boolean;
     children: ReactNode;
     error?: string[];
@@ -37,8 +38,9 @@ export function ContactInfoSection({
     <section>
       <SectionHeading>Contact Information</SectionHeading>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Phone" error={errors.phone}>
+        <FormField label="Phone" htmlFor="phone" error={errors.phone}>
           <Input
+            id="phone"
             type="tel"
             value={values.phone ?? ""}
             onChange={(e) => set("phone", e.target.value)}
@@ -46,18 +48,22 @@ export function ContactInfoSection({
         </FormField>
         <FormField
           label="Emergency Contact Name"
+          htmlFor="emergency-contact-name"
           error={errors.emergency_contact_name}
         >
           <Input
+            id="emergency-contact-name"
             value={values.emergency_contact_name ?? ""}
             onChange={(e) => set("emergency_contact_name", e.target.value)}
           />
         </FormField>
         <FormField
           label="Emergency Contact Phone"
+          htmlFor="emergency-contact-phone"
           error={errors.emergency_contact_phone}
         >
           <Input
+            id="emergency-contact-phone"
             type="tel"
             value={values.emergency_contact_phone ?? ""}
             onChange={(e) => set("emergency_contact_phone", e.target.value)}
@@ -65,9 +71,11 @@ export function ContactInfoSection({
         </FormField>
         <FormField
           label="Relationship"
+          htmlFor="emergency-contact-relationship"
           error={errors.emergency_contact_relationship}
         >
           <Input
+            id="emergency-contact-relationship"
             value={values.emergency_contact_relationship ?? ""}
             onChange={(e) =>
               set("emergency_contact_relationship", e.target.value)

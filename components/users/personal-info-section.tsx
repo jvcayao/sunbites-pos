@@ -35,6 +35,7 @@ interface PersonalInfoSectionProps {
   errors: Record<string, string[]>;
   FormField: (props: {
     label: string;
+    htmlFor?: string;
     required?: boolean;
     children: ReactNode;
     error?: string[];
@@ -65,8 +66,14 @@ export function PersonalInfoSection({
     <section>
       <SectionHeading>Personal Information</SectionHeading>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="First Name" required error={errors.first_name}>
+        <FormField
+          label="First Name"
+          htmlFor="first-name"
+          required
+          error={errors.first_name}
+        >
           <Input
+            id="first-name"
             value={values.first_name ?? ""}
             onChange={(e) => set("first_name", e.target.value)}
             className={inputClass("first_name")}
@@ -75,8 +82,14 @@ export function PersonalInfoSection({
             }
           />
         </FormField>
-        <FormField label="Last Name" required error={errors.last_name}>
+        <FormField
+          label="Last Name"
+          htmlFor="last-name"
+          required
+          error={errors.last_name}
+        >
           <Input
+            id="last-name"
             value={values.last_name ?? ""}
             onChange={(e) => set("last_name", e.target.value)}
             className={inputClass("last_name")}
@@ -85,33 +98,40 @@ export function PersonalInfoSection({
             }
           />
         </FormField>
-        <FormField label="Middle Name" error={errors.middle_name}>
+        <FormField
+          label="Middle Name"
+          htmlFor="middle-name"
+          error={errors.middle_name}
+        >
           <Input
+            id="middle-name"
             value={values.middle_name ?? ""}
             onChange={(e) => set("middle_name", e.target.value)}
           />
         </FormField>
-        <FormField label="Nickname" error={errors.nickname}>
+        <FormField label="Nickname" htmlFor="nickname" error={errors.nickname}>
           <Input
+            id="nickname"
             value={values.nickname ?? ""}
             onChange={(e) => set("nickname", e.target.value)}
           />
         </FormField>
-        <FormField label="Birthday" error={errors.birthday}>
+        <FormField label="Birthday" htmlFor="birthday" error={errors.birthday}>
           <Input
+            id="birthday"
             type="date"
             value={values.birthday ?? ""}
             onChange={(e) => set("birthday", e.target.value)}
           />
         </FormField>
-        <FormField label="Gender" error={errors.gender}>
+        <FormField label="Gender" htmlFor="gender" error={errors.gender}>
           <Select
             value={values.gender ?? ""}
             onValueChange={(v) =>
               set("gender", v as PersonalInfoValues["gender"])
             }
           >
-            <SelectTrigger>
+            <SelectTrigger id="gender">
               <SelectValue placeholder="Select…" />
             </SelectTrigger>
             <SelectContent>
@@ -121,14 +141,18 @@ export function PersonalInfoSection({
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Civil Status" error={errors.civil_status}>
+        <FormField
+          label="Civil Status"
+          htmlFor="civil-status"
+          error={errors.civil_status}
+        >
           <Select
             value={values.civil_status ?? ""}
             onValueChange={(v) =>
               set("civil_status", v as PersonalInfoValues["civil_status"])
             }
           >
-            <SelectTrigger>
+            <SelectTrigger id="civil-status">
               <SelectValue placeholder="Select…" />
             </SelectTrigger>
             <SelectContent>

@@ -486,6 +486,40 @@ describe("CreateUserPage", () => {
     );
   });
 
+  it("associates every field's label with its input via htmlFor/id (F-41)", () => {
+    render(<CreateUserPage />);
+
+    expect(screen.getByLabelText(/^First Name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Last Name/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Middle Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nickname")).toBeInTheDocument();
+    expect(screen.getByLabelText("Birthday")).toBeInTheDocument();
+    expect(screen.getByLabelText("Gender")).toBeInTheDocument();
+    expect(screen.getByLabelText("Civil Status")).toBeInTheDocument();
+    expect(screen.getByLabelText("Phone")).toBeInTheDocument();
+    expect(screen.getByLabelText("Emergency Contact Name")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Emergency Contact Phone"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Relationship")).toBeInTheDocument();
+    expect(screen.getByLabelText("Address Line")).toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toBeInTheDocument();
+    expect(screen.getByLabelText("Province")).toBeInTheDocument();
+    expect(screen.getByLabelText("Zip Code")).toBeInTheDocument();
+    expect(screen.getByLabelText("Position (Job Title)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Employment Type")).toBeInTheDocument();
+    expect(screen.getByLabelText("Date Hired")).toBeInTheDocument();
+    expect(screen.getByLabelText("Daily Rate (₱)")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email Address/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Password/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Confirm Password/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Role/)).toBeInTheDocument();
+    expect(screen.getByLabelText("SSS Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pag-IBIG Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("PhilHealth Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("TIN Number (BIR)")).toBeInTheDocument();
+  });
+
   it("matches the loaded form's render fixture", async () => {
     render(<CreateUserPage />);
 

@@ -334,6 +334,22 @@ describe("UserDetailPage", () => {
       expect(southBranchCheckbox).not.toBeChecked();
     });
 
+    it("associates every edit field's label with its input via htmlFor/id (F-41)", async () => {
+      const user = userEvent.setup();
+      render(<UserDetailScreen rawId="1" />);
+
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+
+      expect(screen.getByLabelText(/^First Name/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Last Name/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Phone")).toBeInTheDocument();
+      expect(screen.getByLabelText("Address Line")).toBeInTheDocument();
+      expect(screen.getByLabelText("Employment Type")).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Email Address/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Role/)).toBeInTheDocument();
+      expect(screen.getByLabelText("SSS Number")).toBeInTheDocument();
+    });
+
     it("returns to view mode when Cancel is clicked", async () => {
       const user = userEvent.setup();
       render(<UserDetailScreen rawId="1" />);

@@ -21,6 +21,7 @@ interface GovtIdsSectionProps {
   errors: Record<string, string[]>;
   FormField: (props: {
     label: string;
+    htmlFor?: string;
     required?: boolean;
     children: ReactNode;
     error?: string[];
@@ -45,26 +46,46 @@ export function GovtIdsSection({
         </span>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="SSS Number" error={errors.sss_number}>
+        <FormField
+          label="SSS Number"
+          htmlFor="sss-number"
+          error={errors.sss_number}
+        >
           <Input
+            id="sss-number"
             value={values.sss_number ?? ""}
             onChange={(e) => set("sss_number", e.target.value)}
           />
         </FormField>
-        <FormField label="Pag-IBIG Number" error={errors.pagibig_number}>
+        <FormField
+          label="Pag-IBIG Number"
+          htmlFor="pagibig-number"
+          error={errors.pagibig_number}
+        >
           <Input
+            id="pagibig-number"
             value={values.pagibig_number ?? ""}
             onChange={(e) => set("pagibig_number", e.target.value)}
           />
         </FormField>
-        <FormField label="PhilHealth Number" error={errors.philhealth_number}>
+        <FormField
+          label="PhilHealth Number"
+          htmlFor="philhealth-number"
+          error={errors.philhealth_number}
+        >
           <Input
+            id="philhealth-number"
             value={values.philhealth_number ?? ""}
             onChange={(e) => set("philhealth_number", e.target.value)}
           />
         </FormField>
-        <FormField label="TIN Number (BIR)" error={errors.tin_number}>
+        <FormField
+          label="TIN Number (BIR)"
+          htmlFor="tin-number"
+          error={errors.tin_number}
+        >
           <Input
+            id="tin-number"
             value={values.tin_number ?? ""}
             onChange={(e) => set("tin_number", e.target.value)}
           />

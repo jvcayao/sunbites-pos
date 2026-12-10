@@ -20,6 +20,7 @@ interface AddressSectionProps {
   errors: Record<string, string[]>;
   FormField: (props: {
     label: string;
+    htmlFor?: string;
     required?: boolean;
     children: ReactNode;
     error?: string[];
@@ -38,28 +39,44 @@ export function AddressSection({
     <section>
       <SectionHeading>Address</SectionHeading>
       <div className="grid grid-cols-1 gap-4">
-        <FormField label="Address Line" error={errors.address_line}>
+        <FormField
+          label="Address Line"
+          htmlFor="address-line"
+          error={errors.address_line}
+        >
           <Textarea
+            id="address-line"
             rows={2}
             value={values.address_line ?? ""}
             onChange={(e) => set("address_line", e.target.value)}
           />
         </FormField>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <FormField label="City" error={errors.city}>
+          <FormField label="City" htmlFor="city" error={errors.city}>
             <Input
+              id="city"
               value={values.city ?? ""}
               onChange={(e) => set("city", e.target.value)}
             />
           </FormField>
-          <FormField label="Province" error={errors.province}>
+          <FormField
+            label="Province"
+            htmlFor="province"
+            error={errors.province}
+          >
             <Input
+              id="province"
               value={values.province ?? ""}
               onChange={(e) => set("province", e.target.value)}
             />
           </FormField>
-          <FormField label="Zip Code" error={errors.zip_code}>
+          <FormField
+            label="Zip Code"
+            htmlFor="zip-code"
+            error={errors.zip_code}
+          >
             <Input
+              id="zip-code"
               value={values.zip_code ?? ""}
               onChange={(e) => set("zip_code", e.target.value)}
             />
