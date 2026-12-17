@@ -17,7 +17,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 import { cn } from "@/lib/utils";
+import {
+  settleCreditSchema as settleSchema,
+  SETTLE_REFERENCE_REQUIRED as REFERENCE_REQUIRED,
+} from "@/lib/validation/students";
 
 import type { ApiError } from "@/types/auth";
 import type { CreditSettlementMethod } from "@/types/student";
@@ -28,37 +33,6 @@ const METHODS: Array<{ value: CreditSettlementMethod; label: string }> = [
   { value: "bank_transfer", label: "Bank Transfer" },
   { value: "wallet", label: "From Wallet" },
 ];
-
-const REFERENCE_REQUIRED: CreditSettlementMethod[] = ["gcash", "bank_transfer"];
-
-function settleSchema(outstanding: number) {
-  return z
-    .object({
-      amount: z
-        .number({ error: "Amount is required" })
-        .min(0.01, "Amount must be greater than ₱0")
-        .max(
-          outstanding,
-          `Amount exceeds outstanding credit of ₱${outstanding.toFixed(2)}`,
-        ),
-      payment_method: z.enum(["cash", "gcash", "bank_transfer", "wallet"]),
-      reference_number: z.string().optional(),
-      note: z
-        .string()
-        .max(255, "Note must be 255 characters or fewer")
-        .optional(),
-    })
-    .refine(
-      (data) =>
-        !REFERENCE_REQUIRED.includes(data.payment_method) ||
-        !!data.reference_number?.trim(),
-      {
-        path: ["reference_number"],
-        message:
-          "A reference number is required for GCash and bank transfer payments.",
-      },
-    );
-}
 
 interface Props {
   open: boolean;
@@ -107,9 +81,11 @@ export function SettleCreditDialog({
         note: note.trim() || undefined,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
       queryClient.invalidateQueries({
-        queryKey: ["student-ledger", studentId],
+        queryKey: studentKeys.detail(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.ledgerByStudent(studentId),
       });
       handleClose();
     },
@@ -135,7 +111,9 @@ export function SettleCreditDialog({
     });
 
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors as Record<string, string[]>);
+      setErrors(
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
+      );
 
       return;
     }

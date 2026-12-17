@@ -10,7 +10,13 @@ export const posMenuItemApi = {
   list: () => apiClient.get<PosMenuItem[]>("/pos/menu-items"),
 
   create: (payload: CreateMenuItemPayload) =>
-    apiClient.post<PosMenuItem>("/pos/menu-items", payload),
+    // is_available/sort_order's DB defaults aren't reflected on the model Eloquent just inserted.
+    apiClient.post<
+      Omit<PosMenuItem, "is_available" | "sort_order"> & {
+        is_available: null;
+        sort_order: null;
+      }
+    >("/pos/menu-items", payload),
 
   update: (id: number, payload: UpdateMenuItemPayload) =>
     apiClient.put<PosMenuItem>(`/pos/menu-items/${id}`, payload),

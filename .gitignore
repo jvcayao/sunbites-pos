@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/.render-fixtures/
+/.contract-capture/
 
 # next.js
 /.next/

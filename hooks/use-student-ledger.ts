@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
 
 import type { LedgerEntryFilter } from "@/types/student";
 
@@ -15,7 +16,7 @@ export function useStudentLedger(
   page: number,
 ) {
   return useQuery({
-    queryKey: ["student-ledger", studentId, entryType, page],
+    queryKey: studentKeys.ledgerPage(studentId, entryType, page),
     queryFn: () =>
       studentApi.ledger(studentId, {
         entry_type: entryType,

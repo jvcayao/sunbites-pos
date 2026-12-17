@@ -8,13 +8,13 @@ export interface AuthUser {
   id: number;
   first_name: string;
   last_name: string;
-  full_name: string;
   email: string;
   roles: string[];
   branches: Branch[];
 }
 
 export interface ApiError {
-  message: string;
+  /** Some 422s send only `errors`, e.g. the subscription range and payment range add. */
+  message?: string;
   errors?: Record<string, string[]>;
 }

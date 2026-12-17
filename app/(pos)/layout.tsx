@@ -1,26 +1,23 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuthStore } from "@/lib/store/auth";
+import { useAuthHydrated } from "@/lib/store/use-auth-hydrated";
 
 export default function PosGroupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
   const activeBranch = useAuthStore((s) => s.activeBranch);
   const router = useRouter();
 
   useEffect(() => {
-    startTransition(() => setMounted(true));
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
+    if (!hydrated) return;
     if (!token) {
       router.replace("/login");
       return;
@@ -29,9 +26,9 @@ export default function PosGroupLayout({
       router.replace("/branch");
       return;
     }
-  }, [mounted, token, activeBranch, router]);
+  }, [hydrated, token, activeBranch, router]);
 
-  if (!mounted || !token || !activeBranch) return null;
+  if (!hydrated || !token || !activeBranch) return null;
 
   return <>{children}</>;
 }

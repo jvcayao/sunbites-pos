@@ -13,11 +13,9 @@ import {
 import { KpiCard } from "./kpi-card";
 import { SectionWrapper } from "./section-wrapper";
 
-import type { CreditsSection } from "@/types/analytics";
+import { formatPeso } from "@/lib/format";
 
-function fmt(n: number) {
-  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import type { CreditsSection } from "@/types/analytics";
 
 const RANGE_COLORS: Record<string, string> = {
   "₱1–₱100": "#10b981",
@@ -39,7 +37,7 @@ export function SectionCredits({ data }: Props) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <KpiCard
           label="Total Credit Balance"
-          value={fmt(kpis.total_credit_balance)}
+          value={formatPeso(kpis.total_credit_balance)}
           accent="danger"
         />
         <KpiCard
@@ -49,7 +47,7 @@ export function SectionCredits({ data }: Props) {
         />
         <KpiCard
           label="Avg Credit / Student"
-          value={fmt(kpis.avg_credit_per_student)}
+          value={formatPeso(kpis.avg_credit_per_student)}
         />
         <KpiCard
           label={`Near Limit (≥₱${creditLimit * 0.8})`}

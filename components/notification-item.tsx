@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Megaphone, MoreHorizontal, UserPlus } from "lucide-react";
+import { Bell, Megaphone, MoreHorizontal, UserPlus } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -62,6 +62,22 @@ const TYPE_CONFIG: Record<
   },
 };
 
+const FALLBACK_TYPE_CONFIG = {
+  borderColor: "border-l-gray-300",
+  iconBg: "bg-muted",
+  iconColor: "text-muted-foreground",
+  badgeBg: "bg-muted",
+  badgeText: "text-muted-foreground",
+  badgeBorder: "border-border",
+  label: "Notification",
+  Icon: Bell,
+};
+
+/** Guards against a notification type the frontend doesn't recognize (F-56). */
+function getTypeConfig(type: NotifType) {
+  return TYPE_CONFIG[type] ?? FALLBACK_TYPE_CONFIG;
+}
+
 function getTitle(notification: StaffNotification): string {
   if (notification.type === "App\\Notifications\\AnnouncementNotification") {
     return notification.data.title ?? "Announcement";
@@ -89,7 +105,7 @@ export function NotificationItem({
 }: NotificationItemProps) {
   const router = useRouter();
   const isUnread = notification.read_at === null;
-  const config = TYPE_CONFIG[notification.type];
+  const config = getTypeConfig(notification.type);
   const title = getTitle(notification);
   const preview = getPreview(notification);
 

@@ -25,7 +25,11 @@ export const inventoryApi = {
     ),
 
   create: (payload: CreateInventoryItemPayload) =>
-    apiClient.post<InventoryItem>("/references/inventory", payload),
+    // is_archived's DB default isn't reflected on the model Eloquent just inserted.
+    apiClient.post<Omit<InventoryItem, "is_archived"> & { is_archived: null }>(
+      "/references/inventory",
+      payload,
+    ),
 
   update: (id: number, payload: UpdateInventoryItemPayload) =>
     apiClient.put<InventoryItem>(`/references/inventory/${id}`, payload),

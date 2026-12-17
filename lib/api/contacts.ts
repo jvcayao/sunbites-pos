@@ -13,14 +13,17 @@ export const contactApi = {
       .then((res) => res.data),
 
   create: (studentId: number, payload: CreateContactPayload) =>
-    apiClient.post<StudentContact>(`/students/${studentId}/contacts`, payload),
+    apiClient.post<Omit<StudentContact, "portal_status">>(
+      `/students/${studentId}/contacts`,
+      payload,
+    ),
 
   update: (
     studentId: number,
     contactId: number,
     payload: UpdateContactPayload,
   ) =>
-    apiClient.put<StudentContact>(
+    apiClient.put<Omit<StudentContact, "portal_status">>(
       `/students/${studentId}/contacts/${contactId}`,
       payload,
     ),

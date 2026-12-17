@@ -7,93 +7,21 @@ import { z } from "zod";
 
 import { cn } from "@/lib/utils";
 import { orderApi } from "@/lib/api/orders";
+import { transactionKeys } from "@/lib/queries/transactions";
 import { useAuthStore } from "@/lib/store/auth";
 import { useCartStore } from "@/lib/store/cart";
+import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { CartItemRow } from "@/components/pos/cart-item-row";
+import { ConfirmPurchaseDialog } from "@/components/pos/confirm-purchase-dialog";
 import { InsufficientFundsModal } from "@/components/pos/insufficient-funds-modal";
+import { PaymentMethodSection } from "@/components/pos/payment-method-section";
 
 import type { ApiError } from "@/types/auth";
-import type { Order, OrderPaymentMethod } from "@/types/order";
+import type { Order } from "@/types/order";
 
 type DiscountType = "percent" | "fixed";
-
-const PAYMENT_METHOD_CONFIG: Record<
-  OrderPaymentMethod,
-  { label: string; icon: string }
-> = {
-  cash: { label: "Cash", icon: "💵" },
-  gcash: { label: "GCash", icon: "📱" },
-  wallet: { label: "Wallet", icon: "👛" },
-  subscription: { label: "Subscription", icon: "📋" },
-};
-
-interface CartItemRowProps {
-  id: number;
-  name: string;
-  price: number;
-  quantity: number;
-  onDecrement: () => void;
-  onIncrement: () => void;
-  onRemove: () => void;
-}
-
-function CartItemRow({
-  name,
-  price,
-  quantity,
-  onDecrement,
-  onIncrement,
-  onRemove,
-}: CartItemRowProps) {
-  return (
-    <div className="flex items-center gap-2 py-2">
-      <div className="flex-1 min-w-0">
-        <p className="truncate text-sm font-medium text-foreground">{name}</p>
-        <p className="text-xs text-muted-foreground">₱{price.toFixed(2)}</p>
-      </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          aria-label="Decrease quantity"
-          onClick={onDecrement}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-muted"
-        >
-          −
-        </button>
-        <span className="w-6 text-center text-sm font-semibold">
-          {quantity}
-        </span>
-        <button
-          type="button"
-          aria-label="Increase quantity"
-          onClick={onIncrement}
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-sm font-bold text-foreground transition-colors hover:bg-muted"
-        >
-          +
-        </button>
-      </div>
-      <span className="w-16 shrink-0 text-right text-sm font-medium text-foreground">
-        ₱{(price * quantity).toFixed(2)}
-      </span>
-      <button
-        type="button"
-        aria-label={`Remove item`}
-        onClick={onRemove}
-        className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
 
 const discountAmountSchema = z
   .string()
@@ -107,9 +35,16 @@ interface Props {
 export function CartPanel({ onOrderComplete, className }: Props) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const { items, student, isWalkIn, paymentMethod, notes } = useCartStore();
-  const { updateQuantity, removeItem, clearCart, setPaymentMethod, setNotes } =
-    useCartStore();
+  const items = useCartStore((s) => s.items);
+  const student = useCartStore((s) => s.student);
+  const isWalkIn = useCartStore((s) => s.isWalkIn);
+  const paymentMethod = useCartStore((s) => s.paymentMethod);
+  const notes = useCartStore((s) => s.notes);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const clearCart = useCartStore((s) => s.clearCart);
+  const setPaymentMethod = useCartStore((s) => s.setPaymentMethod);
+  const setNotes = useCartStore((s) => s.setNotes);
 
   const [amountTendered, setAmountTendered] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");
@@ -121,8 +56,7 @@ export function CartPanel({ onOrderComplete, className }: Props) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [useCredit, setUseCredit] = useState(false);
 
-  const canApplyDiscount =
-    user?.roles.includes("admin") || user?.roles.includes("manager");
+  const canApplyDiscount = can(user, "pos.discount");
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -180,7 +114,7 @@ export function CartPanel({ onOrderComplete, className }: Props) {
   const checkoutMutation = useMutation({
     mutationFn: orderApi.checkout,
     onSuccess: ({ order }) => {
-      queryClient.invalidateQueries({ queryKey: ["pos-transactions"] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       clearCart();
       setAmountTendered("");
       setReferenceNumber("");
@@ -383,214 +317,22 @@ export function CartPanel({ onOrderComplete, className }: Props) {
         </div>
       </div>
 
-      {/* Payment method */}
-      <div className="border-t border-border px-4 py-3 space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase">
-          Payment Method
-        </p>
-        <div className="flex gap-2">
-          {(
-            Object.entries(PAYMENT_METHOD_CONFIG) as [
-              OrderPaymentMethod,
-              { label: string; icon: string },
-            ][]
-          ).map(([method, config]) => {
-            const isDisabled =
-              (method === "wallet" && (isWalkIn || !student)) ||
-              (method === "subscription" &&
-                (isWalkIn ||
-                  !student ||
-                  student.student_type !== "subscription"));
-            return (
-              <button
-                key={method}
-                type="button"
-                disabled={isDisabled}
-                onClick={() => {
-                  setPaymentMethod(method);
-                  setUseCredit(false);
-                }}
-                className={cn(
-                  "flex-1 rounded-xl border py-2 text-xs font-medium transition-colors",
-                  paymentMethod === method
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:border-primary/50",
-                  isDisabled && "cursor-not-allowed opacity-40",
-                )}
-              >
-                <span className="block text-base leading-tight">
-                  {config.icon}
-                </span>
-                {config.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Payment-specific inputs */}
-      <div className="px-4 pt-2 space-y-2">
-        {paymentMethod === "cash" && (
-          <>
-            <div>
-              <label
-                htmlFor="cash-tendered"
-                className="mb-1 block text-xs font-medium text-muted-foreground"
-              >
-                Amount Tendered
-              </label>
-              <input
-                id="cash-tendered"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="₱0.00"
-                value={amountTendered}
-                onChange={(e) => setAmountTendered(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
-              />
-            </div>
-            {tendered > 0 && (
-              <div
-                className={cn(
-                  "flex justify-between rounded-lg p-2 text-sm font-medium",
-                  change >= 0
-                    ? "bg-green-50 text-green-700"
-                    : "bg-destructive/10 text-destructive",
-                )}
-              >
-                <span>Change</span>
-                <span>₱{change.toFixed(2)}</span>
-              </div>
-            )}
-          </>
-        )}
-
-        {paymentMethod === "gcash" && (
-          <div>
-            <label
-              htmlFor="gcash-ref"
-              className="mb-1 block text-xs font-medium text-muted-foreground"
-            >
-              Reference Number (optional)
-            </label>
-            <input
-              id="gcash-ref"
-              type="text"
-              placeholder="GCash reference no."
-              value={referenceNumber}
-              onChange={(e) => setReferenceNumber(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
-            />
-          </div>
-        )}
-
-        {paymentMethod === "wallet" && student && (
-          <div className="rounded-lg border border-border bg-muted/40 p-2.5 space-y-1 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Wallet Balance</span>
-              <span>₱{walletBalance.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between font-medium">
-              <span className="text-muted-foreground">After Purchase</span>
-              <span
-                className={cn(
-                  walletAfter < 0 ? "text-destructive" : "text-foreground",
-                )}
-              >
-                ₱{walletAfter.toFixed(2)}
-              </span>
-            </div>
-            {isWalletInsufficient && (
-              <p className="text-xs text-destructive">
-                Insufficient balance. Reload or use a different payment method.
-              </p>
-            )}
-          </div>
-        )}
-
-        {paymentMethod === "subscription" &&
-          student?.subscription_daily_status && (
-            <div className="rounded-lg border border-border bg-muted/40 p-2.5 space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase">
-                Daily Usage
-              </p>
-              <div className="grid grid-cols-2 gap-1">
-                {Object.entries(student.subscription_daily_status).map(
-                  ([cat, s]) => (
-                    <div
-                      key={cat}
-                      className="flex items-center justify-between text-xs"
-                    >
-                      <span className="capitalize text-muted-foreground">
-                        {cat}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-medium",
-                          s.used >= s.limit && s.limit > 0
-                            ? "text-destructive"
-                            : "text-foreground",
-                        )}
-                      >
-                        {s.used}/{s.limit}
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-        {paymentMethod === "subscription" &&
-          !student?.subscription_daily_status && (
-            <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-sm text-muted-foreground">
-              Covered by monthly subscription
-            </div>
-          )}
-
-        {paymentMethod === "subscription" &&
-          student?.subscription_monthly_status && (
-            <div className="rounded-lg border border-border bg-muted/40 p-2.5 space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Monthly Usage (
-                {(() => {
-                  const m = student.subscription_monthly_status.month;
-                  return m.charAt(0).toUpperCase() + m.slice(1);
-                })()}
-                )
-              </p>
-              <div className="space-y-1">
-                {Object.entries(student.subscription_monthly_status.categories)
-                  .filter(([, s]) => s.allocated > 0)
-                  .map(([cat, s]) => (
-                    <div
-                      key={cat}
-                      className="flex items-center justify-between text-xs"
-                    >
-                      <span className="capitalize text-muted-foreground w-12">
-                        {cat}
-                      </span>
-                      <span className="text-muted-foreground tabular-nums">
-                        {s.used} / {s.allocated}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-medium tabular-nums w-14 text-right",
-                          s.remaining === 0
-                            ? "text-destructive"
-                            : s.remaining <= 5
-                              ? "text-amber-600"
-                              : "text-foreground",
-                        )}
-                      >
-                        {s.remaining} left
-                      </span>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-      </div>
+      <PaymentMethodSection
+        paymentMethod={paymentMethod}
+        setPaymentMethod={setPaymentMethod}
+        setUseCredit={setUseCredit}
+        isWalkIn={isWalkIn}
+        student={student}
+        amountTendered={amountTendered}
+        setAmountTendered={setAmountTendered}
+        tendered={tendered}
+        change={change}
+        referenceNumber={referenceNumber}
+        setReferenceNumber={setReferenceNumber}
+        walletBalance={walletBalance}
+        walletAfter={walletAfter}
+        isWalletInsufficient={isWalletInsufficient}
+      />
 
       {/* Checkout button */}
       <div className="px-4 pb-4 pt-3 space-y-2">
@@ -611,68 +353,22 @@ export function CartPanel({ onOrderComplete, className }: Props) {
       </div>
 
       {/* Confirm Purchase Dialog */}
-      <Dialog
+      <ConfirmPurchaseDialog
         open={showConfirm}
-        onOpenChange={(open) => {
-          if (!open) setShowConfirm(false);
+        isWalkIn={isWalkIn}
+        student={student}
+        items={items}
+        discountAmount={discountAmount}
+        total={total}
+        paymentMethod={paymentMethod}
+        tendered={tendered}
+        isPending={checkoutMutation.isPending}
+        onConfirm={() => {
+          setShowConfirm(false);
+          handleCheckout();
         }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Confirm Purchase</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-1 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Customer</span>
-              <span className="font-medium">
-                {isWalkIn || !student ? "Walk-In" : student.full_name}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Items</span>
-              <span className="font-medium">
-                {items.reduce((s, i) => s + i.quantity, 0)}
-              </span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-destructive">
-                <span>Discount</span>
-                <span>−₱{discountAmount.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
-              <span>Total</span>
-              <span>₱{total.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Payment</span>
-              <span className="font-medium capitalize">{paymentMethod}</span>
-            </div>
-            {paymentMethod === "cash" && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Change</span>
-                <span className="font-medium">
-                  ₱{Math.max(0, tendered - total).toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setShowConfirm(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setShowConfirm(false);
-                handleCheckout();
-              }}
-              disabled={checkoutMutation.isPending}
-            >
-              Proceed
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setShowConfirm(false)}
+      />
 
       {/* Insufficient Funds Modal */}
       {showInsufficientFunds && student && (

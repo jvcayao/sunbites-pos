@@ -2,7 +2,7 @@ import { apiClient } from "./client";
 
 import type { PaginatedParents, ParentDetail } from "@/types/parent";
 
-interface ParentListParams {
+export interface ParentListParams {
   search?: string;
   per_page?: number;
   page?: number;

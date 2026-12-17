@@ -5,7 +5,7 @@ import type {
   PaginatedFeedback,
 } from "@/types/feedback";
 
-interface FeedbackListParams {
+export interface FeedbackListParams {
   search?: string;
   is_read?: boolean;
   per_page?: number;

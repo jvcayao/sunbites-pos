@@ -7,7 +7,8 @@ import { useAuthStore, type AuthState } from "@/lib/store/auth";
 
 import { WalletTab } from "./wallet-tab";
 
-import type { LedgerEntry } from "@/types/student";
+import type { LedgerEntry, StudentLedgerResponse } from "@/types/student";
+import type { ApiError } from "@/types/auth";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
@@ -33,7 +34,6 @@ function mockUser(roles: string[]) {
         id: 1,
         first_name: "Test",
         last_name: "Staff",
-        full_name: "Test Staff",
         email: "staff@test.com",
         roles,
         branches: [{ id: 1, name: "Main Branch", slug: "main-branch" }],
@@ -75,7 +75,10 @@ const entries: LedgerEntry[] = [
   },
 ];
 
-function ledgerResponse(data: LedgerEntry[], lastPage = 1) {
+function ledgerResponse(
+  data: LedgerEntry[],
+  lastPage = 1,
+): StudentLedgerResponse {
   return {
     data,
     meta: {
@@ -158,7 +161,9 @@ describe("WalletTab", () => {
   it("shows an error message when the ledger request fails", async () => {
     server.use(
       http.get(`${API}/students/:id/ledger`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
+        HttpResponse.json({ message: "Server error" } satisfies ApiError, {
+          status: 500,
+        }),
       ),
     );
 
@@ -280,9 +285,7 @@ describe("WalletTab", () => {
       mockUser(["admin"]);
       server.use(
         http.get(`${API}/students/:id/ledger`, () =>
-          HttpResponse.json(
-            ledgerResponse([{ ...entries[1], voided: true }]),
-          ),
+          HttpResponse.json(ledgerResponse([{ ...entries[1], voided: true }])),
         ),
       );
 
@@ -298,9 +301,7 @@ describe("WalletTab", () => {
       mockUser(["admin"]);
       server.use(
         http.get(`${API}/students/:id/ledger`, () =>
-          HttpResponse.json(
-            ledgerResponse([{ ...entries[1], voided: true }]),
-          ),
+          HttpResponse.json(ledgerResponse([{ ...entries[1], voided: true }])),
         ),
       );
 

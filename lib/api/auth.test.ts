@@ -19,7 +19,6 @@ describe("authApi", () => {
   it("user() calls GET /auth/user and returns the user", async () => {
     const mockUser = {
       id: 1,
-      full_name: "Test Staff",
       email: "staff@sunbites.test",
       branches: [],
     };

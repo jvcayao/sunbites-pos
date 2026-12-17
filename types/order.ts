@@ -125,12 +125,6 @@ export interface Order {
 
 export interface PaginatedOrders {
   data: Order[];
-  links: {
-    first: string | null;
-    last: string | null;
-    prev: string | null;
-    next: string | null;
-  };
   meta: {
     current_page: number;
     last_page: number;
@@ -180,6 +174,6 @@ export interface TransactionListParams {
 
 export interface TransactionSummary {
   total_transactions: number;
-  total_revenue: string;
+  total_revenue: number;
   walk_in_count: number;
 }

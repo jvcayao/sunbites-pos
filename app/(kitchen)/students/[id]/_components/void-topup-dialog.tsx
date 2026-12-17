@@ -17,15 +17,10 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { studentApi } from "@/lib/api/students";
+import { studentKeys } from "@/lib/queries/students";
+import { voidTopUpSchema as voidSchema } from "@/lib/validation/students";
 
 import type { ApiError } from "@/types/auth";
-
-const voidSchema = z.object({
-  reason: z
-    .string()
-    .min(1, "A reason is required")
-    .max(500, "Reason must be 500 characters or fewer"),
-});
 
 interface Props {
   open: boolean;
@@ -57,9 +52,11 @@ export function VoidTopUpDialog({
         reason: reason.trim(),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["student", studentId] });
       queryClient.invalidateQueries({
-        queryKey: ["student-ledger", studentId],
+        queryKey: studentKeys.detail(studentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: studentKeys.ledgerByStudent(studentId),
       });
       handleClose();
     },
@@ -77,7 +74,9 @@ export function VoidTopUpDialog({
     const result = voidSchema.safeParse({ reason });
 
     if (!result.success) {
-      setErrors(result.error.flatten().fieldErrors as Record<string, string[]>);
+      setErrors(
+        z.flattenError(result.error).fieldErrors as Record<string, string[]>,
+      );
 
       return;
     }
@@ -119,8 +118,8 @@ export function VoidTopUpDialog({
               ₱{shortfall.toFixed(2)} of this top-up has already been spent.
             </p>
             <p className="mt-0.5 text-muted-foreground">
-              That amount will be added to the student&apos;s outstanding
-              credit instead of refunded from the wallet.
+              That amount will be added to the student&apos;s outstanding credit
+              instead of refunded from the wallet.
             </p>
           </div>
         )}

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStudentLedger } from "@/hooks/use-student-ledger";
 import { useAuthStore } from "@/lib/store/auth";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 import { SettleCreditDialog } from "./settle-credit-dialog";
@@ -41,11 +42,8 @@ export function WalletTab({
   const { data, isLoading, error } = useStudentLedger(studentId, filter, page);
 
   const user = useAuthStore((s) => s.user);
-  const isAdmin = user?.roles.includes("admin") === true;
-  const canVoidTopUp =
-    isAdmin ||
-    user?.roles.includes("manager") === true ||
-    user?.roles.includes("supervisor") === true;
+  const isAdmin = can(user, "students.void-top-up-any-day");
+  const canVoidTopUp = can(user, "students.void-top-up");
 
   const owesCredit = creditBalance > 0;
 

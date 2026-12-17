@@ -6,6 +6,9 @@ import { server } from "@/__tests__/mocks/server";
 
 import { VoidTopUpDialog } from "./void-topup-dialog";
 
+import type { ApiError } from "@/types/auth";
+import type { VoidWalletTopUpResponse } from "@/types/student";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost/api/v1";
 
 function renderDialog(
@@ -72,7 +75,16 @@ describe("VoidTopUpDialog", () => {
         () => {
           called = true;
 
-          return HttpResponse.json({}, { status: 200 });
+          return HttpResponse.json(
+            {
+              message: "Top-up voided successfully.",
+              voided_amount: 0,
+              shortfall_amount: 0,
+              new_wallet_balance: 0,
+              new_credit_balance: 0,
+            } satisfies VoidWalletTopUpResponse,
+            { status: 200 },
+          );
         },
       ),
     );
@@ -97,7 +109,16 @@ describe("VoidTopUpDialog", () => {
         () => {
           called = true;
 
-          return HttpResponse.json({}, { status: 200 });
+          return HttpResponse.json(
+            {
+              message: "Top-up voided successfully.",
+              voided_amount: 0,
+              shortfall_amount: 0,
+              new_wallet_balance: 0,
+              new_credit_balance: 0,
+            } satisfies VoidWalletTopUpResponse,
+            { status: 200 },
+          );
         },
       ),
     );
@@ -137,7 +158,7 @@ describe("VoidTopUpDialog", () => {
             {
               message:
                 "You cannot void a top-up you performed yourself. Ask another admin, manager, or supervisor to void it.",
-            },
+            } satisfies ApiError,
             { status: 403 },
           ),
       ),
@@ -169,7 +190,7 @@ describe("VoidTopUpDialog", () => {
             shortfall_amount: 0,
             new_wallet_balance: 0,
             new_credit_balance: 0,
-          });
+          } satisfies VoidWalletTopUpResponse);
         },
       ),
     );

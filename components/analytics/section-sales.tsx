@@ -17,6 +17,8 @@ import {
 import { KpiCard } from "./kpi-card";
 import { SectionWrapper } from "./section-wrapper";
 
+import { formatPeso } from "@/lib/format";
+
 import type { SalesSection } from "@/types/analytics";
 
 const COLORS = [
@@ -27,10 +29,6 @@ const COLORS = [
   "#8b5cf6",
   "#ec4899",
 ];
-
-function fmt(n: number) {
-  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 interface Props {
   data: SalesSection;
@@ -45,19 +43,22 @@ export function SectionSales({ data }: Props) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <KpiCard
           label="Total Revenue"
-          value={fmt(kpis.total_revenue)}
+          value={formatPeso(kpis.total_revenue)}
           accent="success"
         />
         <KpiCard
           label="Net Revenue"
-          value={fmt(kpis.net_revenue)}
+          value={formatPeso(kpis.net_revenue)}
           accent="success"
         />
         <KpiCard label="Total Orders" value={kpis.total_orders} />
-        <KpiCard label="Avg Order Value" value={fmt(kpis.avg_order_value)} />
+        <KpiCard
+          label="Avg Order Value"
+          value={formatPeso(kpis.avg_order_value)}
+        />
         <KpiCard
           label="Total Discounts"
-          value={fmt(kpis.total_discounts)}
+          value={formatPeso(kpis.total_discounts)}
           accent="warning"
         />
       </div>
@@ -87,7 +88,7 @@ export function SectionSales({ data }: Props) {
               <Tooltip
                 formatter={(v, name) =>
                   name === "revenue"
-                    ? [fmt(v as number), "Revenue"]
+                    ? [formatPeso(v as number), "Revenue"]
                     : [v, "Orders"]
                 }
               />
