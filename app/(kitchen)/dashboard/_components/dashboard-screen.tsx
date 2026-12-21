@@ -181,8 +181,14 @@ export function DashboardScreen() {
         <StaffRosterWidget roster={data.staff_roster} />
         <TopItemsWidget items={data.top_items} />
         <div className="space-y-4">
-          <LowStockWidget items={data.low_stock} />
-          <CreditAlertsWidget alerts={data.credit_alerts} />
+          <LowStockWidget
+            items={data.low_stock}
+            totalCount={data.low_stock_total_count}
+          />
+          <CreditAlertsWidget
+            alerts={data.credit_alerts}
+            totalCount={data.credit_alerts_total_count}
+          />
         </div>
       </div>
     </div>

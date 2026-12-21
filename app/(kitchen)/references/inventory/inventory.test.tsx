@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
 import { server } from "@/__tests__/mocks/server";
-import { inventoryLogsFixture } from "@/__tests__/mocks/handlers";
+import { inventoryLogsFixture, paginated } from "@/__tests__/mocks/handlers";
 import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 import userEvent from "@testing-library/user-event";
@@ -105,7 +105,9 @@ describe("ReferencesInventoryPage", () => {
 
   it("shows the empty state when there are no items", async () => {
     server.use(
-      http.get(`${API}/references/inventory`, () => HttpResponse.json([])),
+      http.get(`${API}/references/inventory`, () =>
+        HttpResponse.json(paginated([])),
+      ),
     );
 
     render(<ReferencesInventoryPage />);
@@ -144,32 +146,34 @@ describe("ReferencesInventoryPage", () => {
   it("displays OUT and OVER status badges", async () => {
     server.use(
       http.get(`${API}/references/inventory`, () =>
-        HttpResponse.json([
-          {
-            id: 10,
-            name: "Eggs",
-            quantity: "0.00",
-            unit: "pcs",
-            restock_threshold: "12.00",
-            overstock_threshold: null,
-            cost_per_unit: null,
-            is_archived: false,
-            has_inventory_mapping: false,
-            status: "OUT",
-          },
-          {
-            id: 11,
-            name: "Oil",
-            quantity: "40.00",
-            unit: "L",
-            restock_threshold: "5.00",
-            overstock_threshold: "30.00",
-            cost_per_unit: "85.50",
-            is_archived: false,
-            has_inventory_mapping: false,
-            status: "OVER",
-          },
-        ] satisfies InventoryItem[]),
+        HttpResponse.json(
+          paginated([
+            {
+              id: 10,
+              name: "Eggs",
+              quantity: "0.00",
+              unit: "pcs",
+              restock_threshold: "12.00",
+              overstock_threshold: null,
+              cost_per_unit: null,
+              is_archived: false,
+              has_inventory_mapping: false,
+              status: "OUT",
+            },
+            {
+              id: 11,
+              name: "Oil",
+              quantity: "40.00",
+              unit: "L",
+              restock_threshold: "5.00",
+              overstock_threshold: "30.00",
+              cost_per_unit: "85.50",
+              is_archived: false,
+              has_inventory_mapping: false,
+              status: "OVER",
+            },
+          ] satisfies InventoryItem[]),
+        ),
       ),
     );
 
@@ -182,20 +186,22 @@ describe("ReferencesInventoryPage", () => {
   it("the backend's OUT priority wins even though the item is also at or under its restock threshold (status is read verbatim, not recomputed client-side)", async () => {
     server.use(
       http.get(`${API}/references/inventory`, () =>
-        HttpResponse.json([
-          {
-            id: 12,
-            name: "Butter",
-            quantity: "0.00",
-            unit: "kg",
-            restock_threshold: "5.00",
-            overstock_threshold: null,
-            cost_per_unit: null,
-            is_archived: false,
-            has_inventory_mapping: false,
-            status: "OUT",
-          },
-        ] satisfies InventoryItem[]),
+        HttpResponse.json(
+          paginated([
+            {
+              id: 12,
+              name: "Butter",
+              quantity: "0.00",
+              unit: "kg",
+              restock_threshold: "5.00",
+              overstock_threshold: null,
+              cost_per_unit: null,
+              is_archived: false,
+              has_inventory_mapping: false,
+              status: "OUT",
+            },
+          ] satisfies InventoryItem[]),
+        ),
       ),
     );
 
@@ -260,13 +266,15 @@ describe("ReferencesInventoryPage", () => {
       }),
       http.get(`${API}/references/inventory`, () => {
         listHits += 1;
-        return HttpResponse.json([]);
+        return HttpResponse.json(paginated([]));
       }),
     );
 
     const user = userEvent.setup();
     render(<ReferencesInventoryPage />);
-    await waitFor(() => expect(listHits).toBe(1));
+    // Active Items and Archived Items are two independent is_archived-scoped
+    // requests to the same endpoint, so mount fires it twice.
+    await waitFor(() => expect(listHits).toBe(2));
 
     await user.type(screen.getByLabelText("Name *"), "Salt");
     await user.type(screen.getByLabelText("Unit *"), "kg");
@@ -286,7 +294,9 @@ describe("ReferencesInventoryPage", () => {
       overstock_threshold: "10",
       cost_per_unit: "3.5",
     });
-    await waitFor(() => expect(listHits).toBe(2));
+    // Invalidating inventoryKeys.all refetches both the active and archived
+    // queries, so two more hits land on top of the two from mount.
+    await waitFor(() => expect(listHits).toBe(4));
   });
 
   it("opens edit dialog with item data", async () => {
@@ -403,7 +413,7 @@ describe("ReferencesInventoryPage", () => {
   it("opens history dialog with log history", async () => {
     server.use(
       http.get(`${API}/references/inventory/:id/logs`, () =>
-        HttpResponse.json(inventoryLogsFixture),
+        HttpResponse.json(paginated(inventoryLogsFixture)),
       ),
     );
 
@@ -423,7 +433,7 @@ describe("ReferencesInventoryPage", () => {
   it("shows an empty-logs message when an item has no adjustment history", async () => {
     server.use(
       http.get(`${API}/references/inventory/:id/logs`, () =>
-        HttpResponse.json([]),
+        HttpResponse.json(paginated([])),
       ),
     );
 
@@ -446,18 +456,20 @@ describe("ReferencesInventoryPage", () => {
     async (type, label) => {
       server.use(
         http.get(`${API}/references/inventory/:id/logs`, () =>
-          HttpResponse.json([
-            {
-              id: 1,
-              type,
-              type_label: label,
-              quantity_change: type === "restock" ? "10.00" : "-5.00",
-              stock_after: "45.00",
-              reason: "Test reason",
-              adjusted_by: "Admin",
-              created_at: "2026-08-15T04:00:00.000000Z",
-            },
-          ]),
+          HttpResponse.json(
+            paginated([
+              {
+                id: 1,
+                type,
+                type_label: label,
+                quantity_change: type === "restock" ? "10.00" : "-5.00",
+                stock_after: "45.00",
+                reason: "Test reason",
+                adjusted_by: "Admin",
+                created_at: "2026-08-15T04:00:00.000000Z",
+              },
+            ]),
+          ),
         ),
       );
 
@@ -624,37 +636,58 @@ describe("ReferencesInventoryPage", () => {
   });
 
   describe("archived items", () => {
-    function itemsWithOneArchived() {
-      return HttpResponse.json([
-        {
-          id: 1,
-          name: "Rice",
-          quantity: "50.00",
-          unit: "kg",
-          restock_threshold: "20.00",
-          overstock_threshold: null,
-          cost_per_unit: null,
-          is_archived: false,
-          has_inventory_mapping: true,
-          status: "OK",
-        },
-        {
-          id: 20,
-          name: "Expired Flour",
-          quantity: "0.00",
-          unit: "kg",
-          restock_threshold: "5.00",
-          overstock_threshold: null,
-          cost_per_unit: null,
-          is_archived: true,
-          has_inventory_mapping: false,
-          status: "OUT",
-        },
-      ] satisfies InventoryItem[]);
+    const allItemsOneArchived: InventoryItem[] = [
+      {
+        id: 1,
+        name: "Rice",
+        quantity: "50.00",
+        unit: "kg",
+        restock_threshold: "20.00",
+        overstock_threshold: null,
+        cost_per_unit: null,
+        is_archived: false,
+        has_inventory_mapping: true,
+        status: "OK",
+      },
+      {
+        id: 20,
+        name: "Expired Flour",
+        quantity: "0.00",
+        unit: "kg",
+        restock_threshold: "5.00",
+        overstock_threshold: null,
+        cost_per_unit: null,
+        is_archived: true,
+        has_inventory_mapping: false,
+        status: "OUT",
+      },
+    ];
+
+    /**
+     * Serves `allItemsOneArchived`, filtered by `is_archived` the same way
+     * the real API does — the screen now makes two independent requests
+     * (is_archived=0 for Active, is_archived=1 for Archived), so an
+     * unfiltered mock would leak the archived item into the active list.
+     */
+    function serveItemsOneArchived() {
+      server.use(
+        http.get(`${API}/references/inventory`, ({ request }) => {
+          const isArchived = new URL(request.url).searchParams.get(
+            "is_archived",
+          );
+          const items =
+            isArchived === null
+              ? allItemsOneArchived
+              : allItemsOneArchived.filter(
+                  (i) => i.is_archived === (isArchived === "1"),
+                );
+          return HttpResponse.json(paginated(items));
+        }),
+      );
     }
 
     it("the archived section is collapsed by default, and expands on click", async () => {
-      server.use(http.get(`${API}/references/inventory`, itemsWithOneArchived));
+      serveItemsOneArchived();
 
       const user = userEvent.setup();
       render(<ReferencesInventoryPage />);
@@ -670,7 +703,7 @@ describe("ReferencesInventoryPage", () => {
     });
 
     it("an archived row only shows an Unarchive action, never Edit/History/Delete", async () => {
-      server.use(http.get(`${API}/references/inventory`, itemsWithOneArchived));
+      serveItemsOneArchived();
 
       const user = userEvent.setup();
       render(<ReferencesInventoryPage />);
@@ -697,9 +730,18 @@ describe("ReferencesInventoryPage", () => {
       let unarchiveHits = 0;
       let listHits = 0;
       server.use(
-        http.get(`${API}/references/inventory`, () => {
+        http.get(`${API}/references/inventory`, ({ request }) => {
           listHits += 1;
-          return itemsWithOneArchived();
+          const isArchived = new URL(request.url).searchParams.get(
+            "is_archived",
+          );
+          const items =
+            isArchived === null
+              ? allItemsOneArchived
+              : allItemsOneArchived.filter(
+                  (i) => i.is_archived === (isArchived === "1"),
+                );
+          return HttpResponse.json(paginated(items));
         }),
         http.patch(`${API}/references/inventory/:id/unarchive`, () => {
           unarchiveHits += 1;
@@ -711,7 +753,8 @@ describe("ReferencesInventoryPage", () => {
       render(<ReferencesInventoryPage />);
 
       await screen.findByText("Rice");
-      await waitFor(() => expect(listHits).toBe(1));
+      // Active Items + Archived Items are two independent requests.
+      await waitFor(() => expect(listHits).toBe(2));
       await user.click(screen.getByText("Archived Items (1)"));
       await screen.findByText("Expired Flour");
 
@@ -719,12 +762,12 @@ describe("ReferencesInventoryPage", () => {
 
       expect(await screen.findByText("Item unarchived.")).toBeInTheDocument();
       expect(unarchiveHits).toBe(1);
-      await waitFor(() => expect(listHits).toBe(2));
+      await waitFor(() => expect(listHits).toBe(4));
     });
 
     it("hides the Unarchive button from a supervisor (F-11: archive/unarchive is admin|manager on the backend)", async () => {
       setUser(supervisorUser);
-      server.use(http.get(`${API}/references/inventory`, itemsWithOneArchived));
+      serveItemsOneArchived();
 
       const user = userEvent.setup();
       render(<ReferencesInventoryPage />);
@@ -740,6 +783,69 @@ describe("ReferencesInventoryPage", () => {
         within(row).queryByRole("button", { name: "Unarchive" }),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("paginates Active Items and Archived Items independently — paging one does not move or refetch the other (Requirement 5.3)", async () => {
+    const seenPages: { active: string[]; archived: string[] } = {
+      active: [],
+      archived: [],
+    };
+    server.use(
+      http.get(`${API}/references/inventory`, ({ request }) => {
+        const url = new URL(request.url);
+        const isArchived = url.searchParams.get("is_archived");
+        const page = url.searchParams.get("page") ?? "1";
+        if (isArchived === "1") {
+          seenPages.archived.push(page);
+          return HttpResponse.json(
+            paginated([
+              {
+                id: 20,
+                name: "Expired Flour",
+                quantity: "0.00",
+                unit: "kg",
+                restock_threshold: "5.00",
+                overstock_threshold: null,
+                cost_per_unit: null,
+                is_archived: true,
+                has_inventory_mapping: false,
+                status: "OUT",
+              } satisfies InventoryItem,
+            ]),
+          );
+        }
+        seenPages.active.push(page);
+        return HttpResponse.json({
+          data: [
+            {
+              id: 1,
+              name: "Rice",
+              quantity: "50.00",
+              unit: "kg",
+              restock_threshold: "20.00",
+              overstock_threshold: null,
+              cost_per_unit: null,
+              is_archived: false,
+              has_inventory_mapping: true,
+              status: "OK",
+            },
+          ] satisfies InventoryItem[],
+          meta: { current_page: Number(page), last_page: 2, total: 2, per_page: 1 },
+        });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<ReferencesInventoryPage />);
+
+    await screen.findByText("Rice");
+    await user.click(screen.getByText("Archived Items (1)"));
+    await screen.findByText("Expired Flour");
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    await waitFor(() => expect(seenPages.active).toContain("2"));
+    expect(seenPages.archived).not.toContain("2");
   });
 
   describe("history tab", () => {

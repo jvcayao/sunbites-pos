@@ -9,14 +9,25 @@ import type {
   InventoryIngredient,
   InventoryItem,
   InventoryLog,
+  ListInventoryParams,
   PaginatedResponse,
   UpdateInventoryItemPayload,
 } from "@/types/inventory";
 
 export const inventoryApi = {
-  list: () => apiClient.get<InventoryItem[]>("/references/inventory"),
+  list: (params?: ListInventoryParams) =>
+    apiClient.get<PaginatedResponse<InventoryItem>>("/references/inventory", {
+      params: params as Record<string, string | number | boolean | undefined>,
+    }),
 
-  listForPos: () => apiClient.get<InventoryItem[]>("/pos/inventory"),
+  listForPos: (params?: { page?: number; per_page?: number }) =>
+    apiClient.get<PaginatedResponse<InventoryItem>>("/pos/inventory", {
+      params: params as Record<string, string | number | boolean | undefined>,
+    }),
+
+  /** Complete, unpaginated list for pickers/dropdowns that need every item, not just one page. */
+  options: () =>
+    apiClient.get<{ data: InventoryItem[] }>("/references/inventory/options"),
 
   adjust: (id: number, payload: AdjustStockPayload) =>
     apiClient.post<{ message: string; item: InventoryItem }>(
@@ -37,8 +48,11 @@ export const inventoryApi = {
   destroy: (id: number) =>
     apiClient.delete<{ message: string }>(`/references/inventory/${id}`),
 
-  logs: (id: number) =>
-    apiClient.get<InventoryLog[]>(`/references/inventory/${id}/logs`),
+  logs: (id: number, page?: number) =>
+    apiClient.get<PaginatedResponse<InventoryLog>>(
+      `/references/inventory/${id}/logs`,
+      { params: page ? { page } : undefined },
+    ),
 
   history: (filters?: InventoryHistoryFilters) =>
     apiClient.get<PaginatedResponse<InventoryHistoryLog>>(

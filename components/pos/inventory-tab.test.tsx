@@ -39,7 +39,15 @@ function item(overrides: Partial<InventoryItem>): InventoryItem {
 function serveInventory(items: InventoryItem[]) {
   server.use(
     http.get(`${API}/pos/inventory`, () =>
-      HttpResponse.json(items satisfies InventoryItem[]),
+      HttpResponse.json({
+        data: items satisfies InventoryItem[],
+        meta: {
+          current_page: 1,
+          last_page: 1,
+          per_page: 25,
+          total: items.length,
+        },
+      }),
     ),
   );
 }
@@ -114,6 +122,42 @@ describe("InventoryTab: loading, empty, error and loaded states", () => {
     expect(screen.getAllByText("kg")).toHaveLength(2);
     expect(screen.getByText("20.00")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Adjust" })).toHaveLength(2);
+  });
+});
+
+describe("InventoryTab: pagination", () => {
+  it("shows Prev/Next pagination controls only when there is more than one page, and pages forward", async () => {
+    const urls: URL[] = [];
+    server.use(
+      http.get(`${API}/pos/inventory`, ({ request }) => {
+        urls.push(new URL(request.url));
+        return HttpResponse.json({
+          data: [item({ id: 1, name: "Rice" })],
+          meta: { current_page: 1, last_page: 2, per_page: 1, total: 2 },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<InventoryTab />);
+    await screen.findByText("Rice");
+
+    expect(
+      screen.getByRole("button", { name: "Previous page" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("page")).toBe("2"),
+    );
+  });
+
+  it("does not show pagination controls when there is only one page", async () => {
+    serveInventory([item({})]);
+    render(<InventoryTab />);
+    await screen.findByText("Rice");
+    expect(
+      screen.queryByRole("button", { name: "Next page" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -308,7 +352,10 @@ describe("InventoryTab: StockAdjustmentModal", () => {
     server.use(
       http.get(`${API}/pos/inventory`, () => {
         hits += 1;
-        return HttpResponse.json([item({})] satisfies InventoryItem[]);
+        return HttpResponse.json({
+          data: [item({})] satisfies InventoryItem[],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+        });
       }),
       http.post(`${API}/pos/inventory/1/adjust`, () =>
         HttpResponse.json({
@@ -341,7 +388,10 @@ describe("InventoryTab: StockAdjustmentModal", () => {
   it("on error: toasts err.message when the backend sends one", async () => {
     server.use(
       http.get(`${API}/pos/inventory`, () =>
-        HttpResponse.json([item({})] satisfies InventoryItem[]),
+        HttpResponse.json({
+          data: [item({})] satisfies InventoryItem[],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+        }),
       ),
       http.post(`${API}/pos/inventory/1/adjust`, () =>
         HttpResponse.json(
@@ -367,7 +417,10 @@ describe("InventoryTab: StockAdjustmentModal", () => {
   it("on error: falls back to 'Failed to adjust stock.' when the backend sends no message", async () => {
     server.use(
       http.get(`${API}/pos/inventory`, () =>
-        HttpResponse.json([item({})] satisfies InventoryItem[]),
+        HttpResponse.json({
+          data: [item({})] satisfies InventoryItem[],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+        }),
       ),
       http.post(`${API}/pos/inventory/1/adjust`, () =>
         HttpResponse.json({}, { status: 500 }),

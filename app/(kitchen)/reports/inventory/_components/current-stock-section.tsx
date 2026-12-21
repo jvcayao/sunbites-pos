@@ -1,5 +1,8 @@
 "use client";
 
+import type { Dispatch, SetStateAction } from "react";
+
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -14,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { SummaryCard } from "./summary-card";
 import { StatusBadge } from "./status-badge";
 
-import type { InventoryReportRow } from "@/lib/api/reports";
+import type { InventoryReportRow, PaginatedMeta } from "@/lib/api/reports";
 
 const STATUS_FILTERS = [
   { value: "", label: "All Status" },
@@ -35,7 +38,10 @@ interface CurrentStockSectionProps {
   onStatusFilterChange: (value: string) => void;
   isLoading: boolean;
   isError: boolean;
-  filteredRows: InventoryReportRow[];
+  rows: InventoryReportRow[];
+  meta?: PaginatedMeta;
+  page: number;
+  setPage: Dispatch<SetStateAction<number>>;
 }
 
 export function CurrentStockSection({
@@ -44,7 +50,10 @@ export function CurrentStockSection({
   onStatusFilterChange,
   isLoading,
   isError,
-  filteredRows,
+  rows,
+  meta,
+  page,
+  setPage,
 }: CurrentStockSectionProps) {
   return (
     <>
@@ -138,7 +147,7 @@ export function CurrentStockSection({
                       ))}
                     </tr>
                   ))
-                ) : !filteredRows.length ? (
+                ) : !rows.length ? (
                   <tr>
                     <td
                       colSpan={8}
@@ -148,7 +157,7 @@ export function CurrentStockSection({
                     </td>
                   </tr>
                 ) : (
-                  filteredRows.map((row: InventoryReportRow) => (
+                  rows.map((row: InventoryReportRow) => (
                     <tr key={row.id} className="hover:bg-muted/20">
                       <td className="px-4 py-2.5 font-medium text-foreground">
                         {row.name}
@@ -191,6 +200,34 @@ export function CurrentStockSection({
             </table>
           )}
         </div>
+
+        {/* Pagination */}
+        {meta && meta.last_page > 1 && (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              Showing {(page - 1) * meta.per_page + 1}–
+              {Math.min(page * meta.per_page, meta.total)} of {meta.total}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Prev
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= meta.last_page}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

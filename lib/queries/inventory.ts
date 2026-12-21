@@ -2,32 +2,44 @@ import { queryOptions, skipToken } from "@tanstack/react-query";
 
 import { inventoryApi } from "@/lib/api/inventory";
 
-import type { InventoryHistoryFilters } from "@/types/inventory";
+import type { InventoryHistoryFilters, ListInventoryParams } from "@/types/inventory";
 
 export const inventoryKeys = {
   all: ["references-inventory"] as const,
+  list: (params?: ListInventoryParams) =>
+    ["references-inventory", params] as const,
+  options: ["references-inventory-options"] as const,
   pos: ["pos-inventory"] as const,
-  logs: (itemId: number | undefined) => ["inventory-logs", itemId] as const,
+  posList: (page: number) => ["pos-inventory", page] as const,
+  logs: (itemId: number | undefined, page: number) =>
+    ["inventory-logs", itemId, page] as const,
   history: (filters: InventoryHistoryFilters, page: number) =>
     ["inventory-history", filters, page] as const,
 };
 
 export const inventoryQueries = {
-  list: () =>
+  list: (params?: ListInventoryParams) =>
     queryOptions({
-      queryKey: inventoryKeys.all,
-      queryFn: inventoryApi.list,
+      queryKey: inventoryKeys.list(params),
+      queryFn: () => inventoryApi.list(params),
     }),
-  pos: () =>
+  options: () =>
     queryOptions({
-      queryKey: inventoryKeys.pos,
-      queryFn: inventoryApi.listForPos,
+      queryKey: inventoryKeys.options,
+      queryFn: inventoryApi.options,
     }),
-  logs: (itemId: number | undefined) =>
+  pos: (page = 1) =>
     queryOptions({
-      queryKey: inventoryKeys.logs(itemId),
+      queryKey: inventoryKeys.posList(page),
+      queryFn: () => inventoryApi.listForPos({ page }),
+    }),
+  logs: (itemId: number | undefined, page = 1) =>
+    queryOptions({
+      queryKey: inventoryKeys.logs(itemId, page),
       queryFn:
-        itemId === undefined ? skipToken : () => inventoryApi.logs(itemId),
+        itemId === undefined
+          ? skipToken
+          : () => inventoryApi.logs(itemId, page),
     }),
   history: (filters: InventoryHistoryFilters, page: number) =>
     queryOptions({

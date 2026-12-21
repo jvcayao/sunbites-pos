@@ -73,6 +73,15 @@ export interface InventoryHistoryFilters {
   page?: number;
 }
 
+export interface ListInventoryParams {
+  page?: number;
+  per_page?: number;
+  // 0 | 1, not boolean: apiClient serializes query params with String(v), and
+  // Laravel's `boolean` validation rule only accepts 0/1/'0'/'1'/true/false —
+  // not the literal strings "true"/"false" that String(true) would produce.
+  is_archived?: 0 | 1;
+}
+
 export interface InventoryIngredient {
   inventory_item_id: number;
   name: string;

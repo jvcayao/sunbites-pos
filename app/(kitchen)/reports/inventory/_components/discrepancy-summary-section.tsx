@@ -1,19 +1,28 @@
 "use client";
 
+import type { Dispatch, SetStateAction } from "react";
+
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import type { InventoryDiscrepancyRow } from "@/lib/api/reports";
+import type { InventoryDiscrepancyRow, PaginatedMeta } from "@/lib/api/reports";
 
 interface DiscrepancySummarySectionProps {
   isLoading: boolean;
   discrepancy: InventoryDiscrepancyRow[];
+  meta?: PaginatedMeta;
+  page: number;
+  setPage: Dispatch<SetStateAction<number>>;
 }
 
 export function DiscrepancySummarySection({
   isLoading,
   discrepancy,
+  meta,
+  page,
+  setPage,
 }: DiscrepancySummarySectionProps) {
   return (
     <div className="space-y-3">
@@ -111,6 +120,34 @@ export function DiscrepancySummarySection({
           </tbody>
         </table>
       </div>
+
+      {/* Pagination */}
+      {meta && meta.last_page > 1 && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>
+            Showing {(page - 1) * meta.per_page + 1}–
+            {Math.min(page * meta.per_page, meta.total)} of {meta.total}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Prev
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= meta.last_page}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
