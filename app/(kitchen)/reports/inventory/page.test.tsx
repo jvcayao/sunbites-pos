@@ -2,7 +2,13 @@ import { http, HttpResponse } from "msw";
 import React from "react";
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, waitFor, fireEvent } from "@/__tests__/test-utils";
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from "@/__tests__/test-utils";
 import { server } from "@/__tests__/mocks/server";
 import { useAuthStore } from "@/lib/store/auth";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
@@ -151,17 +157,33 @@ function serveInventory(
   } = {},
   onRequest?: (url: URL) => void,
 ) {
+  const allItems =
+    overrides.items ??
+    [item(1, "Rice", "LOW"), item(2, "Eggs", "OUT"), item(3, "Oil", "OK")];
+
   server.use(
     http.get(`${API}/reports/inventory`, ({ request }) => {
-      onRequest?.(new URL(request.url));
+      const url = new URL(request.url);
+      onRequest?.(url);
+      // Mirrors the backend's server-side `status` filter (lowercase
+      // out/low/over) now that the "All Status" dropdown is wired to it.
+      const status = url.searchParams.get("status");
+      const filteredItems = status
+        ? allItems.filter((i) => i.status.toLowerCase() === status)
+        : allItems;
+
       return HttpResponse.json({
-        items: overrides.items ?? [
-          item(1, "Rice", "LOW"),
-          item(2, "Eggs", "OUT"),
-          item(3, "Oil", "OK"),
-        ],
+        items: {
+          data: filteredItems,
+          meta: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 25,
+            total: filteredItems.length,
+          } satisfies PaginatedMeta,
+        },
         summary: {
-          total_items: 3,
+          total_items: allItems.length,
           out_of_stock: 1,
           below_threshold: 1,
           over_stock: 0,
@@ -175,7 +197,15 @@ function serveInventory(
             total: overrides.logs?.length ?? 0,
           } satisfies PaginatedMeta,
         },
-        discrepancy: overrides.discrepancy ?? [],
+        discrepancy: {
+          data: overrides.discrepancy ?? [],
+          meta: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 25,
+            total: overrides.discrepancy?.length ?? 0,
+          } satisfies PaginatedMeta,
+        },
       });
     }),
   );
@@ -193,10 +223,12 @@ describe("InventoryReportPage", () => {
         : undefined,
     );
     // The shared handler's items include "Rice", which would also appear in the
-    // History item dropdown. Serve none so each name appears once.
+    // History item dropdown. Serve none so each name appears once. The Item
+    // filter dropdown is fed by the unpaginated `options` endpoint, not the
+    // now-paginated `/references/inventory` list.
     server.use(
-      http.get(`${API}/references/inventory`, () =>
-        HttpResponse.json([] satisfies InventoryItem[]),
+      http.get(`${API}/references/inventory/options`, () =>
+        HttpResponse.json({ data: [] satisfies InventoryItem[] }),
       ),
     );
     mockExportReport.mockClear();
@@ -216,18 +248,31 @@ describe("InventoryReportPage", () => {
     expect(screen.getByText("OUT ✕")).toBeInTheDocument();
   });
 
-  it("filters to Low and back to All Status", async () => {
+  it("filters to Low and back to All Status, server-side via the status query param", async () => {
     const user = userEvent.setup();
+    const urls: URL[] = [];
+    serveInventory({}, (url) => urls.push(url));
     render(<InventoryReportPage />);
     await screen.findByText("Rice");
 
     await user.selectOptions(screen.getByDisplayValue("All Status"), "Low");
-    expect(screen.getByText("Rice")).toBeInTheDocument();
-    expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
+
+    await waitFor(() =>
+      expect(urls.some((u) => u.searchParams.get("status") === "low")).toBe(
+        true,
+      ),
+    );
+    // Check the filtered-in and filtered-out rows together: the refetch
+    // passes through a loading state with no rows at all, which would
+    // satisfy "Eggs is gone" on its own before the real filtered data lands.
+    await waitFor(() => {
+      expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
+      expect(screen.getByText("Rice")).toBeInTheDocument();
+    });
     expect(screen.queryByText("Oil")).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByDisplayValue("Low"), "All Status");
-    expect(screen.getByText("Eggs")).toBeInTheDocument();
+    expect(await screen.findByText("Eggs")).toBeInTheDocument();
     expect(screen.getByText("Oil")).toBeInTheDocument();
   });
 
@@ -273,6 +318,152 @@ describe("InventoryReportPage", () => {
     expect(urls.some((u) => u.searchParams.has("log_type"))).toBe(false);
   });
 
+  it("paginates Stock Snapshot, Log History, and Discrepancy Summary independently — no page param is shared (Requirement 14)", async () => {
+    const urls: URL[] = [];
+    server.use(
+      http.get(`${API}/reports/inventory`, ({ request }) => {
+        const url = new URL(request.url);
+        urls.push(url);
+        return HttpResponse.json({
+          items: {
+            data: [item(1, "Rice", "LOW")],
+            meta: {
+              current_page: 1,
+              last_page: 2,
+              per_page: 1,
+              total: 2,
+            } satisfies PaginatedMeta,
+          },
+          summary: {
+            total_items: 2,
+            out_of_stock: 0,
+            below_threshold: 1,
+            over_stock: 0,
+          },
+          logs: {
+            data: [log(1, "restock", "Stock Replenished")],
+            meta: {
+              current_page: 1,
+              last_page: 2,
+              per_page: 1,
+              total: 2,
+            } satisfies PaginatedMeta,
+          },
+          discrepancy: {
+            data: [discrepancyRow()],
+            meta: {
+              current_page: 1,
+              last_page: 2,
+              per_page: 1,
+              total: 2,
+            } satisfies PaginatedMeta,
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<InventoryReportPage />);
+    await screen.findByText("Stock Replenished");
+
+    const snapshotSection = screen
+      .getByText("Stock Snapshot")
+      .closest(".space-y-2") as HTMLElement;
+    const logHistorySection = screen
+      .getByText("Log History")
+      .closest(".space-y-3") as HTMLElement;
+    const discrepancySection = screen
+      .getByText("Discrepancy Summary")
+      .closest(".space-y-3") as HTMLElement;
+
+    urls.length = 0;
+    await user.click(
+      within(discrepancySection).getByRole("button", { name: "Next" }),
+    );
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("discrepancy_page")).toBe("2"),
+    );
+    expect(urls.at(-1)?.searchParams.get("page")).not.toBe("2");
+
+    urls.length = 0;
+    await user.click(
+      within(logHistorySection).getByRole("button", { name: "Next" }),
+    );
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("page")).toBe("2"),
+    );
+    // Paging Log History must not move Discrepancy's own page back to 1.
+    expect(urls.at(-1)?.searchParams.get("discrepancy_page")).toBe("2");
+
+    urls.length = 0;
+    await user.click(
+      within(snapshotSection).getByRole("button", { name: "Next" }),
+    );
+    await waitFor(() => expect(urls.length).toBeGreaterThan(0));
+    // Snapshot pagination is a wholly separate request (reportApi.inventory
+    // called again with its own `page`) — it must not reset the history
+    // request's own page/discrepancy_page state.
+  });
+
+  it("applying new Log History filters resets Discrepancy Summary's page too, not only history's", async () => {
+    const urls: URL[] = [];
+    server.use(
+      http.get(`${API}/reports/inventory`, ({ request }) => {
+        const url = new URL(request.url);
+        urls.push(url);
+        return HttpResponse.json({
+          items: {
+            data: [item(1, "Rice", "LOW")],
+            meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+          },
+          summary: {
+            total_items: 1,
+            out_of_stock: 0,
+            below_threshold: 1,
+            over_stock: 0,
+          },
+          logs: {
+            data: [log(1, "restock", "Stock Replenished")],
+            meta: {
+              current_page: 1,
+              last_page: 2,
+              per_page: 1,
+              total: 2,
+            } satisfies PaginatedMeta,
+          },
+          discrepancy: {
+            data: [discrepancyRow()],
+            meta: {
+              current_page: 1,
+              last_page: 2,
+              per_page: 1,
+              total: 2,
+            } satisfies PaginatedMeta,
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<InventoryReportPage />);
+    await screen.findByText("Stock Replenished");
+
+    const discrepancySection = screen
+      .getByText("Discrepancy Summary")
+      .closest(".space-y-3") as HTMLElement;
+    await user.click(
+      within(discrepancySection).getByRole("button", { name: "Next" }),
+    );
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("discrepancy_page")).toBe("2"),
+    );
+
+    urls.length = 0;
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(urls.length).toBeGreaterThan(0));
+    expect(urls.at(-1)?.searchParams.get("page")).toBe("1");
+    expect(urls.at(-1)?.searchParams.get("discrepancy_page")).toBe("1");
+  });
+
   it("sends page=2, not history_page, when Next is clicked", async () => {
     const user = userEvent.setup();
     const urls: URL[] = [];
@@ -290,21 +481,23 @@ describe("InventoryReportPage", () => {
   it("sends the selected item id as item_id when the Item filter is applied", async () => {
     const user = userEvent.setup();
     server.use(
-      http.get(`${API}/references/inventory`, () =>
-        HttpResponse.json([
-          {
-            id: 5,
-            name: "Flour",
-            quantity: "20.00",
-            unit: "kg",
-            restock_threshold: "5.00",
-            overstock_threshold: null,
-            cost_per_unit: null,
-            is_archived: false,
-            has_inventory_mapping: true,
-            status: "OK",
-          },
-        ] satisfies InventoryItem[]),
+      http.get(`${API}/references/inventory/options`, () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: 5,
+              name: "Flour",
+              quantity: "20.00",
+              unit: "kg",
+              restock_threshold: "5.00",
+              overstock_threshold: null,
+              cost_per_unit: null,
+              is_archived: false,
+              has_inventory_mapping: true,
+              status: "OK",
+            },
+          ] satisfies InventoryItem[],
+        }),
       ),
     );
     const urls: URL[] = [];
@@ -427,7 +620,15 @@ describe("InventoryReportPage", () => {
           );
         }
         return HttpResponse.json({
-          items: [item(1, "Rice", "LOW")],
+          items: {
+            data: [item(1, "Rice", "LOW")],
+            meta: {
+              current_page: 1,
+              last_page: 1,
+              per_page: 25,
+              total: 1,
+            } satisfies PaginatedMeta,
+          },
           summary: {
             total_items: 1,
             out_of_stock: 0,

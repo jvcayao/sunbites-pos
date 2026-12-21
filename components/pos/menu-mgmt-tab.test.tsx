@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 
 import { server } from "@/__tests__/mocks/server";
-import { posMenuItemsFixture } from "@/__tests__/mocks/handlers";
+import { posMenuItemsFixture, paginated } from "@/__tests__/mocks/handlers";
 import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import { expectRenderFixture } from "@/__tests__/render-fixture";
 
@@ -65,7 +65,11 @@ describe("MenuMgmtTab", () => {
   });
 
   it("shows the empty state when there are no menu items", async () => {
-    server.use(http.get(`${API}/pos/menu-items`, () => HttpResponse.json([])));
+    server.use(
+      http.get(`${API}/pos/menu-items`, () =>
+        HttpResponse.json(paginated([])),
+      ),
+    );
 
     renderTab();
 
@@ -99,8 +103,10 @@ describe("MenuMgmtTab", () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () =>
         HttpResponse.json(
-          posMenuItemsFixture.map((i) =>
-            i.id === 2 ? { ...i, is_available: false } : i,
+          paginated(
+            posMenuItemsFixture.map((i) =>
+              i.id === 2 ? { ...i, is_available: false } : i,
+            ),
           ),
         ),
       ),
@@ -138,7 +144,9 @@ describe("MenuMgmtTab", () => {
       },
     ];
     server.use(
-      http.get(`${API}/pos/menu-items`, () => HttpResponse.json(allCategories)),
+      http.get(`${API}/pos/menu-items`, () =>
+        HttpResponse.json(paginated(allCategories)),
+      ),
     );
 
     renderTab();
@@ -175,12 +183,16 @@ describe("MenuMgmtTab", () => {
 
     await user.type(screen.getByLabelText("Search menu items"), "snack a");
 
-    await waitFor(() =>
+    // Filtering is server-side now: the debounced search refetches through a
+    // loading state where neither item is on screen, so a single two-part
+    // waitFor is needed — checking Meal Tray's absence alone would also
+    // pass during that transient loading render.
+    await waitFor(() => {
       expect(
         screen.queryByText("Subscription Meal Tray"),
-      ).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText("Snack A (Bread/Pastry)")).toBeInTheDocument();
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Snack A (Bread/Pastry)")).toBeInTheDocument();
+    });
   });
 
   it("filters by category pill", async () => {
@@ -190,10 +202,14 @@ describe("MenuMgmtTab", () => {
 
     await user.click(screen.getByRole("button", { name: "Snack" }));
 
-    expect(
-      screen.queryByText("Subscription Meal Tray"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("Snack A (Bread/Pastry)")).toBeInTheDocument();
+    // Category filtering now refetches server-side too, through the same
+    // transient loading render as the search case above.
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Subscription Meal Tray"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Snack A (Bread/Pastry)")).toBeInTheDocument();
+    });
     expect(screen.getByRole("button", { name: "Snack" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -218,6 +234,43 @@ describe("MenuMgmtTab", () => {
       await screen.findByText("Subscription Meal Tray"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Search menu items")).toHaveValue("");
+  });
+
+  // -------------------------------------------------------------------------
+  // Pagination
+  // -------------------------------------------------------------------------
+
+  it("shows Prev/Next pagination controls only when there is more than one page, and pages forward", async () => {
+    const urls: URL[] = [];
+    server.use(
+      http.get(`${API}/pos/menu-items`, ({ request }) => {
+        urls.push(new URL(request.url));
+        return HttpResponse.json({
+          data: [posMenuItemsFixture[0]],
+          meta: { current_page: 1, last_page: 2, per_page: 1, total: 2 },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderTab();
+    await screen.findByText("Subscription Meal Tray");
+
+    expect(
+      screen.getByRole("button", { name: "Previous page" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("page")).toBe("2"),
+    );
+  });
+
+  it("does not show pagination controls when there is only one page", async () => {
+    renderTab();
+    await screen.findByText("Subscription Meal Tray");
+    expect(
+      screen.queryByRole("button", { name: "Next page" }),
+    ).not.toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
@@ -277,7 +330,7 @@ describe("MenuMgmtTab", () => {
       }),
       http.get(`${API}/pos/menu-items`, () => {
         listHits += 1;
-        return HttpResponse.json(posMenuItemsFixture);
+        return HttpResponse.json(paginated(posMenuItemsFixture));
       }),
     );
 
@@ -395,8 +448,10 @@ describe("MenuMgmtTab", () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () =>
         HttpResponse.json(
-          posMenuItemsFixture.map((i) =>
-            i.id === 1 ? { ...i, is_subscription_item: null } : i,
+          paginated(
+            posMenuItemsFixture.map((i) =>
+              i.id === 1 ? { ...i, is_subscription_item: null } : i,
+            ),
           ),
         ),
       ),
@@ -570,7 +625,7 @@ describe("MenuMgmtTab", () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () => {
         listHits += 1;
-        return HttpResponse.json(posMenuItemsFixture);
+        return HttpResponse.json(paginated(posMenuItemsFixture));
       }),
     );
 
@@ -631,8 +686,10 @@ describe("MenuMgmtTab", () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () =>
         HttpResponse.json(
-          posMenuItemsFixture.map((i) =>
-            i.id === 1 ? { ...i, is_available: available } : i,
+          paginated(
+            posMenuItemsFixture.map((i) =>
+              i.id === 1 ? { ...i, is_available: available } : i,
+            ),
           ),
         ),
       ),
@@ -927,7 +984,7 @@ describe("MenuMgmtTab", () => {
       }),
       http.get(`${API}/pos/menu-items`, () => {
         menuItemsHits += 1;
-        return HttpResponse.json(posMenuItemsFixture);
+        return HttpResponse.json(paginated(posMenuItemsFixture));
       }),
       http.post(
         `${API}/references/menu-items/:id/ingredients`,
@@ -1009,7 +1066,7 @@ describe("MenuMgmtTab", () => {
     server.use(
       http.get(`${API}/pos/menu-items`, () => {
         menuItemsHits += 1;
-        return HttpResponse.json(posMenuItemsFixture);
+        return HttpResponse.json(paginated(posMenuItemsFixture));
       }),
       http.delete(`${API}/references/menu-items/:id/ingredients/:invId`, () => {
         detachHits += 1;

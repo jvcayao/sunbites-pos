@@ -12,11 +12,15 @@ export const reportKeys = {
     ["reports-billing", params] as const,
   credits: (params: Parameters<typeof reportApi.credits>[0]) =>
     ["reports-credits", params] as const,
-  dailySummary: (date: Parameters<typeof reportApi.dailySummary>[0]) =>
-    ["reports-daily-summary", date] as const,
-  inventorySnapshot: ["reports-inventory"] as const,
-  inventoryHistory: (filters: InventoryHistoryState, page: number) =>
-    ["reports-inventory-history", filters, page] as const,
+  dailySummary: (date: Parameters<typeof reportApi.dailySummary>[0], page: number) =>
+    ["reports-daily-summary", date, page] as const,
+  inventorySnapshot: (statusFilter: string, page: number) =>
+    ["reports-inventory", statusFilter, page] as const,
+  inventoryHistory: (
+    filters: InventoryHistoryState,
+    page: number,
+    discrepancyPage: number,
+  ) => ["reports-inventory-history", filters, page, discrepancyPage] as const,
   sales: (params: Parameters<typeof reportApi.sales>[0]) =>
     ["reports-sales", params] as const,
   students: (params: Parameters<typeof reportApi.students>[0]) =>
@@ -48,19 +52,30 @@ export const reportQueries = {
       queryKey: reportKeys.credits(params),
       queryFn: () => reportApi.credits(params),
     }),
-  dailySummary: (date: Parameters<typeof reportApi.dailySummary>[0]) =>
+  dailySummary: (
+    date: Parameters<typeof reportApi.dailySummary>[0],
+    page = 1,
+  ) =>
     queryOptions({
-      queryKey: reportKeys.dailySummary(date),
-      queryFn: () => reportApi.dailySummary(date),
+      queryKey: reportKeys.dailySummary(date, page),
+      queryFn: () => reportApi.dailySummary(date, page),
     }),
-  inventorySnapshot: () =>
+  inventorySnapshot: (statusFilter = "", page = 1) =>
     queryOptions({
-      queryKey: reportKeys.inventorySnapshot,
-      queryFn: () => reportApi.inventory(),
+      queryKey: reportKeys.inventorySnapshot(statusFilter, page),
+      queryFn: () =>
+        reportApi.inventory({
+          status: statusFilter || undefined,
+          page,
+        }),
     }),
-  inventoryHistory: (filters: InventoryHistoryState, page: number) =>
+  inventoryHistory: (
+    filters: InventoryHistoryState,
+    page: number,
+    discrepancyPage = 1,
+  ) =>
     queryOptions({
-      queryKey: reportKeys.inventoryHistory(filters, page),
+      queryKey: reportKeys.inventoryHistory(filters, page, discrepancyPage),
       queryFn: () =>
         reportApi.inventory({
           from: filters.from || undefined,
@@ -68,6 +83,7 @@ export const reportQueries = {
           type: filters.type || undefined,
           item_id: filters.item_id,
           page,
+          discrepancy_page: discrepancyPage,
           include_logs: true,
           include_discrepancy: true,
         }),

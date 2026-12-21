@@ -50,7 +50,17 @@ export function MenuGrid({ className }: Props) {
   const addItem = useCartStore((s) => s.addItem);
   const paymentMethod = useCartStore((s) => s.paymentMethod);
 
-  const { data: allItems, isLoading, isError } = useQuery(menuQueries.list());
+  // `/pos/menu-items` is now paginated server-side (25/page). This cashier
+  // checkout grid needs the complete catalog, not one page — there is no
+  // unpaginated "options" sibling for menu items (unlike inventory items),
+  // so this requests the backend's own max allowed `per_page` (100) as the
+  // closest available approximation. A branch with over 100 menu items would
+  // still be truncated here; flagged as a gap the spec didn't cover, not
+  // silently fixed with new backend behavior.
+  const { data, isLoading, isError } = useQuery(
+    menuQueries.list({ per_page: 100 }),
+  );
+  const allItems = data?.data;
 
   const availableItems = allItems?.filter((item) => item.is_available) ?? [];
 

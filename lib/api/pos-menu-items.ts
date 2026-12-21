@@ -2,12 +2,17 @@ import { apiClient } from "./client";
 
 import type {
   CreateMenuItemPayload,
+  ListMenuItemsParams,
   PosMenuItem,
   UpdateMenuItemPayload,
 } from "@/types/pos-menu-item";
+import type { PaginatedResponse } from "@/types/inventory";
 
 export const posMenuItemApi = {
-  list: () => apiClient.get<PosMenuItem[]>("/pos/menu-items"),
+  list: (params?: ListMenuItemsParams) =>
+    apiClient.get<PaginatedResponse<PosMenuItem>>("/pos/menu-items", {
+      params: params as Record<string, string | number | boolean | undefined>,
+    }),
 
   create: (payload: CreateMenuItemPayload) =>
     // is_available/sort_order's DB defaults aren't reflected on the model Eloquent just inserted.

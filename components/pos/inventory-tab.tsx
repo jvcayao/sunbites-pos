@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { inventoryApi } from "@/lib/api/inventory";
 import { InventoryStatusBadge } from "@/components/shared/inventory-status-badge";
@@ -256,8 +256,11 @@ export function InventoryTab() {
   const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(
     null,
   );
+  const [page, setPage] = useState(1);
 
-  const { data: items, isLoading, isError } = useQuery(inventoryQueries.pos());
+  const { data, isLoading, isError } = useQuery(inventoryQueries.pos(page));
+  const items = data?.data;
+  const meta = data?.meta;
 
   if (isError) {
     return (
@@ -324,6 +327,38 @@ export function InventoryTab() {
           )}
         </TableBody>
       </Table>
+
+      {meta && meta.last_page > 1 && (
+        <div className="flex items-center justify-between pt-2 text-sm text-muted-foreground">
+          <span>
+            Showing {(page - 1) * meta.per_page + 1}–
+            {Math.min(page * meta.per_page, meta.total)} of {meta.total}
+          </span>
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="flex items-center px-2 font-medium text-foreground">
+              {page} / {meta.last_page}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+              disabled={page === meta.last_page}
+              aria-label="Next page"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       <StockAdjustmentModal
         item={adjustingItem}

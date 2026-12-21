@@ -73,10 +73,13 @@ const summary: DailySummaryData = {
     { cashier_name: "Maris Cayao", orders: 25, amount: 3000 },
     { cashier_name: "Gang Cayao", orders: 17, amount: 2430.75 },
   ],
-  items_sold: [
-    { name: "Rice Meal", quantity_sold: 30 },
-    { name: "Juice", quantity_sold: 15 },
-  ],
+  items_sold: {
+    data: [
+      { name: "Rice Meal", quantity_sold: 30 },
+      { name: "Juice", quantity_sold: 15 },
+    ],
+    meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
+  },
   credit_collections: {
     total: 300,
     count: 3,
@@ -157,7 +160,10 @@ describe("DailySummaryPage", () => {
     serveDailySummary({
       payment_breakdown: [],
       cashier_breakdown: [],
-      items_sold: [],
+      items_sold: {
+        data: [],
+        meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
+      },
     });
     render(<DailySummaryPage />);
     expect(
@@ -202,6 +208,65 @@ describe("DailySummaryPage", () => {
 
     await waitFor(() => expect(urls.length).toBeGreaterThan(countBefore));
     expect(urls.at(-1)?.searchParams.get("date")).toBe("2026-08-10");
+  });
+
+  // --- Pagination (Items Sold) -------------------------------------------
+
+  it("shows Items Sold pagination controls only when there is more than one page, and pages forward", async () => {
+    const urls: URL[] = [];
+    serveDailySummary(
+      {
+        items_sold: {
+          data: [{ name: "Rice Meal", quantity_sold: 30 }],
+          meta: { current_page: 1, last_page: 2, per_page: 1, total: 2 },
+        },
+      },
+      (url) => urls.push(url),
+    );
+    const user = userEvent.setup();
+    render(<DailySummaryPage />);
+    await screen.findByText("Maris Cayao");
+
+    expect(screen.getByText("Page 1 of 2 (2 items)")).toBeInTheDocument();
+    const next = screen.getByRole("button", { name: "Next page" });
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+
+    await user.click(next);
+
+    await waitFor(() =>
+      expect(urls.at(-1)?.searchParams.get("page")).toBe("2"),
+    );
+  });
+
+  it("does not show Items Sold pagination controls when there is only one page", async () => {
+    render(<DailySummaryPage />);
+    await screen.findByText("Maris Cayao");
+    expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+  });
+
+  it("resets the Items Sold page to 1 when the date changes", async () => {
+    const urls: URL[] = [];
+    serveDailySummary(
+      {
+        items_sold: {
+          data: [{ name: "Rice Meal", quantity_sold: 30 }],
+          meta: { current_page: 1, last_page: 2, per_page: 1, total: 2 },
+        },
+      },
+      (url) => urls.push(url),
+    );
+    const user = userEvent.setup();
+    render(<DailySummaryPage />);
+    await screen.findByText("Maris Cayao");
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("page")).toBe("2"));
+
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2026-08-10" },
+    });
+
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("page")).toBe("1"));
   });
 
   // --- Actions ---------------------------------------------------------------

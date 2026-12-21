@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ import { posMenuItemApi } from "@/lib/api/pos-menu-items";
 import { inventoryQueries } from "@/lib/queries/inventory";
 import { menuKeys, menuQueries } from "@/lib/queries/menu";
 import { menuItemSchema, type MenuItemForm } from "@/lib/validation/menu";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { AddMenuItemForm } from "@/components/pos/add-menu-item-form";
 import { DeleteMenuItemDialog } from "@/components/pos/delete-menu-item-dialog";
@@ -85,22 +87,39 @@ export function MenuMgmtTab() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("all");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
+  const [page, setPage] = useState(1);
 
-  const { data: items, isLoading, isError } = useQuery(menuQueries.list());
+  const { data, isLoading, isError } = useQuery(
+    menuQueries.list({
+      category: activeCategory === "all" ? undefined : activeCategory,
+      search: debouncedSearch || undefined,
+      page,
+    }),
+  );
+  const items = data?.data;
+  const meta = data?.meta;
 
-  const { data: inventoryItems } = useQuery(inventoryQueries.list());
+  // The ingredient-mapping picker needs the complete, unpaginated list
+  // (Requirement 12.4), not the Menu Mgmt tab's own paginated fetch above.
+  const { data: inventoryOptions } = useQuery(inventoryQueries.options());
 
   const activeInventoryItems =
-    inventoryItems?.filter((i) => !i.is_archived) ?? [];
+    inventoryOptions?.data.filter((i) => !i.is_archived) ?? [];
 
-  const filteredItems = (items ?? []).filter((item) => {
-    const matchesCategory =
-      activeCategory === "all" || item.category === activeCategory;
-    const matchesSearch =
-      !debouncedSearch ||
-      item.name.toLowerCase().includes(debouncedSearch.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  // category/search are now sent as request params and filtered server-side
+  // (Requirement 13); the fetched page is already the filtered result set.
+  const filteredItems = items ?? [];
+  const hasActiveFilter = activeCategory !== "all" || debouncedSearch !== "";
+
+  function handleCategoryChange(category: CategoryFilter) {
+    setActiveCategory(category);
+    setPage(1);
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
 
   const addMutation = useMutation({
     mutationFn: posMenuItemApi.create,
@@ -223,7 +242,7 @@ export function MenuMgmtTab() {
             id="menu-search"
             placeholder="Search menu items…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -232,7 +251,7 @@ export function MenuMgmtTab() {
               key={cat.value}
               type="button"
               aria-pressed={activeCategory === cat.value}
-              onClick={() => setActiveCategory(cat.value)}
+              onClick={() => handleCategoryChange(cat.value)}
               className={cn(
                 "rounded-full px-3.5 py-1 text-sm font-medium transition-colors",
                 activeCategory === cat.value
@@ -255,24 +274,30 @@ export function MenuMgmtTab() {
             />
           ))}
         </div>
-      ) : !items?.length ? (
-        <p className="text-sm text-muted-foreground">No menu items yet.</p>
       ) : !filteredItems.length ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">
-            No items match your search.
-          </p>
-          <button
-            type="button"
-            className="text-sm text-primary hover:underline"
-            onClick={() => {
-              setSearch("");
-              setActiveCategory("all");
-            }}
-          >
-            Clear filters
-          </button>
-        </div>
+        // category/search are now applied server-side, so an empty page can
+        // mean either an empty catalog or a filter with no matches — only the
+        // latter gets "Clear filters".
+        hasActiveFilter ? (
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-sm text-muted-foreground">
+              No items match your search.
+            </p>
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() => {
+                setSearch("");
+                setActiveCategory("all");
+                setPage(1);
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No menu items yet.</p>
+        )
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filteredItems.map((item) => (
@@ -288,6 +313,38 @@ export function MenuMgmtTab() {
               }
             />
           ))}
+        </div>
+      )}
+
+      {meta && meta.last_page > 1 && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>
+            Showing {(page - 1) * meta.per_page + 1}–
+            {Math.min(page * meta.per_page, meta.total)} of {meta.total}
+          </span>
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="flex items-center px-2 font-medium text-foreground">
+              {page} / {meta.last_page}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+              disabled={page === meta.last_page}
+              aria-label="Next page"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       )}
 

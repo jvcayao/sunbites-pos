@@ -45,6 +45,10 @@ export interface InventoryReportFilters {
   item_id?: number;
   status?: string;
   page?: number;
+  per_page?: number;
+  discrepancy_page?: number;
+  include_logs?: boolean;
+  include_discrepancy?: boolean;
 }
 
 export interface InventoryHistoryState {
@@ -54,11 +58,9 @@ export interface InventoryHistoryState {
   item_id?: number;
 }
 
-export const inventory = (
-  params?: Record<string, string | number | boolean | undefined>,
-) =>
+export const inventory = (params?: InventoryReportFilters) =>
   apiClient.get<{
-    items: InventoryReportRow[];
+    items: { data: InventoryReportRow[]; meta: PaginatedMeta };
     summary: {
       total_items: number;
       out_of_stock: number;
@@ -66,5 +68,7 @@ export const inventory = (
       over_stock: number;
     };
     logs?: { data: InventoryReportLog[]; meta: PaginatedMeta };
-    discrepancy?: InventoryDiscrepancyRow[];
-  }>("/reports/inventory", { params });
+    discrepancy?: { data: InventoryDiscrepancyRow[]; meta: PaginatedMeta };
+  }>("/reports/inventory", {
+    params: params as Record<string, string | number | boolean | undefined>,
+  });

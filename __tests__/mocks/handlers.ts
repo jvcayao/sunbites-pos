@@ -27,6 +27,21 @@ import type { PaginatedStaffUsers, StaffUser } from "@/types/user";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+/** Default `{data, meta}` envelope for spec 20's now-paginated list endpoints. */
+export function paginated<T>(data: T[]) {
+  return {
+    data,
+    meta: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 25,
+      total: data.length,
+      from: data.length ? 1 : null,
+      to: data.length || null,
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Spec 04 fixtures
 // ---------------------------------------------------------------------------
@@ -559,10 +574,22 @@ export const handlers = [
     HttpResponse.json({ is_active: false } satisfies { is_active: boolean }),
   ),
 
-  // POS Menu Items
-  http.get(`${API}/pos/menu-items`, () =>
-    HttpResponse.json(posMenuItemsFixture),
-  ),
+  // POS Menu Items — filters category/search server-side (Requirement 13),
+  // mirroring PosMenuItemController::index's case-insensitive name match.
+  http.get(`${API}/pos/menu-items`, ({ request }) => {
+    const url = new URL(request.url);
+    const category = url.searchParams.get("category");
+    const search = url.searchParams.get("search");
+    let items = posMenuItemsFixture;
+    if (category) {
+      items = items.filter((i) => i.category === category);
+    }
+    if (search) {
+      const needle = search.toLowerCase();
+      items = items.filter((i) => i.name.toLowerCase().includes(needle));
+    }
+    return HttpResponse.json(paginated(items));
+  }),
 
   http.post(`${API}/pos/menu-items`, () =>
     HttpResponse.json(
@@ -617,7 +644,7 @@ export const handlers = [
 
   // POS Inventory
   http.get(`${API}/pos/inventory`, () =>
-    HttpResponse.json(inventoryItemsFixture),
+    HttpResponse.json(paginated(inventoryItemsFixture)),
   ),
 
   http.post(`${API}/pos/inventory/:id/adjust`, () =>
@@ -628,8 +655,23 @@ export const handlers = [
   ),
 
   // References Inventory
-  http.get(`${API}/references/inventory`, () =>
-    HttpResponse.json(inventoryItemsFixture),
+  http.get(`${API}/references/inventory`, ({ request }) => {
+    const url = new URL(request.url);
+    const isArchived = url.searchParams.get("is_archived");
+    // Sent as 0/1 (not a JS boolean) — apiClient serializes with String(v),
+    // and Laravel's `boolean` validation rule doesn't accept "true"/"false".
+    const items =
+      isArchived === null
+        ? inventoryItemsFixture
+        : inventoryItemsFixture.filter(
+            (i) => i.is_archived === (isArchived === "1"),
+          );
+    return HttpResponse.json(paginated(items));
+  }),
+
+  // The complete, unpaginated inventory list for pickers/dropdowns (Requirement 12).
+  http.get(`${API}/references/inventory/options`, () =>
+    HttpResponse.json({ data: inventoryItemsFixture }),
   ),
 
   http.post(`${API}/references/inventory`, () =>
@@ -664,7 +706,7 @@ export const handlers = [
   ),
 
   http.get(`${API}/references/inventory/:id/logs`, () =>
-    HttpResponse.json(inventoryLogsFixture),
+    HttpResponse.json(paginated(inventoryLogsFixture)),
   ),
 
   // Enrollment

@@ -11,8 +11,10 @@ import type { DashboardData } from "@/lib/api/reports";
 
 export function LowStockWidget({
   items,
+  totalCount,
 }: {
   items: DashboardData["low_stock"];
+  totalCount: number;
 }) {
   if (items.length === 0) return null;
 
@@ -33,7 +35,7 @@ export function LowStockWidget({
           Manage Inventory
         </Link>
       </div>
-      <div className="divide-y divide-amber-200">
+      <div className="max-h-80 divide-y divide-amber-200 overflow-y-auto">
         {items.map((item) => (
           <div
             key={item.id}
@@ -58,6 +60,16 @@ export function LowStockWidget({
           </div>
         ))}
       </div>
+      {totalCount > items.length && (
+        <div className="border-t border-amber-200 px-4 py-2">
+          <Link
+            href="/references/inventory"
+            className="text-xs font-medium text-amber-700 hover:underline"
+          >
+            View all ({totalCount})
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

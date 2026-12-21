@@ -24,12 +24,14 @@ export interface DashboardData {
     restock_threshold: number;
     status: "out" | "low";
   }>;
+  low_stock_total_count: number;
   credit_alerts: Array<{
     id: number;
     full_name: string;
     grade_level: string;
     credit_balance: number;
   }>;
+  credit_alerts_total_count: number;
   top_items: Array<{ id: number; name: string; quantity_sold: number }>;
   staff_roster: Array<{
     id: number;
