@@ -1,4 +1,5 @@
 import { apiClient } from "../client";
+import type { PaginatedMeta } from "./shared";
 
 export interface DailySummaryData {
   date: string;
@@ -11,7 +12,10 @@ export interface DailySummaryData {
     orders: number;
     amount: number;
   }>;
-  items_sold: Array<{ name: string; quantity_sold: number }>;
+  items_sold: {
+    data: Array<{ name: string; quantity_sold: number }>;
+    meta: PaginatedMeta;
+  };
   /**
    * Credit collected today. Deliberately NOT part of total_revenue — that revenue was
    * already booked on the original order date, so adding it again would double-count.
@@ -28,7 +32,7 @@ export interface DailySummaryData {
   };
 }
 
-export const dailySummary = (date?: string) =>
+export const dailySummary = (date?: string, page?: number) =>
   apiClient.get<DailySummaryData>("/reports/daily-summary", {
-    params: date ? { date } : undefined,
+    params: { date, page },
   });

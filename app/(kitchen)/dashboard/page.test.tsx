@@ -101,6 +101,9 @@ const fullDashboard: DashboardData = {
       status: "low",
     },
   ],
+  // Equal to the returned list length, so "View all" does not render here —
+  // the over-the-cap case is covered by its own test/fixture below.
+  low_stock_total_count: 2,
   credit_alerts: [
     {
       id: 10,
@@ -109,6 +112,7 @@ const fullDashboard: DashboardData = {
       credit_balance: 250,
     },
   ],
+  credit_alerts_total_count: 1,
   top_items: [
     { id: 1, name: "Rice Meal", quantity_sold: 42 },
     { id: 2, name: "Juice", quantity_sold: 30 },
@@ -136,7 +140,9 @@ const emptyDashboard: DashboardData = {
   wallet_payment_orders: 0,
   recent_orders: [],
   low_stock: [],
+  low_stock_total_count: 0,
   credit_alerts: [],
+  credit_alerts_total_count: 0,
   top_items: [],
   staff_roster: [],
 };
@@ -230,6 +236,41 @@ describe("DashboardPage", () => {
     expect(screen.getByText("₱250.00")).toBeInTheDocument();
 
     expectRenderFixture("loaded");
+  });
+
+  it("shows 'View all (N)' linking to Inventory/Credits only when *_total_count exceeds the capped list", async () => {
+    server.use(
+      http.get(`${API}/dashboard`, () =>
+        HttpResponse.json({
+          ...fullDashboard,
+          low_stock_total_count: 15,
+          credit_alerts_total_count: 42,
+        } satisfies DashboardData),
+      ),
+    );
+    render(<DashboardPage />);
+
+    await screen.findByText("Low Stock Alerts");
+
+    const viewAllInventory = screen.getByRole("link", {
+      name: "View all (15)",
+    });
+    expect(viewAllInventory).toHaveAttribute("href", "/references/inventory");
+
+    const viewAllCredits = screen.getByRole("link", {
+      name: "View all (42)",
+    });
+    expect(viewAllCredits).toHaveAttribute("href", "/reports/credits");
+  });
+
+  it("does not show 'View all' when total_count equals the returned list length", async () => {
+    render(<DashboardPage />);
+
+    await screen.findByText("Low Stock Alerts");
+
+    expect(
+      screen.queryByRole("link", { name: /View all/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows each list's own empty-state copy and hides the low-stock and credit-alert widgets entirely", async () => {

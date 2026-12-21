@@ -10,8 +10,10 @@ import type { DashboardData } from "@/lib/api/reports";
 
 export function CreditAlertsWidget({
   alerts,
+  totalCount,
 }: {
   alerts: DashboardData["credit_alerts"];
+  totalCount: number;
 }) {
   if (alerts.length === 0) return null;
 
@@ -23,7 +25,7 @@ export function CreditAlertsWidget({
         </h2>
         <p className="text-xs text-red-600">Students with unpaid credit</p>
       </div>
-      <div className="divide-y divide-red-200">
+      <div className="max-h-80 divide-y divide-red-200 overflow-y-auto">
         {alerts.map((alert) => (
           <div
             key={alert.id}
@@ -50,6 +52,16 @@ export function CreditAlertsWidget({
           </div>
         ))}
       </div>
+      {totalCount > alerts.length && (
+        <div className="border-t border-red-200 px-4 py-2">
+          <Link
+            href="/reports/credits"
+            className="text-xs font-medium text-red-600 hover:underline"
+          >
+            View all ({totalCount})
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

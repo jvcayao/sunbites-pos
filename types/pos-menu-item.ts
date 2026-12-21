@@ -20,3 +20,10 @@ export interface CreateMenuItemPayload {
 }
 
 export type UpdateMenuItemPayload = CreateMenuItemPayload;
+
+export interface ListMenuItemsParams {
+  page?: number;
+  per_page?: number;
+  category?: MenuCategory;
+  search?: string;
+}

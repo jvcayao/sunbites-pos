@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Printer } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,9 +33,10 @@ export function DailySummaryScreen() {
   const canExport = can(user, "reports.export");
 
   const [date, setDate] = useState(todayString());
+  const [itemsSoldPage, setItemsSoldPage] = useState(1);
 
   const { data, isLoading, isError } = useQuery({
-    ...reportQueries.dailySummary(date),
+    ...reportQueries.dailySummary(date, itemsSoldPage),
     enabled: canExport,
   });
 
@@ -83,7 +84,10 @@ export function DailySummaryScreen() {
               id="summary-date"
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setItemsSoldPage(1);
+              }}
               className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground"
             />
           </div>
@@ -327,7 +331,7 @@ export function DailySummaryScreen() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {summary.items_sold.length === 0 ? (
+                  {summary.items_sold.data.length === 0 ? (
                     <tr>
                       <td
                         colSpan={2}
@@ -337,22 +341,60 @@ export function DailySummaryScreen() {
                       </td>
                     </tr>
                   ) : (
-                    [...summary.items_sold]
-                      .sort((a, b) => b.quantity_sold - a.quantity_sold)
-                      .map((item) => (
-                        <tr key={item.name} className="hover:bg-muted/20">
-                          <td className="px-4 py-2.5 text-foreground">
-                            {item.name}
-                          </td>
-                          <td className="px-4 py-2.5 text-right font-semibold">
-                            {item.quantity_sold}
-                          </td>
-                        </tr>
-                      ))
+                    // Already ordered by quantity_sold descending server-side.
+                    summary.items_sold.data.map((item) => (
+                      <tr key={item.name} className="hover:bg-muted/20">
+                        <td className="px-4 py-2.5 text-foreground">
+                          {item.name}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-semibold">
+                          {item.quantity_sold}
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination */}
+            {summary.items_sold.meta.last_page > 1 && (
+              <div className="no-print mt-2 flex items-center justify-between text-sm text-muted-foreground">
+                <span>
+                  Page {summary.items_sold.meta.current_page} of{" "}
+                  {summary.items_sold.meta.last_page} (
+                  {summary.items_sold.meta.total} items)
+                </span>
+                <div className="flex gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setItemsSoldPage((p) => Math.max(1, p - 1))}
+                    disabled={itemsSoldPage === 1}
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="flex items-center px-2 font-medium text-foreground">
+                    {summary.items_sold.meta.current_page} /{" "}
+                    {summary.items_sold.meta.last_page}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setItemsSoldPage((p) =>
+                        Math.min(summary.items_sold.meta.last_page, p + 1),
+                      )
+                    }
+                    disabled={itemsSoldPage === summary.items_sold.meta.last_page}
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

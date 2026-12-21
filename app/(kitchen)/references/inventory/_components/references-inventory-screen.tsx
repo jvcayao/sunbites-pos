@@ -53,11 +53,30 @@ export function ReferencesInventoryScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [archivingId, setArchivingId] = useState<number | null>(null);
   const [archivedExpanded, setArchivedExpanded] = useState(false);
+  const [activePage, setActivePage] = useState(1);
+  const [archivedPage, setArchivedPage] = useState(1);
 
-  const { data: items, isLoading, isError } = useQuery(inventoryQueries.list());
+  // Active Items table and the Archived Items section are two independently
+  // paginated requests (is_archived=0 / is_archived=1) — paging one must not
+  // move the other's page or count (Requirement 5.3).
+  const {
+    data: activeData,
+    isLoading,
+    isError,
+  } = useQuery(inventoryQueries.list({ is_archived: 0, page: activePage }));
+  const { data: archivedData, isLoading: archivedLoading } = useQuery(
+    inventoryQueries.list({ is_archived: 1, page: archivedPage }),
+  );
 
-  const activeItems = items?.filter((item) => !item.is_archived) ?? [];
-  const archivedItems = items?.filter((item) => item.is_archived) ?? [];
+  // The History tab's "Item" filter dropdown needs the complete, unpaginated
+  // list (Requirement 12.4) — independent of either paginated fetch above.
+  const { data: inventoryOptions } = useQuery(inventoryQueries.options());
+
+  const activeItems = activeData?.data ?? [];
+  const activeMeta = activeData?.meta;
+  const archivedItems = archivedData?.data ?? [];
+  const archivedMeta = archivedData?.meta;
+  const archivedTotal = archivedMeta?.total ?? 0;
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => inventoryApi.destroy(id),
@@ -266,15 +285,44 @@ export function ReferencesInventoryScreen() {
             </Table>
           </div>
 
+          {/* Active Items pagination */}
+          {activeMeta && activeMeta.last_page > 1 && (
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                Showing {(activePage - 1) * activeMeta.per_page + 1}–
+                {Math.min(activePage * activeMeta.per_page, activeMeta.total)}{" "}
+                of {activeMeta.total}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={activePage <= 1}
+                  onClick={() => setActivePage((p) => p - 1)}
+                >
+                  Prev
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={activePage >= activeMeta.last_page}
+                  onClick={() => setActivePage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Archived Items — collapsible section */}
-          {!isLoading && archivedItems.length > 0 && (
+          {!archivedLoading && archivedTotal > 0 && (
             <div className="rounded-xl border border-border">
               <button
                 type="button"
                 onClick={() => setArchivedExpanded((p) => !p)}
                 className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 transition-colors rounded-xl"
               >
-                <span>Archived Items ({archivedItems.length})</span>
+                <span>Archived Items ({archivedTotal})</span>
                 {archivedExpanded ? (
                   <ChevronUp className="h-4 w-4" />
                 ) : (
@@ -282,24 +330,65 @@ export function ReferencesInventoryScreen() {
                 )}
               </button>
               {archivedExpanded && (
-                <div className="border-t border-border overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead>Unit</TableHead>
-                        <TableHead className="text-right">Low Alert</TableHead>
-                        <TableHead className="text-right">Overstock</TableHead>
-                        <TableHead className="text-right">Cost/Unit</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {renderTableRows(archivedItems, true)}
-                    </TableBody>
-                  </Table>
+                <div className="border-t border-border">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Item Name</TableHead>
+                          <TableHead className="text-right">Qty</TableHead>
+                          <TableHead>Unit</TableHead>
+                          <TableHead className="text-right">
+                            Low Alert
+                          </TableHead>
+                          <TableHead className="text-right">
+                            Overstock
+                          </TableHead>
+                          <TableHead className="text-right">
+                            Cost/Unit
+                          </TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">
+                            Actions
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {renderTableRows(archivedItems, true)}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {archivedMeta && archivedMeta.last_page > 1 && (
+                    <div className="flex items-center justify-between border-t border-border px-4 py-2 text-sm text-muted-foreground">
+                      <span>
+                        Showing{" "}
+                        {(archivedPage - 1) * archivedMeta.per_page + 1}–
+                        {Math.min(
+                          archivedPage * archivedMeta.per_page,
+                          archivedMeta.total,
+                        )}{" "}
+                        of {archivedMeta.total}
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={archivedPage <= 1}
+                          onClick={() => setArchivedPage((p) => p - 1)}
+                        >
+                          Prev
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={archivedPage >= archivedMeta.last_page}
+                          onClick={() => setArchivedPage((p) => p + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -307,7 +396,9 @@ export function ReferencesInventoryScreen() {
         </div>
       )}
 
-      {activeTab === "history" && <HistorySection items={activeItems} />}
+      {activeTab === "history" && (
+        <HistorySection items={inventoryOptions?.data ?? []} />
+      )}
 
       {/* Edit dialog */}
       <EditDialog item={editingItem} onClose={() => setEditingItem(null)} />

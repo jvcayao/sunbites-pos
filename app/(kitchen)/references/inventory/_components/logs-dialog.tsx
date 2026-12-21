@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,21 @@ interface LogsDialogProps {
 }
 
 export function LogsDialog({ item, onClose }: LogsDialogProps) {
-  const { data: logs, isLoading } = useQuery(inventoryQueries.logs(item?.id));
+  const [page, setPage] = useState(1);
+  // Reset to page 1 whenever a different item's drawer is opened — adjusted
+  // during render (React's documented pattern) rather than in an effect, to
+  // avoid the extra cascading render a setState-in-effect would cause.
+  const [prevItemId, setPrevItemId] = useState(item?.id);
+  if (item?.id !== prevItemId) {
+    setPrevItemId(item?.id);
+    setPage(1);
+  }
+
+  const { data, isLoading } = useQuery(
+    inventoryQueries.logs(item?.id, page),
+  );
+  const logs = data?.data;
+  const meta = data?.meta;
 
   return (
     <Dialog
@@ -106,6 +121,32 @@ export function LogsDialog({ item, onClose }: LogsDialogProps) {
               ))}
             </TableBody>
           </Table>
+        )}
+        {meta && meta.last_page > 1 && (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              Showing {(page - 1) * meta.per_page + 1}–
+              {Math.min(page * meta.per_page, meta.total)} of {meta.total}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Prev
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= meta.last_page}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         )}
         <div className="flex justify-end pt-2">
           <Button variant="outline" onClick={onClose}>

@@ -118,7 +118,15 @@ function serveMenuItems(items: PosMenuItem[] = allItems) {
   server.use(
     http.get(`${API}/pos/menu-items`, () => {
       requestCount += 1;
-      return HttpResponse.json(items satisfies PosMenuItem[]);
+      return HttpResponse.json({
+        data: items,
+        meta: {
+          current_page: 1,
+          last_page: 1,
+          per_page: 100,
+          total: items.length,
+        },
+      });
     }),
   );
   return () => requestCount;
