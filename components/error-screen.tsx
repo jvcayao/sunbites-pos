@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { CircleAlert } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
+import { StatusScreen } from "@/components/status-screen";
 import { reloadPage } from "@/lib/browser";
-import { cn } from "@/lib/utils";
 
 interface Props {
   title: string;
@@ -22,12 +19,6 @@ export function ErrorScreen({
   primary = "retry",
   className,
 }: Props) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
-
   const retryButton = (
     <Button
       key="retry"
@@ -48,27 +39,16 @@ export function ErrorScreen({
   );
 
   return (
-    <div
+    <StatusScreen
       role="alert"
-      className={cn(
-        "flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 py-16 text-center",
-        className,
-      )}
-    >
-      <CircleAlert className="size-10 text-destructive" />
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-lg font-semibold text-foreground"
-      >
-        {title}
-      </h1>
-      <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
-      <div className="flex gap-2">
-        {primary === "retry"
+      title={title}
+      description={description}
+      actions={
+        primary === "retry"
           ? [retryButton, reloadButton]
-          : [reloadButton, retryButton]}
-      </div>
-    </div>
+          : [reloadButton, retryButton]
+      }
+      className={className}
+    />
   );
 }

@@ -40,7 +40,10 @@ async function request<T>(
 
   if (response.status === 401) {
     useAuthStore.getState().logout();
-    throw { message: "Session expired. Please log in again." } as ApiError;
+    throw {
+      message: "Session expired. Please log in again.",
+      status: 401,
+    } as ApiError;
   }
 
   if (!response.ok) {
@@ -56,7 +59,7 @@ async function request<T>(
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload on purpose: clears the query cache and cart when the API rejects the branch
       if (typeof window !== "undefined") window.location.href = "/branch";
     }
-    throw error as ApiError;
+    throw { ...error, status: response.status } as ApiError;
   }
 
   if (response.status === 204) return undefined as T;
