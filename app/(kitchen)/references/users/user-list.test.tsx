@@ -136,6 +136,22 @@ describe("UsersPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the forbidden screen when the API returns 403", async () => {
+    server.use(
+      http.get(`${API}/users`, () =>
+        HttpResponse.json({ message: "Forbidden" } satisfies ApiError, {
+          status: 403,
+        }),
+      ),
+    );
+
+    render(<UsersPage />);
+
+    expect(
+      await screen.findByText("You don't have access to this"),
+    ).toBeInTheDocument();
+  });
+
   it("renders filter controls", () => {
     render(<UsersPage />);
 
