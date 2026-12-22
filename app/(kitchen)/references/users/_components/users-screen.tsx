@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { useDebounce } from "@/hooks/use-debounce";
+import { ApiErrorScreen } from "@/components/api-error-screen";
 import { RoleBadge } from "@/components/users/role-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -121,7 +122,7 @@ export function UsersScreen() {
     setPage(1);
   }
 
-  const { data, isLoading, isError } = useQuery(
+  const { data, isLoading, isError, error } = useQuery(
     userQueries.list({ search: debouncedSearch, role, status, page }),
   );
 
@@ -189,9 +190,11 @@ export function UsersScreen() {
       {/* Table */}
       <div className="rounded-lg border border-border bg-card overflow-x-auto">
         {isError ? (
-          <div className="px-4 py-8 text-center text-sm text-destructive">
-            Failed to load users. Please try again.
-          </div>
+          <ApiErrorScreen
+            error={error}
+            fallbackMessage="Failed to load users. Please try again."
+            className="px-4 py-8 text-center"
+          />
         ) : (
           <table className="w-full text-sm">
             <thead>

@@ -17,4 +17,6 @@ export interface ApiError {
   /** Some 422s send only `errors`, e.g. the subscription range and payment range add. */
   message?: string;
   errors?: Record<string, string[]>;
+  /** HTTP status of the response this came from. Optional and additive — see note below. */
+  status?: number;
 }
