@@ -82,7 +82,6 @@ describe("KioskPage", () => {
     expect(screen.getByText("JD")).toBeInTheDocument();
     // balance: "245.00" — count-up ends at ₱245.00
     expect(await screen.findByText("₱245.00")).toBeInTheDocument();
-    expect(screen.getByText("Rice Meal, Water")).toBeInTheDocument();
   });
 
   it("shows green balance color for amount >= 150", async () => {
@@ -103,7 +102,6 @@ describe("KioskPage", () => {
           grade_level: "Grade 3",
           student_type: "subscription",
           balance: "100.00",
-          last_orders: [],
         } satisfies KioskStudent),
       ),
     );
@@ -124,7 +122,6 @@ describe("KioskPage", () => {
           grade_level: "Grade 3",
           student_type: "subscription",
           balance: "0.00",
-          last_orders: [],
         } satisfies KioskStudent),
       ),
     );
@@ -348,7 +345,6 @@ describe("KioskPage", () => {
           grade_level: "Grade 3",
           student_type: "subscription",
           balance: "100.00",
-          last_orders: [],
         } satisfies KioskStudent),
       ),
     );
@@ -373,7 +369,6 @@ describe("KioskPage", () => {
           grade_level: "Grade 3",
           student_type: "subscription",
           balance: "30.00",
-          last_orders: [],
         } satisfies KioskStudent),
       ),
     );
