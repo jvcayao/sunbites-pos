@@ -275,25 +275,6 @@ function StudentCard({
         </p>
       )}
 
-      {/* Last orders */}
-      {student.last_orders.length > 0 && (
-        <div className="w-full">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Last Orders
-          </p>
-          <ul className="divide-y divide-border">
-            {student.last_orders.map((order, i) => (
-              <li key={i} className="flex justify-between py-2 text-sm">
-                <span className="text-foreground">{order.items}</span>
-                <span className="ml-4 shrink-0 text-muted-foreground">
-                  {order.date} · ₱{order.total}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       <button
         onClick={onReset}
         className="mt-2 text-sm text-muted-foreground underline-offset-2 hover:underline"
