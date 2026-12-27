@@ -20,6 +20,7 @@ import {
   Bell,
   Megaphone,
   TrendingUp,
+  AlertTriangle,
 } from "lucide-react";
 
 export interface NavItem {
@@ -51,7 +52,12 @@ export const reportsNav: NavItem[] = [
   { label: "Inventory", href: "/reports/inventory", icon: Package },
   { label: "Daily Summary", href: "/reports/daily-summary", icon: FileText },
   { label: "Billing", href: "/reports/billing", icon: ClipboardList },
-  { label: "Credits", href: "/reports/credits", icon: CreditCard },
+  {
+    label: "Credit Outstanding",
+    href: "/reports/credits/outstanding",
+    icon: AlertTriangle,
+  },
+  { label: "Credit History", href: "/reports/credits", icon: CreditCard },
   { label: "Subscription", href: "/reports/subscription", icon: CalendarDays },
   { label: "Activity Log", href: "/reports/activity", icon: Activity },
 ];

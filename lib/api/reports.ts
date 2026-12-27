@@ -44,6 +44,18 @@ export type { BillingSummary, BillingPayment } from "./reports/billing";
 export { credits } from "./reports/credits";
 export type { CreditRow, CreditSummary } from "./reports/credits";
 
+export {
+  creditsOutstanding,
+  creditsOutstandingHistory,
+} from "./reports/credits-outstanding";
+export type {
+  OutstandingCreditRow,
+  OutstandingCreditSummary,
+  OutstandingCreditParams,
+  CreditHistoryItem,
+  OutstandingCreditHistoryParams,
+} from "./reports/credits-outstanding";
+
 export { subscriptionUsage } from "./reports/subscription";
 export type {
   SubscriptionReportRow,
@@ -59,6 +71,10 @@ import { dailySummary } from "./reports/daily-summary";
 import { activity } from "./reports/activity";
 import { billing } from "./reports/billing";
 import { credits } from "./reports/credits";
+import {
+  creditsOutstanding,
+  creditsOutstandingHistory,
+} from "./reports/credits-outstanding";
 import { subscriptionUsage } from "./reports/subscription";
 
 export const reportApi = {
@@ -73,5 +89,7 @@ export const reportApi = {
   activity,
   billing,
   credits,
+  creditsOutstanding,
+  creditsOutstandingHistory,
   subscriptionUsage,
 };
