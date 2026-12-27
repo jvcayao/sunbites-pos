@@ -199,6 +199,57 @@ export interface InventorySection {
 }
 
 // ---------------------------------------------------------------------------
+// Profitability
+// ---------------------------------------------------------------------------
+
+export interface ProfitabilityKpis {
+  total_revenue: number;
+  total_cogs: number;
+  gross_profit: number;
+  gross_margin_pct: number;
+  total_waste_cost: number;
+  total_restock_cost: number;
+  shrinkage_total: number;
+  items_missing_cost_count: number;
+}
+
+export interface ShrinkageBreakdown {
+  waste: number;
+  corrections: number;
+}
+
+export interface MissingCostItem {
+  id: number;
+  name: string;
+}
+
+export interface ProfitabilityMonthPoint {
+  label: string;
+  revenue: number;
+  cogs: number;
+  gross_profit: number;
+  margin_pct: number;
+  waste_cost: number;
+  restock_cost: number;
+}
+
+export interface MarginItemPoint {
+  name: string;
+  revenue: number;
+  cogs: number;
+  margin_pct: number;
+}
+
+export interface ProfitabilitySection {
+  kpis: ProfitabilityKpis;
+  shrinkage_breakdown: ShrinkageBreakdown;
+  items_missing_cost: MissingCostItem[];
+  monthly_trend: ProfitabilityMonthPoint[];
+  top_margin_items: MarginItemPoint[];
+  lowest_margin_items: MarginItemPoint[];
+}
+
+// ---------------------------------------------------------------------------
 // Root
 // ---------------------------------------------------------------------------
 
@@ -210,4 +261,5 @@ export interface AnalyticsData {
   wallet: WalletSection;
   credits: CreditsSection;
   inventory: InventorySection;
+  profitability: ProfitabilitySection;
 }
