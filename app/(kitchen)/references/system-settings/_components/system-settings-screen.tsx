@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { systemConfigApi } from "@/lib/api/system-configurations";
 import { systemKeys, systemQueries } from "@/lib/queries/system";
 import { useAuthStore } from "@/lib/store/auth";
@@ -145,19 +147,39 @@ function EditConfigDialog({ config, onClose }: EditConfigDialogProps) {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="edit-config-value">
-              New Value <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="edit-config-value"
-              type={inputType}
-              step={inputStep}
-              min={inputType === "number" ? "0" : undefined}
-              value={value}
-              onChange={(e) => setDraftValue(e.target.value)}
-              aria-invalid={!!error}
-              aria-describedby={error ? "edit-config-error" : undefined}
-            />
+            {config?.type === "boolean" ? (
+              <>
+                <Label htmlFor="edit-config-value">Status</Label>
+                <div className="flex items-center gap-3 pt-1">
+                  <Switch
+                    id="edit-config-value"
+                    checked={value === "1"}
+                    onCheckedChange={(checked) =>
+                      setDraftValue(checked ? "1" : "0")
+                    }
+                  />
+                  <span className="text-sm font-medium text-foreground">
+                    {value === "1" ? "ON" : "OFF"}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <Label htmlFor="edit-config-value">
+                  New Value <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="edit-config-value"
+                  type={inputType}
+                  step={inputStep}
+                  min={inputType === "number" ? "0" : undefined}
+                  value={value}
+                  onChange={(e) => setDraftValue(e.target.value)}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? "edit-config-error" : undefined}
+                />
+              </>
+            )}
             {error && (
               <p
                 id="edit-config-error"
@@ -212,7 +234,15 @@ function ConfigTableRow({ config, onEdit }: ConfigTableRowProps) {
           </p>
         )}
       </td>
-      <td className="px-4 py-3 text-sm font-semibold">{formatValue(config)}</td>
+      <td className="px-4 py-3 text-sm font-semibold">
+        {config.type === "boolean" ? (
+          <Badge variant={config.value === "1" ? "default" : "secondary"}>
+            {config.value === "1" ? "ON" : "OFF"}
+          </Badge>
+        ) : (
+          formatValue(config)
+        )}
+      </td>
       <td className="px-4 py-3 text-right">
         <Button
           type="button"
