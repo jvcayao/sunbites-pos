@@ -6,6 +6,7 @@ import { AnalyticsFilterBar } from "@/components/analytics/analytics-filter-bar"
 import { SectionBilling } from "@/components/analytics/section-billing";
 import { SectionCredits } from "@/components/analytics/section-credits";
 import { SectionInventory } from "@/components/analytics/section-inventory";
+import { SectionProfitability } from "@/components/analytics/section-profitability";
 import { SectionSales } from "@/components/analytics/section-sales";
 import { SectionStudents } from "@/components/analytics/section-students";
 import { SectionWallet } from "@/components/analytics/section-wallet";
@@ -102,6 +103,7 @@ export function AnalyticsScreen() {
       {data && (
         <div className="space-y-10">
           <SectionSales data={data.sales} />
+          <SectionProfitability data={data.profitability} />
           <SectionStudents data={data.students} />
           <SectionBilling data={data.billing} />
           <SectionWallet data={data.wallet} />
