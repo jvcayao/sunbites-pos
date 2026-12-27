@@ -211,6 +211,37 @@ const analyticsData: AnalyticsData = {
     top_consumed: [{ name: "Rice", quantity: 50, unit: "kg" }],
     stock_events: [{ label: "Jun", low_events: 2, out_events: 0 }],
   },
+  profitability: {
+    kpis: {
+      total_revenue: 15000,
+      total_cogs: 9000,
+      gross_profit: 6000,
+      gross_margin_pct: 40,
+      total_waste_cost: 500,
+      total_restock_cost: 8000,
+      shrinkage_total: 700,
+      items_missing_cost_count: 1,
+    },
+    shrinkage_breakdown: { waste: 500, corrections: 200 },
+    items_missing_cost: [{ id: 1, name: "Empanada" }],
+    monthly_trend: [
+      {
+        label: "Jun",
+        revenue: 5000,
+        cogs: 3000,
+        gross_profit: 2000,
+        margin_pct: 40,
+        waste_cost: 100,
+        restock_cost: 2000,
+      },
+    ],
+    top_margin_items: [
+      { name: "Spaghetti", revenue: 4000, cogs: 1200, margin_pct: 70 },
+    ],
+    lowest_margin_items: [
+      { name: "Pancit", revenue: 2000, cogs: 1900, margin_pct: 5 },
+    ],
+  },
 };
 
 function serveAnalytics(
@@ -293,10 +324,11 @@ describe("AnalyticsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders all 6 sections once data loads", async () => {
+  it("renders all 7 sections once data loads", async () => {
     render(<AnalyticsPage />);
 
     await screen.findByText("Sales");
+    expect(screen.getByText("Profitability")).toBeInTheDocument();
     expect(screen.getByText("Students")).toBeInTheDocument();
     expect(screen.getByText("Billing")).toBeInTheDocument();
     expect(screen.getByText("Wallet")).toBeInTheDocument();
