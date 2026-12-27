@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, waitFor } from "@/__tests__/test-utils";
+import { render, screen, waitFor, within } from "@/__tests__/test-utils";
 import { server } from "@/__tests__/mocks/server";
 import { systemConfigsFixture } from "@/__tests__/mocks/handlers";
 import { useAuthStore, type AuthState } from "@/lib/store/auth";
@@ -45,8 +45,9 @@ const adminUser = {
 };
 
 // Real seeded types (database/seeders/SystemConfigurationSeeder.php): 3 decimal
-// currency keys and 2 integer non-currency keys. No "string"-typed config is
-// ever actually seeded, so this mock sticks to the two real combinations.
+// currency keys, 2 integer non-currency keys, and 1 boolean toggle. No
+// "string"-typed config is ever actually seeded, so this mock sticks to the
+// real combinations.
 const integerConfigFixture: SystemConfiguration = {
   key: "payment_reminder_days",
   value: "14",
@@ -54,6 +55,15 @@ const integerConfigFixture: SystemConfiguration = {
   label: "Payment Reminder Days",
   description:
     "Number of days before a payment is due to send a reminder notification to parents.",
+};
+
+const booleanConfigFixture: SystemConfiguration = {
+  key: "auto_downgrade_subscriptions_enabled",
+  value: "0",
+  type: "boolean",
+  label: "Auto-Downgrade Unpaid Subscriptions",
+  description:
+    "When enabled, a scheduled job on the 1st of each month downgrades subscription students who have not paid for the new month to non-subscription (wallet-only).",
 };
 
 function setupAdminAuth() {
@@ -147,6 +157,32 @@ describe("SystemSettingsPage — value formatting (decimal currency vs integer n
     render(<SystemSettingsPage />);
     expect(await screen.findByText("14")).toBeInTheDocument();
     expect(screen.queryByText(/₱14/)).not.toBeInTheDocument();
+  });
+
+  it("shows an OFF badge for a disabled boolean config, not the raw '0'", async () => {
+    server.use(
+      http.get(`${API}/system-configurations`, () =>
+        HttpResponse.json([
+          booleanConfigFixture,
+        ] satisfies SystemConfiguration[]),
+      ),
+    );
+    render(<SystemSettingsPage />);
+    expect(await screen.findByText("OFF")).toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
+
+  it("shows an ON badge for an enabled boolean config, not the raw '1'", async () => {
+    server.use(
+      http.get(`${API}/system-configurations`, () =>
+        HttpResponse.json([
+          { ...booleanConfigFixture, value: "1" },
+        ] satisfies SystemConfiguration[]),
+      ),
+    );
+    render(<SystemSettingsPage />);
+    expect(await screen.findByText("ON")).toBeInTheDocument();
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
   });
 });
 
@@ -315,6 +351,65 @@ describe("SystemSettingsPage — edit dialog", () => {
       screen.queryByRole("heading", { name: "Edit: Daily Meal Rate (₱)" }),
     ).not.toBeInTheDocument();
     expect(called).toBe(false);
+  });
+});
+
+describe("SystemSettingsPage — edit dialog (boolean config)", () => {
+  beforeEach(() => {
+    server.use(
+      http.get(`${API}/system-configurations`, () =>
+        HttpResponse.json([
+          booleanConfigFixture,
+        ] satisfies SystemConfiguration[]),
+      ),
+    );
+  });
+
+  it("opens with a switch, not a text field, reflecting the current OFF state", async () => {
+    const user = userEvent.setup();
+    render(<SystemSettingsPage />);
+    await screen.findByText("Auto-Downgrade Unpaid Subscriptions");
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Edit: Auto-Downgrade Unpaid Subscriptions",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/new value/i)).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    const toggle = within(dialog).getByRole("switch");
+    expect(toggle).not.toBeChecked();
+    expect(within(dialog).getByText("OFF")).toBeInTheDocument();
+  });
+
+  it("toggling the switch and saving sends '1' as the value", async () => {
+    let capturedBody: { value: string } | null = null;
+    server.use(
+      http.put(
+        `${API}/system-configurations/:key`,
+        async ({ request }) => {
+          capturedBody = (await request.json()) as { value: string };
+          return HttpResponse.json({
+            ...booleanConfigFixture,
+            value: "1",
+          } satisfies SystemConfiguration);
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<SystemSettingsPage />);
+    await screen.findByText("Auto-Downgrade Unpaid Subscriptions");
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("switch"));
+    expect(within(dialog).getByText("ON")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => expect(capturedBody).not.toBeNull());
+    expect(capturedBody).toEqual({ value: "1" });
   });
 });
 
