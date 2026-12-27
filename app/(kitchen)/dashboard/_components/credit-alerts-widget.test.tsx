@@ -42,9 +42,9 @@ describe("CreditAlertsWidget", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders 'View all (N)' linking to the Students/Credits page when total_count exceeds the returned list", () => {
+  it("renders 'View all (N)' linking to the Outstanding Credit Report when total_count exceeds the returned list", () => {
     render(<CreditAlertsWidget alerts={alerts(10)} totalCount={42} />);
     const link = screen.getByRole("link", { name: "View all (42)" });
-    expect(link).toHaveAttribute("href", "/reports/credits");
+    expect(link).toHaveAttribute("href", "/reports/credits/outstanding");
   });
 });

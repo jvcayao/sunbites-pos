@@ -132,7 +132,10 @@ describe("AppNavSheet", () => {
     render(<AppNavSheet open={true} onOpenChange={jest.fn()} />);
 
     expect(
-      screen.queryByRole("link", { name: /credits/i }),
+      screen.queryByRole("link", { name: /credit history/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /credit outstanding/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /activity log/i }),
@@ -188,7 +191,8 @@ describe("AppNavSheet", () => {
       "Inventory",
       "Daily Summary",
       "Billing",
-      "Credits",
+      "Credit Outstanding",
+      "Credit History",
       "Subscription",
       "Activity Log",
     ];
@@ -203,7 +207,8 @@ describe("AppNavSheet", () => {
       "Analytics",
       "Wallet",
       "Daily Summary",
-      "Credits",
+      "Credit Outstanding",
+      "Credit History",
       "Activity Log",
     ];
 

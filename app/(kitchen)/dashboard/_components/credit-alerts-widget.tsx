@@ -55,7 +55,7 @@ export function CreditAlertsWidget({
       {totalCount > alerts.length && (
         <div className="border-t border-red-200 px-4 py-2">
           <Link
-            href="/reports/credits"
+            href="/reports/credits/outstanding"
             className="text-xs font-medium text-red-600 hover:underline"
           >
             View all ({totalCount})
