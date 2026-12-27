@@ -260,7 +260,10 @@ describe("DashboardPage", () => {
     const viewAllCredits = screen.getByRole("link", {
       name: "View all (42)",
     });
-    expect(viewAllCredits).toHaveAttribute("href", "/reports/credits");
+    expect(viewAllCredits).toHaveAttribute(
+      "href",
+      "/reports/credits/outstanding",
+    );
   });
 
   it("does not show 'View all' when total_count equals the returned list length", async () => {

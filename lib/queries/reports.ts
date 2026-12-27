@@ -12,6 +12,11 @@ export const reportKeys = {
     ["reports-billing", params] as const,
   credits: (params: Parameters<typeof reportApi.credits>[0]) =>
     ["reports-credits", params] as const,
+  creditsOutstanding: (
+    params: Parameters<typeof reportApi.creditsOutstanding>[0],
+  ) => ["reports-credits-outstanding", params] as const,
+  creditsOutstandingHistory: (studentId: number, type: "charged" | "paid") =>
+    ["reports-credits-outstanding-history", studentId, type] as const,
   dailySummary: (date: Parameters<typeof reportApi.dailySummary>[0], page: number) =>
     ["reports-daily-summary", date, page] as const,
   inventorySnapshot: (statusFilter: string, page: number) =>
@@ -51,6 +56,13 @@ export const reportQueries = {
     queryOptions({
       queryKey: reportKeys.credits(params),
       queryFn: () => reportApi.credits(params),
+    }),
+  creditsOutstanding: (
+    params: Parameters<typeof reportApi.creditsOutstanding>[0],
+  ) =>
+    queryOptions({
+      queryKey: reportKeys.creditsOutstanding(params),
+      queryFn: () => reportApi.creditsOutstanding(params),
     }),
   dailySummary: (
     date: Parameters<typeof reportApi.dailySummary>[0],
