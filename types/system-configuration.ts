@@ -1,4 +1,4 @@
-export type SystemConfigType = "integer" | "decimal" | "string";
+export type SystemConfigType = "integer" | "decimal" | "string" | "boolean";
 
 export interface SystemConfiguration {
   key: string;
